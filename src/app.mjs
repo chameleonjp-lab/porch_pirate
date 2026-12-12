@@ -1,3 +1,4 @@
+import {countDayStart} from './play-start.mjs';
 import {dayPhoto,shareReport,shareHome} from './ui/share.mjs';
 import {progressStore,settleDay} from './save/progress.mjs';
 import {closeup} from './ui/closeup.mjs';
@@ -193,6 +194,7 @@ function start(){
   setupHome();warn('別の画面の記録を反映しました。');return;
  }
  photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx]});frameTime=performance.now();warn('監視を開始');paintUI([]);ui.scene.focus();scheduleFrame();
+ countDayStart();
 }
 function nextEvent(){
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
