@@ -736,3 +736,33 @@ test('all 15 languages omit secrets from rules and show only titles in price-sor
   }
  }finally{setLanguage('ja')}
 });
+
+test('price-sorted rows still buy the right item once and keep their position as new offers appear',async()=>{
+ const {KITS,PIT,PIT_COST}=await import('../src/game/core.mjs');
+ const {L,n}=await import('../src/i18n/index.mjs');
+ const ids=[1,2,PIT,3,6,5,7,8,9];
+ const price=id=>id===PIT?PIT_COST:KITS[id].price;
+ let balance=ids.reduce((sum,id)=>sum+price(id),0);
+ await auditHome({day:12,owned:[0],cash:balance});
+ get('openShop').click();
+ const rows=()=>get('dialogBody').children.find(g=>g.children[0]?.textContent===L.unlock).children.slice(1);
+ for(const [i,id] of ids.entries()){
+  const offers=rows();
+  const [name,buy]=offers[i+1].children;
+  assert.equal(name.textContent,L.kits[id]);
+  assert.equal(buy.attr['aria-label'],L.kits[id]+'　'+n(price(id))+' pt');
+  assert.equal(buy.disabled,false);
+  buy.click();buy.click();await Promise.resolve();
+  const save=fromJSON(raw);
+  balance-=price(id);
+  assert.equal(save.cash,balance);
+  if(id===PIT)assert.equal(save.pit,true);
+  else assert.equal(get('kit').value,String(id));
+  const [same,owned]=rows()[i+1].children;
+  assert.equal(same.textContent,L.kits[id]);
+  assert.equal(owned.textContent,L.unlocked);
+  assert.equal(owned.disabled,true);
+ }
+ assert.equal(balance,0);
+ modalButton('閉じる').click();
+});
