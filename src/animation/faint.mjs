@@ -39,7 +39,7 @@ export function faint(p,a,plan,t,reduced){
  const hips=mix(start,[x+.013*jolt+.17*fall,floor+h,z-.048*rise],rise);
  const local=(side,y,fwd)=>offset(hips,yaw,side,y,fwd);
  const pitch=.066*rise+.025*jolt+1.45*fall;
-// The bind pose already leans back slightly from Hips to Spine.
+ // The bind pose already leans back slightly from Hips to Spine.
  const pelvisPitch=-1.37*fall;
  const up=(side,y,fwd)=>local(side,y*Math.cos(pitch)+fwd*Math.sin(pitch),fwd*Math.cos(pitch)-y*Math.sin(pitch));
  const shoulder=mix(p.shoulder,up(.017*jolt,.49,0),rise);

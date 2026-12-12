@@ -1,4 +1,4 @@
-import {L,locale,fmt,dayLabel,periodLabel,achievement} from '../i18n/index.mjs';
+import {L,locale,fmt,keepUnits,dayLabel,periodLabel,achievement} from '../i18n/index.mjs';
 import {DEVIL,DEVIL_RANK,devilTime} from '../game/devil.mjs';
 import {gameURL} from './public-url.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
@@ -138,8 +138,13 @@ function sharePanel(doc,result,description,name){
  const item=(tag,text)=>{const e=doc.createElement(tag);if(text)e.textContent=text;return e};
  const area=item('div');area.className='share-result';
  const image=item('img');image.alt=description;image.width=1200;image.height=630;
- const caption=item('div',message.body);caption.className='post-text';caption.tabIndex=0;
- const link=item('span','\n'+message.url);caption.append(link);
+ const caption=item('div',keepUnits(message.body));caption.className='post-text';caption.tabIndex=0;
+ // A narrow landscape card may need a new line before the game slug.
+ // A soft break makes no change to the selected text or clipboard URL.
+ const url=new URL(message.url);
+ const link=item('span','\n'+url.origin+'/');link.className='share-url';
+ if(url.pathname!=='/')link.append(item('wbr'),item('span',url.pathname.slice(1)));
+ caption.append(link);
  const controls=item('div');controls.className='share-controls';
  const status=item('small',L.sharing[0]);status.setAttribute('role','status');
  const copy=item('button',L.sharing[1]);

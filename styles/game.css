@@ -529,3 +529,6 @@ dialog:has(.paintChoices) .points{position:static}
  .links svg{display:none}
 }
 .links button span{overflow-wrap:normal}
+/* The link is Latin text even with Korean keep-all wrapping. */
+.post-text .share-url{word-break:normal;line-break:auto}
+.post-text .share-url>span{display:inline-block;white-space:nowrap}

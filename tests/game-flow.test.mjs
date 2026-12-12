@@ -74,7 +74,7 @@ test('actual game: one double for the crew, visibility pauses timer, no extra aw
  assert.equal(writes[0].best,9876);
  step(6);assert.equal(writes.length,1);
  modalButton('次の日の準備へ').click();
- assert.match(get('begin').textContent,/Day 11/);
+ assert.match(get('begin').textContent,/Day\s11/);
 });
 test('a hit at pickup holds the signal and locks controls for the whole performance, including a pause',()=>{
  choose('kit',0);get('begin').click();
@@ -211,7 +211,7 @@ test('an old load completion cannot enable play after a newer scene fails',async
  assert.match(get('begin').textContent,/再読み込み/);
  scene.ready=Promise.resolve(true);
  raw=JSON.stringify({...writes.at(-1),day:100});window.dispatchEvent(new Event('storage'));await Promise.resolve();
- assert.equal(get('begin').disabled,false);assert.match(get('begin').textContent,/Day 100/);
+ assert.equal(get('begin').disabled,false);assert.match(get('begin').textContent,/Day\s100/);
 });
 
 test('idle clock stops on home, page hide and report, then resumes only once',()=>{
@@ -265,7 +265,7 @@ test('3D loss during pause or loading blocks play until the display recovers',as
  assert.match(get('begin').textContent,/再読み込み/);
  assert.equal(frames.size,0);
  displayChanged(true);await Promise.resolve();
- assert.match(get('begin').textContent,/Day 4/);
+ assert.match(get('begin').textContent,/Day\s4/);
  get('begin').click();step(1);
  get('controls').click();displayChanged(false);displayChanged(true);
  assert.ok(get('dialog').open);assert.equal(frames.size,0);
@@ -300,7 +300,7 @@ test('display loss on the report keeps the result and never repeats the daily aw
  assert.equal(doc.activeElement,get('dialogTitle'));
  assert.equal(writes.length,before+1);
  modalButton('次の日の準備へ').click();await Promise.resolve();
- assert.match(get('begin').textContent,/Day 5/);
+ assert.match(get('begin').textContent,/Day\s5/);
 });
 
 test('Day 11 unlock, purchase, direct and pit releases share one negative daily report',async()=>{

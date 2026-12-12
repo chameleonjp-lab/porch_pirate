@@ -79,3 +79,10 @@ test('captions, score events, share text and storage errors switch with the loca
 test('keep prices, ranges, levels and date numbers on one line',()=>{
  assert.equal(keepUnits('Day 11 · Lv 4 · 100 000 pt · 5.5 m'),'Day 11 · Lv 4 · 100 000 pt · 5.5 m');
 });
+test('local day names and adjacent units stay together without altering other words',()=>{
+ for(const day of ['Día','Dia','Jour','Tag','Giorno','Hari','Ngày','День','день']){
+  assert.equal(keepUnits(day+' 12'),day+' 12');
+ }
+ assert.equal(keepUnits('第 12 天 · ур. 4 · − 10 000 pt'),'第 12 天 · ур. 4 · − 10 000 pt');
+ assert.equal(keepUnits('holiday 12'),'holiday 12');
+});

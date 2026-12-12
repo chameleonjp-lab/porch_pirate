@@ -79,6 +79,8 @@ export function localize(doc){
 // Keep grouped digits, prices, lengths and levels together even in narrow
 // columns. Preserve normal spaces in copied posts and in the saved data.
 export function keepUnits(text){
- return text.replace(/(\d) (?=\d{3}(?!\d)|pt\b|m\b|s\b|%|粒|連発)/gu,'$1 ')
-  .replace(/\b(Day|Lv|Niv|St|Nv|liv|ур|Sv|день)\.? (?=\d)/giu,s=>s.trimEnd()+' ');
+ return text.replace(/([+−-]) (?=\d)/g,'$1 ')
+  .replace(/(\d) (?=\d{3}(?!\d)|pt\b|m\b|s\b|%|粒|連発)/gu,'$1 ')
+  .replace(/(?<!\p{L})(?:Day|Día|Dia|Jour|Tag|Giorno|Hari|Ngày|день|Lv|Niv|St|Nv|liv|ур|Sv)\.? (?=\d)/giu,s=>s.trimEnd()+' ')
+  .replace(/第 (\d+) 天/gu,'第 $1 天');
 }
