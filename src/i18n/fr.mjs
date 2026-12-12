@@ -52,18 +52,6 @@ export default {
     "C’est fini",
     "Pour toujours"
   ],
-  "info": [
-    "Éclabousse loin. Vise les vêtements et le visage pour marquer plus de points.",
-    "Un nuage coloré retombe lentement et peut toucher les passants.",
-    "Du bruit et des confettis. Aucune tache ni frais de nettoyage.",
-    "Un deuxième jet d’encre suit le premier.",
-    "Une fois par jour dans le jardin. Déclenche le colis après la chute pour gagner 450 points de plus. Les scores fixes ne reçoivent pas de bonus.",
-    "Une nuée de cafards noirs et des cris. Une seule activation fixe le score du jour à −10 000 pt.",
-    "Un gant de boxe jaillit du colis et met le voleur K.-O. Des serpentins s’enroulent autour de lui. Ramasser les serpentins chez vous coûte environ la moitié du tarif habituel.",
-    "Fumée noire et motard de police américain. Aucun frais de nettoyage.",
-    "Un choc, deux voitures et quatre policiers. Gain maximal.",
-    "Un fantôme vous suit. Score du jour fixé à −20 000 pt."
-  ],
   "colors": [
     "Par défaut",
     "Rose fluo",
@@ -99,18 +87,6 @@ export default {
   "free": "Gratuit",
   "owned": "Achetée",
   "colorHelp": "La couleur s’applique à l’encre, à la poudre et à l’encre double. « Par défaut » rétablit la couleur de chaque contenu.",
-  "guide": [
-    "Une visite le matin, une à midi et une le soir. Une trottinette arrive le jour 4, une moto le 7, une voiture le 10, une grosse cylindrée le 12, une joggeuse le 15 et un duo en cabriolet le 20. Les quatre premières entrées alternent. Le jour 15, une des trois nouvelles apparaît. Ensuite, le jeu tire au sort chaque jour parmi les sept.",
-    "Déclenche le colis quand le voleur le tient et reste à portée du signal. Touche son visage ou ses vêtements pour marquer des points.",
-    "Attention aux éclaboussures ! Si tu taches le perron, les murs, le jardin, l’allée, ta voiture ou des passants, le nettoyage te coûte des points.",
-    "Avec la double encre, les voleurs jettent le colis après le second jet. Si le colis se déclenche dans la voiture, il y reste.",
-    "La portée initiale est de 5,5 m. Au garage, tu peux l’étendre à 12,7 m. Les pétards ne tachent rien et t’évitent les frais de nettoyage.",
-    "Une fois débloquée, la fosse s’utilise dans le jardin une fois par jour. Après la chute, déclenche le colis avant que la jauge jaune ne se vide pour gagner 450 points de plus. Le nettoyage reste à ta charge. Les scores fixes ne reçoivent pas de bonus.",
-    "Le score du jour s’ajoute à ton solde. Seuils par rang · {ranks}. Sous le rang C, tu obtiens F.",
-    "Après le jour 11, tu peux acheter le Diable au garage pour 100 000 pt. Gare aux insectes et aux cris ! Une seule activation fixe le score du jour à −10 000 pt. Ton solde ne descend jamais sous zéro.",
-    "Débloque du matériel au garage et choisis-le à l’accueil. Les améliorations augmentent le contenu des colis et la profondeur de la fosse. Elles rapportent plus de points pour les touches, la peur et la chute. Les points de distance et les frais de nettoyage restent les mêmes.",
-    "Au garage, cinq couleurs fluo, le noir et le blanc coûtent 6 000 pt chacun. À l’accueil, tu peux changer gratuitement de couleur parmi celles que tu possèdes."
-  ],
   "particles": "{n} particules",
   "pops": "{n} détonations",
   "bonus": "Bonus d’amélioration",

@@ -1,5 +1,5 @@
 import {shuffledTakes} from './reactions.mjs';
-import {locale} from '../i18n/index.mjs';
+import {words as captions} from '../i18n/index.mjs';
 import {banter} from './banter.mjs';
 const next=shuffledTakes(Math.random,banter.length);
 export function syncTaunt(a,state,sound,audible){
@@ -17,8 +17,8 @@ export function syncTaunt(a,state,sound,audible){
   // A slow renderer may stretch the approach. Follow the sound clock for
   // the speaker change and lip keys within the two-character exchange.
   const age=state.played&&state.start!=null&&Number.isFinite(now)?now-state.start:offset;
-  const partner=age>=words.cut,lines=(locale==='ja'?words.ja:words.en).split('\n');
-  a.taunt={text:lines[partner?1:0],partner,open:(words.mouth[Math.floor(age*20)]||0)/9};
+  const partner=age>=words.cut;
+  a.taunt={text:captions[partner?'banter1':'banter0'][state.id],partner,open:(words.mouth[Math.floor(age*20)]||0)/9};
  }
  return state;
 }

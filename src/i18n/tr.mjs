@@ -52,18 +52,6 @@ export default {
     "İşin bitti",
     "Hep birlikte"
   ],
-  "info": [
-    "Geniş bir alana sıçrar. Yüze ve giysilere isabet ettirerek daha çok puan kazan.",
-    "Renkli toz bulutu yavaşça yere çökerken yoldan geçenlere de bulaşabilir.",
-    "Gürültülü bir patlama ve konfetiler. Leke de yok, temizlik masrafı da.",
-    "İlk püskürtmeden sonra bir kez daha mürekkep fışkırır.",
-    "Bahçede günde bir kez kullanılır. Hırsız düşünce kutuyu patlat ve 450 ek puan kazan. Sabit puanlara bonus eklenmez.",
-    "Bir sürü siyah hamam böceği ve çığlıklar. Kullanırsan günün puanı −10.000 olur.",
-    "Kutudan fırlayan boks eldiveni hırsızı nakavt eder. Rengârenk şeritler vücuduna dolanır. Bahçeye düşen şeritleri temizlemek normalin yaklaşık yarısına mal olur.",
-    "Kara duman ve ABD motorlu polisi. Temizlik ücretsiz.",
-    "Elektrik şoku, iki araç ve dört polis. En yüksek puan.",
-    "Bir hayalet peşinde. Günlük puan −20.000 olarak sabit."
-  ],
   "colors": [
     "Varsayılan",
     "Neon pembe",
@@ -99,18 +87,6 @@ export default {
   "free": "Ücretsiz",
   "owned": "Alındı",
   "colorHelp": "Mürekkep, renkli toz ve çift mürekkep için geçerli. Varsayılanı seçersen her biri kendi rengine döner.",
-  "guide": [
-    "Her gün sabah, öğle ve gece birer ziyaret olur. 4. gün scooter, 7. gün motosiklet, 10. gün araba, 12. gün büyük motosiklet, 15. gün koşucu ve 20. gün üstü açık arabada iki kişi gelir. Önce dört giriş sırayla görünür. 15. gün üç yeni girişten biri çıkar. Sonrasında her gün yedi girişten biri rastgele seçilir.",
-    "Hırsız menzildeyken ve kutuyu elinde tutarken kutuyu patlat. Yüzüne veya giysilerine isabet ettirerek puan kazan.",
-    "Nereye sıçrattığına dikkat et! Kapı önü, duvarlar, bahçe, araç yolu, kendi araban veya yoldan geçenler kirlenirse temizlik masrafı puanından düşülür.",
-    "Çift mürekkepte hırsızlar kutuyu ikinci püskürtmeden sonra atar. Araçta tetiklenen kutu içeride kalır.",
-    "Başlangıçta menzilin 5,5 m. Garajda 12,7 metreye kadar artırabilirsin. Çatapat leke bırakmadığı için temizlik masrafı çıkarmaz.",
-    "Kilidini açınca çukuru bahçede günde bir kez kullanabilirsin. Hırsız düşünce sarı gösterge boşalmadan kutuyu patlat ve 450 ek puan kazan. Temizlik masrafı yine düşülür. Sabit puanlara bonus eklenmez.",
-    "Günün puanı bakiyene eklenir. Dereceler için gereken en düşük puanlar {ranks}. C'nin altında kalırsan F alırsın.",
-    "11. günü tamamlayınca garajda 100.000 puana Şeytan'ı alabilirsin. Böceklere ve çığlıklara hazır ol. Bir kez bile kullanırsan günü −10.000 puanla bitirirsin. Bakiyen sıfırın altına düşmez.",
-    "Garajda yeni ekipmanların kilidini aç ve ana ekranda seç. Geliştirmeler kutunun içeriğini artırır, çukuru derinleştirir. İsabetten, korkutmaktan ve çukura düşürmekten daha çok puan alırsın. Mesafe puanı ve temizlik masrafı değişmez.",
-    "Garajda beş neon renk, siyah ve beyaz var. Her biri 6.000 puan. Aldığın renkler arasında ana ekrandan ücretsiz geçiş yapabilirsin."
-  ],
   "particles": "{n} damla",
   "pops": "{n} patlama",
   "bonus": "Geliştirme bonusu",

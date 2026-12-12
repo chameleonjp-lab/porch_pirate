@@ -1,3 +1,5 @@
+import {sceneAge} from '../animation/pit-sequence.mjs';
+import {words} from '../i18n/index.mjs';
 import {sentence} from '../audio/story.mjs';
 import {post} from '../animation/officer-step.mjs';
 import {officerPose} from '../animation/patrol.mjs';
@@ -9,7 +11,7 @@ import {isKnockout,loveTime} from '../game/love.mjs';
 import {DEVIL,devilTime} from '../game/devil.mjs';
 import {sensorSize} from "./viewport.mjs";
 import {carTravel} from '../game/core.mjs';
-import {project,VIEW} from '../render/doorcam.mjs';
+import {CAM,project,VIEW} from '../render/doorcam.mjs';
 import {trajectory,tossed} from '../animation/discard.mjs';
 import {smooth,mix,lerp} from '../animation/stride.mjs';
 import {act,caption} from '../animation/performance.mjs';
@@ -86,10 +88,24 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  // Width and height of the untransformed feed, independent of prior zoom.
  const width=ui.scene.clientWidth||w,height=ui.scene.clientHeight||h;
  const size=sensorSize(width,height,zoom);
+ // A zoomed portrait frame can be narrower than a shared opening.
+ // Start from the same optical zoom on the full lens, then ease out so
+ // both handholds fit. The selected zoom resumes as the camera pulls back.
+ const widePit=zoom&&!reduced&&plan.pitCenter?.[3]&&size>width*1.35;
+ const initial=widePit?Math.tan(CAM.fov*Math.PI/360)/Math.tan(CAM.zoomFov*Math.PI/360):1;
+ if(widePit)zoom=false;
  const p=act(samplePose(a),a,plan,time,reduced);
  const arrest=isScene(plan),devil=plan.kit===DEVIL,ko=isKnockout(plan),cabin=a.inCar&&!arrest&&!devil&&!ko;
- const subject=cabin?[VIEW.lane[0]+carTravel(a)-.38,1.46,VIEW.lane[2]]:p.head;
- const age=time-(plan.burstAt??0);
+ // A submerged face speaks from the opening. Ease back to the real head
+ // as it clears the edge. Neither the camera nor the caption tracks the floor.
+ const pit=plan.pitCenter;
+ function visibleHead(head,peer=false){
+  if(!pit||head[1]>=pit[1]+.20)return head;
+  const side=pit[3]?(peer?.574:-.574):0;
+  return mix([pit[0]+side,pit[1]+.06,pit[2]],head,smooth((head[1]-pit[1])/.20));
+ }
+ const subject=cabin?[VIEW.lane[0]+carTravel(a)-.38,1.46,VIEW.lane[2]]:visibleHead(p.head);
+ const age=sceneAge(plan,time-(plan.burstAt??0));
  const awaitDriver=plan.kit===GHOST&&!a.inCar&&['ride','backseat','chase'].includes(plan.ghostRoute)?
   smooth((age-5.1)/1.16)*(1-smooth((age-8.43)/1.56)):0;
  const wide=ko?smooth((age-loveTime.fall+.47)/.95):devil?smooth((age-devilTime.fall+.4)/.83):0;
@@ -132,7 +148,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   center[1]=lerp(center[1],p.dispatch.ground+.81,span);
  }
  const paired=TYPES[a.id]?.car;
- if(paired&&plan.pitCenter?.[3]&&(!arrest||age<.27)){
+ if(paired&&plan.pitCenter?.[3]&&time<plan.exit.lead&&(!arrest||age<.27)){
   center[0]=plan.pitCenter[0];center[2]=plan.pitCenter[2];
  }else if(paired&&(arrest||ko||devil)){
   const showFriend=1-smooth((age-(plan.kit===SQUAD?4.14:plan.kit===PATROL?1.1:1.92))/.89);
@@ -202,7 +218,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  function friendHead(){
   if(friend)return friend;
   const peer=act(partnerPose(a),a,{...plan,partnerDispatch:p.dispatch,carrier:p},time,reduced,true);
-  const world=peer.head.slice();
+  const world=visibleHead(peer.head,true).slice();
   if(cabin)world[0]+=carTravel(a);
   friend=project(world,zoom)??head;
   return friend;
@@ -216,11 +232,22 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   const fit=Math.min(width*.78/(size*Math.max(.001,span)),height*.57/(size*Math.max(.001,rise)));
   enlargement=lerp(enlargement,Math.min(enlargement,fit),together);
  }
- const scale=1+factor*Math.max(0,enlargement-1);
+ if(plan.pitCenter){
+  const {lead,out}=plan.exit;
+  const display=1-smooth((time-out-.04)/1.12);
+  const climb=smooth((time-lead)/plan.exit.climb);
+  const top=project(pit.slice(0,3),zoom);
+  const span=pit[3]?4.46:3.12;
+  const framing=Math.min(width*.86/span,height*.70/3.15)*lens*top.depth/size;
+  enlargement=lerp(enlargement,Math.min(2.35,framing),display);
+  f.x=lerp(f.x,lerp(top.x,head.x,climb*.32),display);
+  f.y=lerp(f.y,lerp(top.y,head.y,climb*.44),display);
+ }
+ const scale=lerp(initial,Math.max(1,enlargement),factor);
  const targetY=height<500?.53:.458;
  // With reduced motion, keep the lens fixed and pan only far enough
  // to keep the face and carton inside a narrow crop.
- const desiredX=reduced&&(ko||arrest)?-Math.sign(f.x-.5)*Math.max(0,Math.abs(f.x-.5)*size-width*.13):
+ const desiredX=reduced&&(ko||arrest||plan.pitCenter)?-Math.sign(f.x-.5)*Math.max(0,Math.abs(f.x-.5)*size-width*.13):
   follow*(1-factor)-size*(f.x-.5)*scale*factor;
  let dx=lane&&!arrest?desiredX:clamp(desiredX,Math.max(0,(size*scale-width)*.5));
  if((arrest&&plan.kit===GHOST)||devil){
@@ -254,6 +281,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  ui.scene.style.setProperty?.('--optics',lensTransform);
  ui.colorLayer.style.transform=lensTransform;
  const optical={scale,dx:dx/size,dy:dy/size};
+ if(widePit)optical.lensZoom=false;
  const line=sentence(plan,time);
  const officer=line?.who==='police'&&p.dispatch;
  const reply=paired&&(line?.who==='companion'?line.text:!line&&companionReply(plan,time));
@@ -266,6 +294,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   }
  }else if(reply)speaker=friendHead();
  const text=reply||caption(plan,time);
+ if(officer)label.dataset.speaker=words.tabs[6];
  label.dataset.tone=officer?'police':reply?'companion':line?.who==='thief'?'thief':'';
  label.hidden=!text;
  if(!text)return optical;

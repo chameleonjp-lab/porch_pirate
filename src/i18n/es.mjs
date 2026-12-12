@@ -52,18 +52,6 @@ export default {
     "Se acabó",
     "Siempre juntos"
   ],
-  "info": [
-    "Salpica en todas direcciones. Manchar la ropa y la cara da más puntos.",
-    "Una nube de color que baja lentamente y puede alcanzar a otras personas.",
-    "Un estallido y confeti. Sin manchas ni gastos de limpieza.",
-    "Tras el primer chorro de tinta sale otro.",
-    "Una vez al día en el jardín. Activa la caja tras la caída y suma 450 puntos. La bonificación no se aplica a las puntuaciones fijas.",
-    "Un enjambre de cucarachas negras y gritos. Al activarlo, la puntuación del día queda en −10 000 pt.",
-    "Un guante de boxeo sale de la caja y deja al ladrón fuera de combate, envuelto en serpentinas. Recoger las serpentinas de tu propiedad cuesta alrededor de la mitad de lo habitual.",
-    "Humo negro y una moto de policía de EE. UU. Sin gastos de limpieza.",
-    "Una descarga, dos patrullas y cuatro agentes. Puntuación máxima.",
-    "Un fantasma te sigue. Puntuación diaria fija de −20.000 pt."
-  ],
   "colors": [
     "Original",
     "Rosa neón",
@@ -99,18 +87,6 @@ export default {
   "free": "Gratis",
   "owned": "Comprado",
   "colorHelp": "El color se aplica a la tinta, el polvo y la tinta doble. Elige «Original» para recuperar el color de cada uno.",
-  "guide": [
-    "Hay visitas por la mañana, por la tarde y por la noche. Llegan un patinete el día 4, una moto el 7, un coche el 10, una moto de gran cilindrada el 12, una corredora el 15 y un dúo en descapotable el 20. Primero se alternan cuatro entradas. El día 15 aparece una de las tres nuevas y después se elige al azar entre las siete cada día.",
-    "Activa la caja cuando el ladrón la tenga en las manos y esté dentro del alcance de la señal. Mancha su cara o su ropa para sumar puntos.",
-    "¡Cuidado con las salpicaduras! Si manchas el porche, las paredes, el jardín, la entrada del garaje, tu coche o a los transeúntes, perderás puntos por la limpieza.",
-    "Con tinta doble, tiran la caja tras el segundo chorro. Si se activa dentro del coche, se queda allí.",
-    "El alcance inicial es de 5,5 m. Puedes ampliarlo hasta 12,7 m en el garaje. Los petardos no manchan, así que no hay gastos de limpieza.",
-    "Tras desbloquear el foso, puedes usarlo una vez al día en el jardín. Después de la caída, activa la caja antes de que se agote la barra amarilla para sumar 450 puntos. Las manchas siguen restando puntos. La bonificación no se aplica a las puntuaciones fijas.",
-    "La puntuación del día se suma a tu saldo. Los mínimos por rango son {ranks}. Por debajo de C obtienes F.",
-    "Al completar el día 11, podrás comprar Demonio en el garaje por 100 000 pt. Habrá insectos y gritos. Con una sola activación, tu puntuación del día queda en −10 000 pt. Tu saldo nunca baja de cero.",
-    "Desbloquea equipo en el garaje y elígelo en la pantalla de inicio. Las mejoras aumentan el contenido de la caja y la profundidad del foso. Dan más puntos por aciertos, sustos y caídas. No afectan a la distancia ni a la limpieza.",
-    "En el garaje hay cinco colores neón, negro y blanco por 6000 pt cada uno. En la pantalla de inicio puedes cambiar gratis entre los colores que ya tienes."
-  ],
   "particles": "{n} gotas",
   "pops": "{n} estallidos",
   "bonus": "Extra por mejora",

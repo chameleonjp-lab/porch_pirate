@@ -41,7 +41,7 @@ function inSeat(a,plan,t,peer){
  return s;
 }
 function board(a,plan,t,peer,from,wait,blend){
- const i=+peer,begin=peer?1.28:8.68,end=thresholds[i];
+ const i=+peer,begin=peer?(plan.pitCenter?plan.exit.peerLead+plan.exit.peerSpan-plan.burstAt:1.28):8.68,end=thresholds[i];
  const seat=inSeat(a,plan,t,peer);
  if(t>=end+1.02)return seat;
  const [x,,z]=from.hips;

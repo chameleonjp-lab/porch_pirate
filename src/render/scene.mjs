@@ -1,3 +1,4 @@
+import {sceneAge} from '../animation/pit-sequence.mjs';
 import {sentence} from '../audio/story.mjs';
 import {makeSquad} from './squad.mjs';
 import {makeSpirit} from './spirit.mjs';
@@ -98,7 +99,7 @@ export function makeScene(root,onDisplayChange){
    const fittings=entrance(site);world.add(fittings);entries.set(site,fittings);
   }
   for(const [index,m] of entries)m.visible=site===index;
-  day=info;marks=[];redraw=true;
+  day=info;marks=[];pit.hole.visible=false;redraw=true;
   ready=Promise.all([bodyReady,stage.setup(day),garageReady]).then(([body,plate])=>body&&plate,()=>false);
   const night=day.weather==='night',rain=day.weather==='rain',sunset=day.weather==='evening';
   sun.intensity=night?1.23:rain?.83:sunset?2.6:2.2;
@@ -138,17 +139,20 @@ export function makeScene(root,onDisplayChange){
  function frame(actors,t,select,fx,params={}){
   if(!root.clientWidth||!garage.suv)return;
   if(needsResize)resize();
-  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.level].join('|');
+  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.lensZoom,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.level].join('|');
   if(!redraw&&key===lastKey&&(day.weather!=='rain'||params.reduced))return;
   lastKey=key;redraw=false;
   const ms=params.visual??performance.now(),night=day.weather==='night';
-  if(zoom!==!!params.zoom){zoom=!!params.zoom;resize();cam.fov=zoom?CAM.zoomFov:CAM.fov;cam.updateProjectionMatrix()}
+  if(zoom!==!!params.zoom){zoom=!!params.zoom;resize()}
+  const lensZoom=params.focus?.lensZoom??zoom;
+  const fov=lensZoom?CAM.zoomFov:CAM.fov;
+  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
   const view=params.focus;
   if(view){
    const {dx,dy,scale}=view;
    cam.setViewOffset(1,1,.5-(.5+dx)/scale,.5-(.5+dy)/scale,1/scale,1/scale);
   }else if(cam.view?.enabled)cam.clearViewOffset();
-  stage.begin(zoom,ms,params.reduced);
+  stage.begin(lensZoom,ms,params.reduced);
   for(const h of avatars.values())h.root.visible=false;
   garage.sedan.car.visible=garage.minivan.car.visible=scooter.visible=false;
   const mark=marks[0],spray=mark?.spray,groups=spray?.groups??{};
@@ -160,9 +164,11 @@ export function makeScene(root,onDisplayChange){
   if(patrol)patrol.root.visible=false;
   if(unit)unit.root.visible=false;
   if(spirit)spirit.root.visible=false;
-  pit.hole.visible=false;
-  if(params.plan?.pit&&params.actTime<params.plan.duration&&(!arrest||elapsed<780)){
-   pit.update(params.plan.pitCenter??spray.at,arrest?params.plan.duration-1.17+elapsed/920:ko?Math.min(params.actTime,params.plan.duration-.5):params.actTime,params.plan.duration,params.plan.depth);
+  // The open excavation belongs to the visit, including the result strip.
+  // Only setup() clears it for a new visitor.
+  if(params.plan?.pit){
+   const plan=params.plan;
+   pit.update(plan.pitCenter??spray.at,params.actTime,plan.duration,plan.depth);
   }
   if(bike)bike.root.visible=false;
   if(cruiser)cruiser.root.visible=false;
@@ -243,7 +249,7 @@ export function makeScene(root,onDisplayChange){
    if(!p.boarded&&(arrest||duo||terror||ko||!a.inCar||!vehicleState(a).rearSeat))placeActor(a.id,p,mark?.carrier,!!params.guide&&select===i,sat(age/.115));
    if(arrest&&p.dispatch&&params.plan.kit===GHOST){
     if(!spirit){spirit=makeSpirit();world.add(spirit.root)}
-    spirit.update(p,elapsed/1000,params.reduced);
+    spirit.update(p,sceneAge(params.plan,elapsed/1000),params.reduced);
    }
    if(arrest&&p.dispatch&&params.plan.kit===SQUAD){
     if(!unit){unit=makeSquad();world.add(unit.root)}
@@ -291,12 +297,15 @@ export function makeScene(root,onDisplayChange){
  // insects on the far side of a sleeve do not show through the mosaic.
  function devilLayers(copy){
   if(!subject||!swarm?.root.visible)return false;
-  const hidden=world.children.filter(o=>o.visible&&!o.isLight&&o!==subject&&o!==swarm.root);
+  const hidden=world.children.filter(o=>o.visible&&!o.isLight&&o!==subject&&o!==swarm.root&&o!==pit.hole);
   const opaque=new Set();
   try{
    subject.visible=swarm.root.visible=false;
    render.render(world,cam);copy('set',canvas);
    for(const o of hidden)o.visible=false;
+   // Keep the invisible ground in both passes without copying the rim
+   // into the silhouette or revealing a hidden person behind the mosaic.
+   for(const o of pit.hole.children)if(o!==pit.ground)o.visible=false;
    subject.visible=true;
    render.render(world,cam);copy('silhouette',canvas);
    subject.traverseVisible(o=>{
@@ -308,6 +317,7 @@ export function makeScene(root,onDisplayChange){
   }finally{
    for(const material of opaque)material.colorWrite=true;
    for(const o of hidden)o.visible=true;
+   for(const o of pit.hole.children)o.visible=true;
    subject.visible=swarm.root.visible=true;
    render.render(world,cam);
   }

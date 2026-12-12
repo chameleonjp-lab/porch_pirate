@@ -1,7 +1,7 @@
 import {specialResult} from './ui/special-result.mjs';
 import {PATROL,SQUAD,GHOST,GHOST_RANK,isScene,available} from './game/patrol.mjs';
 import {countDayStart} from './play-start.mjs';
-import {L,n,locale,fmt,keepUnits,dayLabel,periodLabel,achievement,resultLabel,languages,setLanguage,localize} from './i18n/index.mjs';
+import {L,words,n,locale,fmt,keepUnits,dayLabel,periodLabel,achievement,resultLabel,languages,setLanguage,localize} from './i18n/index.mjs';
 import {isKnockout,LOVE} from './game/love.mjs';
 import {DEVIL,DEVIL_DAY,DEVIL_RANK,dailyScore,devilAvailable} from './game/devil.mjs';
 import {chooseColor,tintable} from './game/palette.mjs';
@@ -11,6 +11,7 @@ import {progressStore,settleDay,sameRun} from './save/progress.mjs';
 import {closeup} from './ui/closeup.mjs';
 import {canBurst,windowStart,windowEnd,pitDepth,pitExtra} from './render/excavation.mjs';
 import {chargedCount,popTimes,SECOND_BURST} from './game/paint-contact.mjs';
+import {rejoinTime} from './animation/pit-climb.mjs';
 import {burstInPit,performanceFor} from './animation/performance.mjs';
 import {project} from './render/doorcam.mjs';
 import {actorsAt,expireShots,impactContext,passerAt,passerEnd,shotAction} from './game/play-rules.mjs';
@@ -19,7 +20,7 @@ import {drawTake} from './audio/reactions.mjs';
 import {playStory,sceneSound,landingSound,createGameAudio,movementCues,reactionSound,repeatImpact,spokenLine} from './audio/game-audio.mjs';
 import {samplePose} from './animation/pickup.mjs';
 import {createColorPop} from './render/color-pop.mjs';
-import {PIT_COST,LOAD_COST,loadBonus,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,kitIds,paintColor,TYPES,DECOYS,ANTENNA,daySpec,outcome,grades,rank,nextGrade,order,LABEL} from './game/core.mjs';
+import {PIT_COST,LOAD_COST,loadBonus,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,kitIds,paintColor,TYPES,DECOYS,ANTENNA,daySpec,outcome,rank,nextGrade,order,LABEL} from './game/core.mjs';
 // Keep the game clock and input handlers usable independently of the renderer.
 export function mountGame(makeScene,recordStart=countDayStart){
 const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','paintPick','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
@@ -47,16 +48,16 @@ function row(label,value,cls=''){const r=document.createElement('div');r.classNa
 function paragraph(text){const p=document.createElement('p');p.textContent=keepUnits(text);return p}
 function setModal(type,label,title,body,actions){
  const scroll=ui.dialog.open&&type==='shop'&&modalType===type?ui.dialog.scrollTop:0;
- $('rulesOverview').hidden=type!=='rules';
+ $('rulesOverview').hidden=true;
  // Other dialogs use the same controls as a footer after the report.
  if(ui.dialogActions.parentElement===ui.dialogBody)ui.dialogBody.after(ui.dialogActions);
  modalType=type;ui.dialogEyebrow.textContent=label;ui.dialogTitle.textContent=title;ui.dialogBody.replaceChildren(...body);ui.dialogActions.replaceChildren(...actions);
  // Start a long report at its heading. WebKit can scroll to a focused
  // next-day button after showModal, even after scrollTop is reset.
- ui.dialogTitle.autofocus=type==='summary';
- if(type==='summary')ui.dialogTitle.tabIndex=-1;
+ ui.dialogTitle.autofocus=type==='summary'||type==='rules';
+ if(ui.dialogTitle.autofocus)ui.dialogTitle.tabIndex=-1;
  if(!ui.dialog.open)ui.dialog.showModal();
- const focus=type==='summary'?ui.dialogTitle:ui.dialogActions.querySelector('button');
+ const focus=ui.dialogTitle.autofocus?ui.dialogTitle:ui.dialogActions.querySelector('button');
  focus?.focus({preventScroll:true});
  ui.dialog.scrollTop=scroll;
 }
@@ -144,13 +145,26 @@ ui.paintPick.addEventListener('click',()=>{
 });
 function openRules(){
  if(phase!=='home'){paused=true;ui.pause.textContent=L.menu}
- const ranks=grades.slice(1).map(g=>locale==='ja'?g.rank+'が'+points(g.min):g.rank+' '+n(g.min)).join(locale==='ja'?'、':' · ');
- const body=L.guide.map(text=>paragraph(fmt(text,{ranks})));
- body[2].className='cleanupWarning';
- const offer=id=>L.kits[id]+' ('+n(KITS[id].price)+' pt)';
- body.push(paragraph(offer(LOVE)+' · '+L.info[LOVE]));
- body.push(paragraph([PATROL,SQUAD,GHOST].map(offer).join(' → ')));
- for(const id of [PATROL,SQUAD,GHOST])body.push(paragraph(L.kits[id]+' · '+L.info[id]));
+ const steps=document.createElement('ol');steps.className='playSteps';
+ const title=(tag,text)=>{
+  const heading=document.createElement(tag);heading.textContent=text;return heading;
+ };
+ for(let i=0;i<3;i++){
+  const step=document.createElement('li');
+  step.append(title('h3',words.tabs[i]),paragraph(words.guide[i]));
+  steps.append(step);
+ }
+ const body=[steps];
+ for(let i=3;i<=5;i++){
+  const section=document.createElement('details');section.className='playMore';
+  section.append(title('summary',words.tabs[i]));
+  if(i<5)section.append(paragraph(words.guide[i]));
+  else for(const id of kitIds){
+   const item=document.createElement('section');
+   item.append(title('h4',L.kits[id]),paragraph(words.info[id]));section.append(item);
+  }
+  body.push(section);
+ }
  setModal('rules','PORCH PIRATE TRAP',L.rules,body,[button(L.close,()=>{closeModal();paused=false;scheduleFrame()},true)]);
 }
 function upgradePreview(lv,full){
@@ -197,9 +211,9 @@ function openShop(message=''){
   [L.unlock,[
    ...kitIds.filter(i=>available(data.owned,i)).map(i=>{
     const k=KITS[i],locked=i===DEVIL&&!devilAvailable(data.day);
-    return [L.kits[i],k.price,'kit',i,(locked?L.lock+' ':'')+L.info[i],data.owned.includes(i),locked];
+    return [L.kits[i],k.price,'kit',i,(locked?L.lock+' ':'')+words.info[i],data.owned.includes(i),locked];
    }),
-   [L.kits[4],PIT_COST,'pit',0,L.info[4]+(lv>1?' '+fmt(L.extra,{n:pitExtra(lv).toFixed(1)}):''),data.pit]
+   [L.kits[4],PIT_COST,'pit',0,words.info[4]+(lv>1?' '+fmt(L.extra,{n:pitExtra(lv).toFixed(1)}):''),data.pit]
   ]],
   [L.camera,[
    [L.marker,3600,'guide',0,L.markerInfo,data.guide],
@@ -328,7 +342,7 @@ function followUp(){
  }
  repeatImpact(sounds,talk,talk.fx);
  const total=outcomes.at(-1);
- warn(total.ghost?L.hauntedNote:fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
+ warn(total.ghost?L.kits[GHOST]+' '+n(total.score)+' pt':fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
 }
 function fire(kit=selected){
  if(phase==='resolve'&&kit===selected)return followUp();
@@ -338,7 +352,7 @@ function fire(kit=selected){
  const line=performanceFor(a,{take:drawTake(),kit});
  const context=impactContext(a,active,event,t,day,kit,line,motionPreference.matches);
  const report=outcome(a,kit,context,day);
- if(kit===PIT){pitUsed=true;line.pitCenter=report.spray.at}
+ if(kit===PIT){pitUsed=true;line.pitCenter=report.spray.at;line.resumeAt=rejoinTime(a,line)}
  finishOne(report,active,a,kit,line);
  paintUI(actorsNow());return true;
 }
@@ -356,8 +370,8 @@ function summary(){
   const body=[stamp];
   sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
   if(sharing)body.push(sharing.area);
-  body.push(paragraph(grade===GHOST_RANK?L.hauntedNote:L.fixedNote),
-   row(L.change,n(credit)+' pt','loss'),row(L.balance,n(data.cash)+' pt'),
+  if(grade===DEVIL_RANK)body.push(paragraph(L.fixedNote));
+  body.push(row(L.change,n(credit)+' pt','loss'),row(L.balance,n(data.cash)+' pt'),
    row(L.best,n(data.bestV2)+' pt'));
   if(notice)body.push(paragraph(notice));
   else if(repeated)body.push(paragraph(L.settled));
@@ -525,7 +539,14 @@ function frame(ms){
    }
    if(fx<=0){
     if(talk?.kit===DEVIL||isKnockout(talk)||isScene(talk))acting=talk.duration-.01;
-    else{talk=null;closeup(ui)}
+    else{
+     if(talk?.pit){
+      const resume=day.events[eventIdx].delay+talk.resumeAt;
+      streetLead-=resume-t;t=resume;
+      foley[active]=talk.resumeAt;
+     }
+     talk=null;closeup(ui);
+    }
     closeEvent();
    }
   }else if(phase==='recap'&&(talk?.kit===DEVIL||isKnockout(talk)||isScene(talk))){
@@ -552,7 +573,7 @@ function frame(ms){
  }
  const focus=!paused?closeup(ui,as[active],talk,acting,zoomOn,motionPreference.matches):null;
  if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,plan:talk,actTime:acting,passer:passerAt(day.events[eventIdx],t+streetLead)});
- if(!paused&&talk&&spray&&talk.kit!==DEVIL&&!isKnockout(talk)&&!isScene(talk))colorPop.draw(spray,acting-(talk.burstAt??0),zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
+ if(!paused&&talk&&spray&&talk.kit!==DEVIL&&!isKnockout(talk)&&!isScene(talk))colorPop.draw(spray,acting-(talk.burstAt??0),focus?.lensZoom??zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
  else colorPop.clear();
  if(talk&&!paused)photo.afterFrame(ui,as[active],talk,acting,zoomOn,focus,motionPreference.matches,day.events[eventIdx].period);
  // Update action boundaries in the same frame as the simulation. The

@@ -4,7 +4,7 @@ import {smooth,lerp} from './stride.mjs';
 import {samplePose} from './pickup.mjs';
 import {act} from './performance.mjs';
 import {insidePit,DEPTH} from '../render/excavation.mjs';
-import {TYPES} from '../game/cast.mjs';
+import {TYPES,isRider} from '../game/cast.mjs';
 
 const cache=new WeakMap();
 export function trajectory(actor,plan,reduced=false){
@@ -34,9 +34,14 @@ export function launch(a,plan,reduced=false){
  let tx,tz;
  if(pit){
   if(pit[3]){
-   // Throw over the long opening's near or far edge, away from the partner.
-   tx=Math.max(bound,pit[0]-.8);
-   tz=pit[2]+(pit[2]>1.3?-1:1)*(pit[4]+.56);
+   // Land beside the far handhold, clear of both climbing paths.
+   tx=Math.max(bound,pit[0]-1.51);
+   tz=pit[2]-pit[4]-.37;
+  }else if(isRider(a.id)){
+   // Riders climb towards the parked bike. Clear both wheels and the
+   // mounting path by tossing the carton past the opposite shoulder.
+   tx=Math.max(bound,pit[0]+sign*.52);
+   tz=pit[2]-1.75;
   }else{
   const angle=Math.atan2(front,Math.abs(reach)+.18);
   tx=Math.max(bound,pit[0]+1.72*Math.cos(angle)*sign);

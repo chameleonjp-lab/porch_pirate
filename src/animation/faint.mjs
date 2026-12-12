@@ -44,7 +44,7 @@ export function faint(p,a,plan,t,reduced){
  const start=p.hips,car=a.inCar||p.sitting>0;
  const x=plan.pitCenter?.[0]??(start[0]-.68*p.steer);
  const z=plan.pitCenter?.[2]??(car?Math.max(start[2],VIEW.lane[2]+1.76):start[2]+.58*p.steer);
- const sink=plan.pit?lerp(p.sink,.54,rise):0;
+ const sink=plan.pit?plan.depth:0;
  // Avoid straddling the three stair heights. Stagger back onto the
  // path before falling across it. A pit has its own fixed centre.
  const standZ=z-.048*rise;

@@ -666,7 +666,32 @@ dialog:has([data-ghost]) button.primary{background:linear-gradient(#7b2c29,#541c
 .reaction[data-tone="companion"]{background:#ffe6ab;color:#281a12}
 .reaction[data-tone="companion"]::after{border-top-color:#ffe6ab}
 .reaction[data-tone="police"]{background:#103b76;color:white;outline:2px solid #9dceff;text-shadow:none}
-.reaction[data-tone="police"]::before{content:"POLICE";display:block;letter-spacing:.13em;color:#b7ecff;font:bold .65rem/1.42 sans-serif}
+.reaction[data-tone="police"]::before{content:attr(data-speaker);display:block;letter-spacing:.13em;color:#b7ecff;font:bold .65rem/1.42 sans-serif}
 .reaction[data-tone="police"]::after{border-top-color:#103b76}
 .reaction[data-tone="thief"]{background:#fff;color:#281a12}
 .reaction[data-tone]:not([data-tone="taunt"])::after{left:var(--tail,50%)}
+
+/* The core loop fits in three short steps. Secondary help stays optional. */
+.playSteps{list-style:none;padding:0;margin:0 0 1.12rem;counter-reset:step}
+.playSteps li{position:relative;padding-inline-start:2.65rem;counter-increment:step}
+.playSteps li+li{margin-top:1.12rem}
+.playSteps li::before{content:counter(step);position:absolute;inset-inline-start:0;top:0;
+ display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:#19364a;color:var(--cyan);font-weight:850}
+.playSteps h3,.playMore h4{font-size:1.06rem;line-height:1.52;margin:0 0 .25rem}
+.sheet :is(.playSteps,.playMore) p{font-size:1rem;line-height:1.68;margin:0;color:#d9e5f3;hyphens:auto}
+.playMore{border-top:1px solid #aecae23b}
+.playMore summary{padding:.76rem .12rem;min-height:48px;font-weight:750;line-height:1.5;color:var(--cyan);text-wrap:pretty}
+.playMore summary::marker{color:#83d8ff}
+.playMore[open]{padding-bottom:1rem}
+.playMore section+section{margin-top:1.1rem}
+dialog:has(.playSteps) .dialog-actions{position:sticky;bottom:0;grid-template-columns:1fr;background:#0c1727;padding-block:.63rem .4rem;margin-top:0}
+dialog:has(.playSteps){scroll-padding-bottom:5.4rem}
+.reaction{line-height:1.38;overflow-wrap:anywhere;line-break:strict;hyphens:auto}
+/* Give the copy the full line below the numbered heading on small phones. */
+@media(max-width:440px){
+ .playSteps li{padding-inline-start:0}
+ .playSteps h3{padding-inline-start:2.55rem;min-height:1.9rem;display:flex;align-items:center;margin-bottom:.36rem}
+}
+.playSteps p:lang(ko),.playMore p:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+.sheet :is(.playSteps,.playMore) p:lang(th){line-height:1.85}
+.playSteps p:lang(ja),.playMore p:lang(ja){word-break:auto-phrase}

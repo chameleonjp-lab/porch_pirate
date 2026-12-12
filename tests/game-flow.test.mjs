@@ -560,7 +560,7 @@ test('Love Tap shop, equip, pause and double dispatch preserve a single charge a
  get('trigger').click();step(.58);get('controls').click();step(4);
  assert.equal(get('dialog').open,true);
  modalButton('監視に戻る').click();step(.48);
- assert.match(get('reaction').textContent,/K\.O\./);
+ assert.match(get('reaction').textContent,/ノックアウト/);
  assert.ok(step(10,()=>!get('recapNote').hidden));
  assert.ok(step(18,()=>!get('pit').disabled));get('pit').click();
  assert.ok(step(3,()=>!get('trigger').disabled));
@@ -601,6 +601,7 @@ test('garage reveals only the next special and a haunted day is debited exactly 
  assert.equal(seal.dataset.ghost,'true');
  assert.equal(seal.children[0].textContent,'-SSS');
  assert.equal(seal.children[2].textContent,'-20,000 pt');
+ assert.ok(get('dialogBody').children.every(e=>!e.textContent?.includes('固定')));
  const fold=get('dialogBody').children.find(e=>e.className==='share-result').children[0];
  assert.equal(fold.tag,'details');assert.ok(!fold.open);
  assert.equal(fold.children[0].textContent,'シェア画像を見る');
@@ -608,7 +609,7 @@ test('garage reveals only the next special and a haunted day is debited exactly 
  assert.equal(fromJSON(raw).cash,10000);assert.equal(fromJSON(raw).day,2);
 });
 
-test('a ghost after a pit announces the fixed score and charges once even on double tap',async()=>{
+test('a ghost after a pit announces the score without rules and charges once even on double tap',async()=>{
  await prepareRecoveryTest();
  raw=JSON.stringify({v:3,day:1,owned:[0,7,8,9],pit:true,cash:23000,sound:false});
  window.dispatchEvent(new Event('storage'));await Promise.resolve();
@@ -616,7 +617,7 @@ test('a ghost after a pit announces the fixed score and charges once even on dou
  assert.ok(step(12,()=>!get('pit').disabled));get('pit').click();
  assert.ok(step(3,()=>!get('trigger').disabled));get('trigger').click();get('trigger').click();
  assert.match(get('announce').textContent,/20,000/);
- assert.doesNotMatch(get('announce').textContent,/450/);
+ assert.doesNotMatch(get('announce').textContent,/450|固定/);
  assert.ok(step(80,()=>get('dialog').open));
  assert.equal(fromJSON(raw).cash,3000);assert.equal(fromJSON(raw).day,2);
 });
@@ -639,16 +640,19 @@ test('a pit and ghost with insufficient funds preserve best score and enable the
  assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
 });
 
-test('rules show arrival days, purchase order, prices and the exception for fixed scores',async()=>{
+test('rules open with three readable actions, with equipment details folded away',async()=>{
  await auditHome({owned:[0]});
  get('rules').click();
- const text=get('dialogBody').children.map(p=>p.textContent).join('\n').replaceAll('\u00a0',' ');
+ const [steps,...details]=get('dialogBody').children;
+ assert.equal(steps.tag,'ol');
+ assert.deepEqual(steps.children.map(e=>e.children[0].textContent),['玄関を見張る','箱を作動させる','結果を見る']);
+ assert.ok(steps.children.every(e=>e.children[1].textContent.length<65));
+ assert.match(steps.children[2].children[1].textContent,/清掃費/);
+ assert.equal(doc.activeElement,get('dialogTitle'));
+ assert.equal(details.length,3);
+ assert.ok(details.every(e=>e.tag==='details'&&!e.open));
+ assert.match(details[0].children[1].textContent,/ゲージ/);
+ assert.equal(details[2].children.length,10);
+ assert.match(details[2].children.at(-1).children[1].textContent,/20,000/);
  modalButton('閉じる').click();
- for(const [day,vehicle] of [[4,'キックボード'],[7,'バイク'],[10,'車'],[12,'大型バイク'],[15,'ジョガー'],[20,'オープンカー']]){
-  assert.ok(text.includes('Day '+day+'に'+vehicle),vehicle);
- }
- assert.match(text,/7か所/);
- assert.match(text,/固定得点/);
- assert.match(text,/愛の手 \(50,000 pt\)/);
- assert.ok(text.includes('呼んでみた (120,000 pt) → 終わったね (130,000 pt) → ずっと一緒 (150,000 pt)'));
 });

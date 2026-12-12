@@ -52,18 +52,6 @@ export default {
     "Game Over",
     "Together Forever"
   ],
-  "info": [
-    "Splashes widely. Score more by hitting clothes and faces.",
-    "A cloud of color settles slowly and can hit bystanders.",
-    "A loud pop and confetti. No stains or cleanup costs.",
-    "A second burst of ink follows the first.",
-    "Once a day in the yard. Trigger the box after the fall to earn 450 extra points. Fixed scores get no bonus.",
-    "A swarm of black cockroaches and screams. Triggering it sets the day’s score to −10,000 pt.",
-    "A boxing glove springs out for a knockout as streamers wrap around the thief. Streamers on your property cost about half the usual cleanup fee.",
-    "Black smoke summons a US motor officer. No cleanup fee.",
-    "A shock, two police cars and four officers. Highest scoring trap.",
-    "A spirit clings to you. Fixed daily score of −20,000 pt."
-  ],
   "colors": [
     "Default",
     "Neon pink",
@@ -99,18 +87,6 @@ export default {
   "free": "Free",
   "owned": "Owned",
   "colorHelp": "Applies to ink, powder and double ink. Default restores the original color of each item.",
-  "guide": [
-    "Each day has a morning, afternoon and night visit. New arrivals include a kick scooter on day 4, a motorcycle on day 7, a car on day 10, a cruiser on day 12, a jogger on day 15 and a duo in a convertible on day 20. Four porches rotate until day 15, when one of three new porches appears. After that, each day draws from all seven.",
-    "Trigger the box while the thief is holding it and within range. Hit their face or clothes to score.",
-    "Watch where you spray! Stains on the porch, walls, yard, driveway, your car or passersby cost you points for cleanup.",
-    "Thieves throw the double ink box after the second burst. A box triggered inside a car stays inside.",
-    "Range starts at 5.5 m. Upgrade to 12.7 m in the garage. Firecrackers leave no stains, so cleanup is free.",
-    "Once unlocked, use the pitfall in the yard once a day. After the fall, trigger the box before the yellow gauge runs out to add 450 points. Cleanup still costs points. Fixed scores get no bonus.",
-    "The daily score goes into your balance. Minimum scores by rank are {ranks}. Below C is F.",
-    "After day 11, buy Devil in the garage for 100,000 pt. Expect insects and screams. Trigger it even once and your day ends at −10,000 pt. Your balance stays at or above zero.",
-    "Unlock new items in the garage and select them at home. Upgrades add more to the box and deepen the pit. They boost hits, scares and pitfall points. Distance and cleanup stay the same.",
-    "Buy five neon colors, black or white in the garage for 6,000 pt each. Switch freely between owned colors at home."
-  ],
   "particles": "{n} drops",
   "pops": "{n} pops",
   "bonus": "Upgrade bonus",

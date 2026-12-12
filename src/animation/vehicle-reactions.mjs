@@ -1,5 +1,6 @@
 // One timeline for the occupants, door hinges, camera and parcel. Left/right
 // are the rear passenger and driver as seen by the door camera.
+import {exitSpot,sceneAge} from './pit-sequence.mjs';
 import {hauntedDrive,hauntedDoors,ghostDriver,ghostPassenger} from './haunted-drive.mjs';
 import {PATROL,SQUAD,GHOST} from '../game/patrol.mjs';
 import {DEVIL} from '../game/devil.mjs';
@@ -22,6 +23,7 @@ const exitAt=(a,k,peer)=>!a.inCar&&(!peer||a.local<TYPES[a.id].dur-1.72)?0:exits
 const carX=(a,t)=>VIEW.lane[0]+(a.inCar?trackedCarX(a,t):0);
 export function doorState(a,plan,t,normal){
  if(!special(plan?.kit)||t<0)return normal;
+ t=sceneAge(plan,t);
  const doors={...normal,travel:carX(a,t)-VIEW.lane[0],driver:false,rearSeat:false,live:true};
  if(hauntedDrive(plan))return hauntedDoors(a,plan,t,doors,normal);
  for(const peer of [false,true]){
@@ -101,27 +103,20 @@ function floorPose(a,t,peer){
  p.sitting=0;p.seated=false;p.parcel.visible=false;
  return p;
 }
-function liftFromPit(p,plan,t){
- if(!plan.pitCenter)return p;
- const h=(plan.depth??.96)*(1-smooth(t/.92));
- for(const v of new Set([p.hips,p.chest,p.shoulder,p.head,...joints.flatMap(k=>p[k])]))v[1]-=h;
- p.sink=h;
- return p;
-}
 // Only the parcel holder is hit. The companion reacts to the victim, then
 // breaks away along the pavement or kneels beside the slumped body.
 function witness(a,plan,t,carrier,reduced){
  const k=plan.kit,exit=atSeat(a,true),start=exit?floorPose(a,t,true):partnerPose(a);
  const pit=plan.pitCenter;
- const [x,,z]=pit?[pit[0]+.574,0,pit[2]-.14]:start.hips;
- const from=hauntedDrive(plan)?1.28:exit?exitAt(a,k,true)+.79:plan.pit?1.02:k===LOVE?.88:k===DEVIL?.47:.75;
+ const [x,,z]=pit?exitSpot(plan,true).clear:start.hips;
+ const from=pit?plan.exit.peerLead+plan.exit.peerSpan-plan.burstAt:hauntedDrive(plan)?1.28:exit?exitAt(a,k,true)+.79:k===LOVE?.88:k===DEVIL?.47:.75;
  const u=Math.max(0,t-from);
  if(k===SQUAD){
-  const target=carrier.hips;
+  const target=pit?exitSpot(plan).edge:carrier.hips;
   // Reach the outside of the rear door, not the centre of a seated victim.
   const stepBack=smooth((t-4.13)/.82);
-  const dx=target[0]+(a.inCar?lerp(.73,1.24,stepBack):.79)-x;
-  const dz=Math.max(a.inCar?-1.30:-1.53,target[2]+.175)-z;
+  const dx=pit?-.34:target[0]+(a.inCar?lerp(.73,1.24,stepBack):.79)-x;
+  const dz=pit?.16:Math.max(a.inCar?-1.30:-1.53,target[2]+.175)-z;
   const d=Math.hypot(dx,dz),f=smooth(u/Math.max(.65,d/2.58));
   const bend=smooth((f-.62)/.38)*(1-smooth((t-(a.inCar?4.12:4.75))/.8));
   const heading=Math.atan2(dx,dz),posX=x+f*dx,posZ=z+f*dz;
@@ -144,7 +139,9 @@ function witness(a,plan,t,carrier,reduced){
  const Z=z-along-radius*Math.sin(corner);
  const turn=smooth((t-from+.08)/.43),heading=Math.PI-side*corner;
  const startYaw=Math.atan2(carrier.hips[0]-x,carrier.hips[2]-z);
- const yaw=startYaw+angle(startYaw,heading)*turn;
+ // Start a pit escape facing the street. Bend along the kerb without
+ // recomputing a shortest turn from the tumbling companion on each frame.
+ const yaw=pit?Math.PI-side*corner*turn:startYaw+angle(startYaw,heading)*turn;
  const q=travelPose(X,Z,yaw,u+1.03);
  const pace=smooth(u/.33),flinch=smooth((t-.12)/.27)*(1-turn);
  for(let i=0;i<2;i++){
@@ -208,7 +205,7 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
  const held={...before.parcel,center:before.parcel.center.slice()};
  const onFoot=seated?floorPose(a,t,peer):before;
  const outside={...a,inCar:false,enclosed:false};
- const stage={...plan,prior:null};
+ const stage={...plan,prior:null,site:plan.pitCenter};
  if(k===PATROL&&seated){
   // Step clear of both the door and the motorcycle before kneeling.
   const dz=-.19-onFoot.hips[2];
@@ -220,8 +217,8 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
  }
  let q;
  if(peer&&k!==PATROL&&(k!==SQUAD||t<6.04)){
+  if(pit&&time<=plan.exit.peerLead+plan.exit.peerSpan)return before;
   const other=witness(a,plan,t,carrier,reduced);
-  if(pit)liftFromPit(other,plan,t);
   const f=smooth(t/.31);
   q=blend(before,other,f);
   if(k===SQUAD&&t>5.32){
@@ -240,7 +237,10 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
    q=pose;
   }
  }
- if(haunt&&peer)return ghostDriver(a,plan,t,q,start,blend);
+ if(haunt&&peer){
+  if(pit)start.hips=exitSpot(plan,true).clear;
+  return ghostDriver(a,plan,t,q,start,blend);
+ }
  if(haunt&&t>7.48){
   const awake=seated?floorPose(a,t,false):raw(start,outside,stage,(plan.burstAt??0)+8.68,reduced,false);
   const beforeRide=a.inCar?leaveCar(a,plan,Math.min(t,7.55),false,reduced):null;

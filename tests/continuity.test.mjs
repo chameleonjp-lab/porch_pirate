@@ -79,7 +79,8 @@ test('driver and passenger do not jump back into the pit on their way to the exi
   const a=create(id,TYPES[id].grab+1.84),pit=performanceFor(a,{kit:4,ghostRoute:'ride'});
   pit.pitCenter=[-3.25,.047,1.1,1.72,1.29];
   const b=burstInPit(pit,9,1.48);
-  for(const t of [1.08,1.35,1.54,1.67,2,2.2]){
+  const out=b.exit.peerLead+b.exit.peerSpan-b.burstAt;
+  for(let t=out;t<4.48;t+=.05){
    const p=sample(a,b,t),peer=act(partnerPose(a),a,{...b,carrier:p,partnerDispatch:p.dispatch},t+1.48,false,true);
    assert.ok(peer.hips[1]>.65,[id,t,peer.hips]);
   }

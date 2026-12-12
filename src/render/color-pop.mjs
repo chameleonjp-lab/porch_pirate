@@ -1,11 +1,39 @@
-import {insidePit} from './excavation.mjs';
-import {CAM,project} from './doorcam.mjs';
-import {flightPoint} from '../game/paint-contact.mjs';
+import {project} from './doorcam.mjs';
+import {flightPoint,randomStream} from '../game/paint-contact.mjs';
 const step=t=>Math.max(0,Math.min(1,t));
 const tint=(color,amount)=>'#'+[1,3,5].map(n=>{
  const v=parseInt(color.slice(n,n+2),16);
  return Math.round(amount>0?v+(255-v)*amount:v*(1+amount)).toString(16).padStart(2,'0');
 }).join('');
+// Spray that breaks the surface and falls back into the opening. These
+// small secondary droplets never add contacts, stains or cleanup charges.
+// Keep the original particles and event clocks intact, even while hidden.
+const surfaceCache=new WeakMap();
+function visibleSpray(spray){
+ if(!spray.hole||!spray.bursts?.length)return spray.particles;
+ if(surfaceCache.has(spray))return surfaceCache.get(spray);
+ const [x,y,z]=spray.hole,extra=[],rand=randomStream(spray.seed);
+ const powder=spray.kit===1,pop=spray.kit===2;
+ for(const {at,delay} of spray.bursts){
+  const gap=y-at[1];
+  if(gap<=0)continue;
+  // Keep the plume close to the box, but leave clearance to the wall.
+  const offset=Math.min(.35/Math.max(.001,Math.hypot(at[0]-x,at[2]-z)),1);
+  const count=Math.ceil((powder?12:22)*step(gap/.55));
+  for(let i=0;i<count;i++){
+   const angle=rand()*Math.PI*2,r=.05+.21*rand(),speed=.12+.49*rand();
+   const dx=Math.sin(angle),dz=Math.cos(angle);
+   extra.push({id:i+1,start:delay+gap/6.2+rand()*(powder?.16:.105),
+    x:x+(at[0]-x)*offset+r*dx,y,z:z+(at[2]-z)*offset+r*dz,
+    vx:speed*dx,vy:(powder?1.21:1.72)+rand()*(powder?.87:.92),vz:speed*dz,
+    drag:powder?1.86:.65,gravity:powder?3.23:9.81,wind:0,
+    spin:rand()*Math.PI*2,size:(powder?.05:pop?.023:.019)*(.6+.81*rand()),stop:powder?.83:.58});
+  }
+ }
+ const particles=extra.length?spray.particles.concat(extra):spray.particles;
+ surfaceCache.set(spray,particles);
+ return particles;
+}
 export function createColorPop(root){
  const c=document.createElement('canvas');c.width=c.height=1152;c.setAttribute('aria-hidden','true');root.append(c);
  const g=c.getContext('2d'),W=c.width;
@@ -20,7 +48,7 @@ export function createColorPop(root){
   visible=true;
   const shades=[-.28,-.08,.05,.23,.45].map(x=>tint(hue,x));
   const focal=W/(zoom?1.35:2.035);
-  for(const f of spray.particles){
+  for(const f of visibleSpray(spray)){
    const age=t-f.start;
    if(age<0||age>f.stop||reduced&&f.id%3)continue;
    const point=flightPoint(f,age);
@@ -28,11 +56,10 @@ export function createColorPop(root){
     for(const j of [0,1,2])point[j]=spray.at[j]+.28*(point[j]-spray.at[j]);
     point[0]+=travel;
    }
+   // Particles run above the WebGL layer. Simulate every hit below the
+   // opening but draw only what actually emerges through the ground.
    const hole=spray.hole;
-   if(hole&&point[1]<hole[1]){
-    const t=(hole[1]-point[1])/(CAM.from[1]-point[1]);
-    if(!insidePit(hole,point[0]+(CAM.from[0]-point[0])*t,point[2]+(CAM.from[2]-point[2])*t))continue;
-   }
+   if(hole&&point[1]<hole[1])continue;
    const p=project(point,zoom);if(!p||p.depth<.5)continue;
    const x=p.x*W,y=p.y*W,scale=focal/p.depth,r=Math.max(.86,scale*f.size);
    if(x<-W*.3||y<-W*.3||x>W*1.3||y>W*1.3)continue;
@@ -57,7 +84,8 @@ export function createColorPop(root){
      g.closePath();g.fill();
     }else g.fillRect(-r,-.5*r,2.6*r,r);
    }else{
-    const q=project(flightPoint(f,Math.max(0,age-.029)),zoom)||p;
+    const previous=flightPoint(f,Math.max(0,age-.029));
+    const q=hole&&previous[1]<hole[1]?p:project(previous,zoom)||p;
     const dx=x-q.x*W,dy=y-q.y*W;
     g.rotate(Math.atan2(dy,dx));
     const width=r*(1.23-.42*step(age*2.6))*(.9+.31*Math.cos(f.spin*4));
