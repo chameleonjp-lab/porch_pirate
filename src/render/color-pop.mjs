@@ -1,10 +1,39 @@
 import {project} from './doorcam.mjs';
-import {flightPoint} from '../game/paint-contact.mjs';
+import {flightPoint,randomStream} from '../game/paint-contact.mjs';
 const step=t=>Math.max(0,Math.min(1,t));
 const tint=(color,amount)=>'#'+[1,3,5].map(n=>{
  const v=parseInt(color.slice(n,n+2),16);
  return Math.round(amount>0?v+(255-v)*amount:v*(1+amount)).toString(16).padStart(2,'0');
 }).join('');
+// Spray that breaks the surface and falls back into the opening. These
+// small secondary droplets never add contacts, stains or cleanup charges.
+// Keep the original particles and event clocks intact, even while hidden.
+const surfaceCache=new WeakMap();
+function visibleSpray(spray){
+ if(!spray.hole||!spray.bursts?.length)return spray.particles;
+ if(surfaceCache.has(spray))return surfaceCache.get(spray);
+ const [x,y,z]=spray.hole,extra=[],rand=randomStream(spray.seed);
+ const powder=spray.kit===1,pop=spray.kit===2;
+ for(const {at,delay} of spray.bursts){
+  const gap=y-at[1];
+  if(gap<=0)continue;
+  // Keep the plume close to the box, but leave clearance to the wall.
+  const offset=Math.min(.35/Math.max(.001,Math.hypot(at[0]-x,at[2]-z)),1);
+  const count=Math.ceil((powder?12:22)*step(gap/.55));
+  for(let i=0;i<count;i++){
+   const angle=rand()*Math.PI*2,r=.05+.21*rand(),speed=.12+.49*rand();
+   const dx=Math.sin(angle),dz=Math.cos(angle);
+   extra.push({id:i+1,start:delay+gap/6.2+rand()*(powder?.16:.105),
+    x:x+(at[0]-x)*offset+r*dx,y,z:z+(at[2]-z)*offset+r*dz,
+    vx:speed*dx,vy:(powder?1.21:1.72)+rand()*(powder?.87:.92),vz:speed*dz,
+    drag:powder?1.86:.65,gravity:powder?3.23:9.81,wind:0,
+    spin:rand()*Math.PI*2,size:(powder?.05:pop?.023:.019)*(.6+.81*rand()),stop:powder?.83:.58});
+  }
+ }
+ const particles=extra.length?spray.particles.concat(extra):spray.particles;
+ surfaceCache.set(spray,particles);
+ return particles;
+}
 export function createColorPop(root){
  const c=document.createElement('canvas');c.width=c.height=1152;c.setAttribute('aria-hidden','true');root.append(c);
  const g=c.getContext('2d'),W=c.width;
@@ -19,7 +48,7 @@ export function createColorPop(root){
   visible=true;
   const shades=[-.28,-.08,.05,.23,.45].map(x=>tint(hue,x));
   const focal=W/(zoom?1.35:2.035);
-  for(const f of spray.particles){
+  for(const f of visibleSpray(spray)){
    const age=t-f.start;
    if(age<0||age>f.stop||reduced&&f.id%3)continue;
    const point=flightPoint(f,age);

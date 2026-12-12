@@ -9,6 +9,9 @@ import {sentence} from '../src/audio/story.mjs';
 import {companionReply} from '../src/audio/partner.mjs';
 import {launch,tossed} from '../src/animation/discard.mjs';
 import {closeup} from '../src/ui/closeup.mjs';
+import {project,selectLens} from '../src/render/doorcam.mjs';
+import {sensorSize} from '../src/ui/viewport.mjs';
+import {subjectCrop,photoTime} from '../src/ui/share.mjs';
 import {languages,setLanguage,words} from '../src/i18n/index.mjs';
 import {dialogueFor} from '../src/i18n/dialogue.mjs';
 
@@ -197,6 +200,39 @@ test('a discarded parcel clears the rider, the exit and the parked vehicle',()=>
    assert.ok(!insidePit(p.pitCenter,x,z));
    assert.ok(Math.hypot(x-board.x,z-board.z)>1.1,id);
    assert.ok(Math.abs(z-p.pitCenter[2])>1.36);
+  }
+ }
+});
+
+test('paired portrait zoom keeps the whole opening in view and the share crop on the surface',t=>{
+ t.after(()=>selectLens(0));
+ for(const [width,height] of [[320,568],[402,874]]){
+  const ui={scene:{style:{setProperty(){}},clientWidth:width,clientHeight:height,getBoundingClientRect:()=>({width,height})},
+   reaction:{dataset:{},style:{}},colorLayer:{style:{}}};
+  const [a,base]=drop('car_team',9);
+  const [x,y,z,rx,rz]=base.pitCenter;
+  for(const site of [3,4])for(const zoom of [true,false]){
+   selectLens(site);
+   for(const kit of [0,3,4,9]){
+    const plan=kit===4?base:burstInPit(base,kit,1.48);
+    const age=kit===4?2.30:photoTime(plan);
+    const f=closeup(ui,a,plan,age,zoom,false);
+    const size=sensorSize(width,height,zoom);
+    const crop=subjectCrop(a,plan,age,zoom,f,false);
+    const lens=f.lensZoom??zoom;
+    const pt=project([x,y,z],lens);
+    for(const k of ['x','y']){
+     const v=.5+(pt[k]-.5)*f.scale+f['d'+k];
+     assert.ok(v>=crop[k]&&v<=crop[k]+crop.size);
+    }
+    if(kit!==4)continue;
+    for(let i=0;i<48;i++){
+     const angle=i*Math.PI/24;
+     const point=project([x+rx*Math.cos(angle),y,z+rz*Math.sin(angle)],lens);
+     assert.ok(Math.abs((point.x-.5)*f.scale+f.dx)*size<width/2);
+     assert.ok(Math.abs((point.y-.5)*f.scale+f.dy)*size<height/2);
+    }
+   }
   }
  }
 });

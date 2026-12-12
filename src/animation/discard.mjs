@@ -34,8 +34,7 @@ export function launch(a,plan,reduced=false){
  let tx,tz;
  if(pit){
   if(pit[3]){
-   // Land beside the far handhold. A carton on the camera side of the
-   // cutaway would cover the person below it throughout the climb.
+   // Land beside the far handhold, clear of both climbing paths.
    tx=Math.max(bound,pit[0]-1.51);
    tz=pit[2]-pit[4]-.37;
   }else if(isRider(a.id)){

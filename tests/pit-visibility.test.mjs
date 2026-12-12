@@ -63,3 +63,30 @@ test('a burst under the opaque ground emits only the particles that clear it',t=
  assert.equal(drawn.length,1);
  assert.ok(drawn[0][1]<project(hole).y*1152);
 });
+
+test('a buried double burst sends two short plumes above grade and preserves the original hits',t=>{
+ const doc=globalThis.document;
+ t.after(()=>{if(doc)globalThis.document=doc;else delete globalThis.document});
+ const points=[];
+ const ctx={translate:(x,y)=>points.push([x,y]),createLinearGradient:()=>({addColorStop(){}})};
+ for(const key of ['save','restore','rotate','beginPath','moveTo','bezierCurveTo','quadraticCurveTo','closePath','fill','ellipse','clearRect'])ctx[key]=()=>{};
+ globalThis.document={createElement:()=>({setAttribute(){},getContext:()=>ctx})};
+ const layer=createColorPop({append(){}});
+ const spray={kit:3,seed:9,hole:[-3,.047,2],particles:[],contacts:[],
+  bursts:[{at:[-3,-1,2],delay:0},{at:[-3,-1,2],delay:.81}]};
+ const initial=structuredClone(spray);
+ function frame(time,reduced=false){
+  points.length=0;
+  layer.draw(spray,time,false,'#159bce',reduced);
+  return points.slice();
+ }
+ assert.equal(frame(.04).length,0);
+ const first=frame(.37);
+ assert.ok(first.length>5);
+ assert.equal(frame(.8).length,0);
+ assert.ok(frame(1.18).length>5);
+ assert.equal(frame(1.75).length,0);
+ assert.deepEqual(frame(.37),first,'seeking should reproduce exactly the same spray');
+ assert.ok(frame(.37,true).length<first.length);
+ assert.deepEqual(spray,initial);
+});

@@ -17,6 +17,7 @@ export function photoTime(plan){
  return (plan.burstAt??0)+(plan.kit===3?SECOND_BURST:0)+.42;
 }
 export function subjectCrop(actor,plan,age,zoom,focus,reduced){
+ zoom=focus?.lensZoom??zoom;
  const pose=act(samplePose(actor),actor,plan,age,reduced);
  const devil=plan.kit===DEVIL;
  const anchor=plan.kit===SQUAD?[pose.hips[0],.8,pose.hips[2]]:plan.kit===GHOST?pose.head:isScene(plan)&&pose.dispatch?[pose.dispatch.x+.59*pose.dispatch.side,pose.dispatch.ground+.65,pose.dispatch.z]:isKnockout(plan)?pose.head.map((x,i)=>x*.55+pose.hips[i]*.45):devil?pose.head.map((x,i)=>x*.77+pose.hips[i]*.23):actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:

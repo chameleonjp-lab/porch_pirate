@@ -11,7 +11,7 @@ import {isKnockout,loveTime} from '../game/love.mjs';
 import {DEVIL,devilTime} from '../game/devil.mjs';
 import {sensorSize} from "./viewport.mjs";
 import {carTravel} from '../game/core.mjs';
-import {project,VIEW} from '../render/doorcam.mjs';
+import {CAM,project,VIEW} from '../render/doorcam.mjs';
 import {trajectory,tossed} from '../animation/discard.mjs';
 import {smooth,mix,lerp} from '../animation/stride.mjs';
 import {act,caption} from '../animation/performance.mjs';
@@ -88,6 +88,12 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  // Width and height of the untransformed feed, independent of prior zoom.
  const width=ui.scene.clientWidth||w,height=ui.scene.clientHeight||h;
  const size=sensorSize(width,height,zoom);
+ // A zoomed portrait frame can be narrower than a shared opening.
+ // Start from the same optical zoom on the full lens, then ease out so
+ // both handholds fit. The selected zoom resumes as the camera pulls back.
+ const widePit=zoom&&!reduced&&plan.pitCenter?.[3]&&size>width*1.35;
+ const initial=widePit?Math.tan(CAM.fov*Math.PI/360)/Math.tan(CAM.zoomFov*Math.PI/360):1;
+ if(widePit)zoom=false;
  const p=act(samplePose(a),a,plan,time,reduced);
  const arrest=isScene(plan),devil=plan.kit===DEVIL,ko=isKnockout(plan),cabin=a.inCar&&!arrest&&!devil&&!ko;
  // A submerged face speaks from the opening. Ease back to the real head
@@ -237,7 +243,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   f.x=lerp(f.x,lerp(top.x,head.x,climb*.32),display);
   f.y=lerp(f.y,lerp(top.y,head.y,climb*.44),display);
  }
- const scale=1+factor*Math.max(0,enlargement-1);
+ const scale=lerp(initial,Math.max(1,enlargement),factor);
  const targetY=height<500?.53:.458;
  // With reduced motion, keep the lens fixed and pan only far enough
  // to keep the face and carton inside a narrow crop.
@@ -275,6 +281,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  ui.scene.style.setProperty?.('--optics',lensTransform);
  ui.colorLayer.style.transform=lensTransform;
  const optical={scale,dx:dx/size,dy:dy/size};
+ if(widePit)optical.lensZoom=false;
  const line=sentence(plan,time);
  const officer=line?.who==='police'&&p.dispatch;
  const reply=paired&&(line?.who==='companion'?line.text:!line&&companionReply(plan,time));
