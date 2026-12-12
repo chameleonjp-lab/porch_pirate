@@ -24,7 +24,7 @@ export function vehicleState(a){
 }
 const empty={ready:Promise.resolve(false),setup(){},frame(){},splash(){},resize(){}};
 const sat=x=>Math.min(1,Math.max(0,x));
-export function makeScene(root){
+export function makeScene(root,onDisplayChange){
  let canvas=document.createElement('canvas');
  let gpu;
  try{
@@ -88,6 +88,18 @@ export function makeScene(root){
   canvas.style.filter=gpu?'none':night?'brightness(.77) saturate(.9)':sunset?'sepia(.16) saturate(1.2)':rain?'saturate(.78)':'none';
  }
  let lastPixels=0,needsResize=true;
+ if(gpu){
+  canvas.addEventListener('webglcontextlost',event=>{
+   event.preventDefault();
+   onDisplayChange?.(false);
+  });
+  // Three restores the renderer first. Repaint even if the game clock
+  // is still on the same pose when the player returns.
+  canvas.addEventListener('webglcontextrestored',()=>{
+   needsResize=redraw=true;
+   onDisplayChange?.(true);
+  });
+ }
  const feed=root.closest?.('.feed');
  function resize(){
   const w=root.clientWidth,h=root.clientHeight;if(!w||!h)return;

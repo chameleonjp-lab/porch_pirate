@@ -53,3 +53,29 @@ test('invalid records do not grant upgrades and future formats are left untouche
  const game=progressStore(()=>({getItem:()=>future,setItem:()=>assert.fail('future save overwritten')}));
  game.update(d=>({...d,sound:false}));assert.ok(game.warning);
 });
+
+test('a sound change or daily payout cannot overwrite an unreadable balance or inventory',()=>{
+ for(const raw of ['[4,12,9200,123,','[4,12,9200,123,17280]','null','{}','',
+  '{"v":3,"day":12,"cash":"9200"}','{"v":3,"day":12,"cash":9200,"owned":{}}']){
+  let writes=0;
+  const store=progressStore(()=>({getItem:()=>raw,setItem:()=>writes++}));
+  assert.deepEqual(store.read(),initial());
+  assert.match(store.warning,/保存されません/);
+  store.update(prev=>({...prev,sound:false}));
+  store.update(prev=>settleDay(prev,1,1234).data);
+  assert.equal(writes,0,raw);
+  assert.equal(store.read().cash,1234);assert.equal(store.read().sound,false);
+  assert.match(store.warning,/元の記録を保護/);
+ }
+});
+test('bad data from another tab does not discard the last good state and a repair can be read',()=>{
+ const good=pack({...initial(),day:12,cash:9200,owned:[0,1]});
+ let raw=good;
+ const store=progressStore(()=>({getItem:()=>raw,setItem:(k,v)=>raw=v}));
+ const saved=store.read();
+ raw=good.slice(0,-2);
+ assert.equal(store.read(),saved);assert.ok(store.warning);
+ raw=good;assert.equal(store.read().cash,9200);assert.equal(store.warning,'');
+ store.update(prev=>({...prev,sound:false}));
+ assert.deepEqual(fromJSON(raw),{...saved,sound:false});
+});

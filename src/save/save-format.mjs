@@ -25,3 +25,18 @@ export function unpack(record){
   pit:!!(code&8),guide:!!(code&16),zoom:!!(code&32),sound:!(code&64),
   load:1+levels%loads,antenna:Math.floor(levels/loads)%signals,decoy:Math.floor(levels/(loads*signals))};
 }
+
+// A fallback for display is not evidence that it is safe to replace the
+// original record. Old object saves may omit fields added in later versions.
+export function readableSave(record){
+ if(Array.isArray(record))return unpack(record)!==null;
+ if(![1,2,3].includes(record?.v))return false;
+ for(const key of ['day','cash','best','bestV2','load','antenna','decoy']){
+  if(Object.hasOwn(record,key)&&!Number.isSafeInteger(record[key]))return false;
+ }
+ for(const key of ['guide','zoom','sound','pit']){
+  if(Object.hasOwn(record,key)&&typeof record[key]!=='boolean')return false;
+ }
+ return !Object.hasOwn(record,'owned')||
+  (Array.isArray(record.owned)&&record.owned.every(Number.isSafeInteger));
+}

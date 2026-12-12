@@ -15,7 +15,8 @@ import {PIT_COST,LOAD_COST,LOCATIONS,pitCombo,canPit,carTravel,rangeFor,PIT,KITS
 // Keep the game clock and input handlers usable independently of the renderer.
 export function mountGame(makeScene){
 const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
-const scene=makeScene(ui.scene),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
+let displayLost=false;
+const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 const photo=dayPhoto();let sharing=null;
 let acting=0,streetLead=0,pitUsed=false;
 let talk=null,foley=[],spray=null,visualClock=0;
@@ -35,8 +36,13 @@ function paragraph(text){const p=document.createElement('p');p.textContent=text;
 function setModal(type,label,title,body,actions){
  const scroll=ui.dialog.open&&type==='shop'&&modalType===type?ui.dialog.scrollTop:0;
  modalType=type;ui.dialogEyebrow.textContent=label;ui.dialogTitle.textContent=title;ui.dialogBody.replaceChildren(...body);ui.dialogActions.replaceChildren(...actions);
+ // Start a long report at the photo. WebKit can scroll to a focused
+ // next-day button after showModal, even after scrollTop is reset.
+ ui.dialogTitle.autofocus=type==='summary';
+ if(type==='summary')ui.dialogTitle.tabIndex=-1;
  if(!ui.dialog.open)ui.dialog.showModal();
- ui.dialogActions.querySelector('button')?.focus({preventScroll:true});
+ const focus=type==='summary'?ui.dialogTitle:ui.dialogActions.querySelector('button');
+ focus?.focus({preventScroll:true});
  ui.dialog.scrollTop=scroll;
 }
 function closeModal(){
@@ -45,18 +51,19 @@ function closeModal(){
 let retry=false,loadTimer;
 function prepareHome(){
  const ready=scene.ready;
- retry=false;ui.begin.disabled=!!ready;
+ retry=displayLost;ui.begin.disabled=!displayLost&&!!ready;
  const label='Day '+data.day+' を始める';
  $('locationName').textContent=LOCATIONS[day.location];
  $('coverArt').style.backgroundImage=day.location?'url(./assets/art/cover-'+day.location+'.webp)':'url(./assets/art/camera-frame.webp)';
- ui.begin.textContent=ready?'読み込み中…':label;
+ ui.begin.textContent=displayLost?'映像を再読み込み':ready?'読み込み中…':label;
  clearTimeout(loadTimer);
+ if(displayLost)return;
  if(ready)loadTimer=setTimeout(()=>{
   if(ready!==scene.ready||phase!=='home')return;
   retry=true;ui.begin.disabled=false;ui.begin.textContent='読み込みをやり直す';
  },18000);
  ready?.then(ok=>{
-  if(phase!=='home'||ready!==scene.ready)return;
+  if(phase!=='home'||displayLost||ready!==scene.ready)return;
   clearTimeout(loadTimer);retry=!ok;ui.begin.disabled=false;
   ui.begin.textContent=ok?label:'映像を再読み込み';
  });
@@ -152,6 +159,7 @@ function actorsNow(){
  return actorsAt(day.events[eventIdx],t,day.n,eventIdx,data.antenna,data.decoy).map(a=>({...a,load:data.load}));
 }
 function start(){
+ if(displayLost)return;
  if(phase!=='home'&&modalType!=='pause')return;
  if(phase==='home'&&(ui.begin.disabled||ui.dialog.open))return;
  if(phase==='home'&&progress.read()!==data){
@@ -235,24 +243,38 @@ function summary(){
  }
  paintUI([]);setModal('summary','DAY '+String(day.n).padStart(2,'0')+' / REPORT','監視レポート',body,[button('次の日の準備へ',()=>{closeModal();setupHome();ui.begin.focus()},true),button('ガレージへ',()=>{closeModal();setupHome();openShop()})]);
 }
+function displayChanged(available){
+ if(displayLost===!available)return;
+ displayLost=!available;
+ if(phase==='home'){prepareHome();return}
+ if(modalType==='pause')showPause();
+ else if(displayLost)suspend();
+}
+function resume(){
+ if(displayLost||modalType!=='pause')return;
+ closeModal();sounds.enable(data.sound);paused=false;paintUI(actorsNow());ui.scene.focus();scheduleFrame();
+ if(phase==='resolve'&&talk?.said&&acting>=talk.delay&&acting-talk.delay<talk.mouth.length*.05/talk.rate)
+  spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id,acting-talk.delay);
+}
 function togglePause(){
- if(!['play','resolve','recap'].includes(phase)&&modalType!=='pause')return;
- const resume=()=>{
-  closeModal();sounds.enable(data.sound);paused=false;paintUI(actorsNow());ui.scene.focus();scheduleFrame();
-  if(phase==='resolve'&&talk?.said&&acting>=talk.delay&&acting-talk.delay<talk.mouth.length*.05/talk.rate)
-   spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id,acting-talk.delay);
- };
  if(modalType==='pause'){resume();return}
- if(ui.dialog.open)return;paused=true;cancelFrame();sounds.enable(false);colorPop.clear();ui.reaction.hidden=true;
+ if(!['play','resolve','recap'].includes(phase)||ui.dialog.open)return;
+ paused=true;cancelFrame();sounds.enable(false);colorPop.clear();ui.reaction.hidden=true;
+ showPause();
+}
+function showPause(){
+ const back=button('監視に戻る',resume,!displayLost),restart=button('この日を最初から',start);
+ back.disabled=restart.disabled=displayLost;
  const actions=[
-  button('監視に戻る',resume,true),
+  back,
   button(data.sound?'音を消す':'音を出す',e=>{ui.sound.click();e.currentTarget.textContent=data.sound?'音を消す':'音を出す'}),
   button(speed?'通常速度に戻す':'早送り 2×',e=>{speed=!speed;e.currentTarget.textContent=speed?'通常速度に戻す':'早送り 2×'}),
-  button('この日を最初から',start),
+  restart,
   button('ホームへ',()=>{closeModal();setupHome();ui.begin.focus()})
  ];
  if(data.zoom)actions.splice(2,0,button(zoomOn?'ズーム解除':'ズーム',e=>{zoomOn=!zoomOn;e.currentTarget.textContent=zoomOn?'ズーム解除':'ズーム';paintUI(actorsNow())}));
- setModal('pause','PEEPHOLE PAUSED','一時停止中',[row('得点',ui.score.textContent+' pt'),row('信号',ui.signalText.textContent),paragraph('監視に戻ると、同じ場面から再開します。')],actions);
+ const note=displayLost?'映像の復旧までゲームを一時停止します。復旧しない場合はホームから再読み込みできます。':'監視に戻ると、同じ場面から再開します。';
+ setModal('pause','PEEPHOLE PAUSED',displayLost?'映像が途切れました':'一時停止中',[row('得点',ui.score.textContent+' pt'),row('信号',ui.signalText.textContent),paragraph(note)],actions);
 }
 function setSpeed(){if(!['play','recap'].includes(phase)||paused)return;speed=!speed;paintUI(actorsNow())}
 function paintUI(as){
@@ -381,9 +403,12 @@ ui.sound.addEventListener('click',()=>{
 });
 ui.dialog.addEventListener('cancel',e=>{e.preventDefault();if(modalType==='pause')togglePause();else if(modalType==='rules'){closeModal();paused=false;scheduleFrame()}else if(modalType==='shop'||modalType==='share')closeModal()});
 window.addEventListener('keydown',e=>{
- if(e.repeat&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();return}
+ if(e.repeat&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();return}
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;const interactive=e.target instanceof HTMLElement&&!!e.target.closest('button,select,input,summary,[contenteditable]');
- if(e.code==='Escape'&&!ui.dialog.open){togglePause();return}
+ if(e.code==='Escape'&&!ui.dialog.open&&['play','resolve','recap'].includes(phase)){
+  // The browser would otherwise cancel the dialog we just opened.
+  e.preventDefault();togglePause();return;
+ }
  if(ui.dialog.open)return;
  if((e.code==='Space'||e.code==='Enter')&&!interactive&&(phase==='play'||canBurst(talk,acting))){e.preventDefault();fire()}
  if(e.code==='ShiftLeft'&&!interactive)setSpeed();
@@ -395,7 +420,9 @@ function suspend(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 window.addEventListener('pagehide',suspend);
 window.addEventListener('storage',()=>{
- if(phase!=='home'||progress.read()===data)return;
+ if(phase!=='home')return;
+ const warning=progress.warning;
+ if(progress.read()===data&&warning===progress.warning)return;
  setupHome();
  if(modalType==='shop')openShop(-1,'別の画面の記録を反映しました。');
 });

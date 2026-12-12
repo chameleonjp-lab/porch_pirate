@@ -1,5 +1,5 @@
 import {fromJSON,initial} from '../game/core.mjs';
-import {pack,FORMAT,MAX_BALANCE,MAX_DAY} from './save-format.mjs';
+import {pack,readableSave,FORMAT,MAX_BALANCE,MAX_DAY} from './save-format.mjs';
 
 const key='porch-paint-trap:v1';
 
@@ -14,11 +14,7 @@ export function progressStore(getStorage=()=>localStorage){
   try{
    const raw=getStorage().getItem(key);
    if(raw!==last){
-    if(dirty){
-     warning='別の画面で記録が変わりました。この画面の変更は端末に保存されません。';
-     return current;
-    }
-    if(raw){
+    if(raw!==null){
      let parsed;
      try{parsed=JSON.parse(raw)}catch{}
      const future=Array.isArray(parsed)?parsed[0]>FORMAT:parsed?.v>current.v;
@@ -26,6 +22,14 @@ export function progressStore(getStorage=()=>localStorage){
       warning='新しい版の記録を保護しています。この画面の変更は端末に保存されません。';
       return current;
      }
+     if(!readableSave(parsed)){
+      warning='記録を読み取れないため、元の記録を保護しています。この画面の変更は端末に保存されません。';
+      return current;
+     }
+    }
+    if(dirty){
+     warning='別の画面で記録が変わりました。この画面の変更は端末に保存されません。';
+     return current;
     }
     current=fromJSON(raw);last=raw;
    }
