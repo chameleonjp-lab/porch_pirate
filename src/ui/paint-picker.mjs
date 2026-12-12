@@ -45,7 +45,7 @@ export function colorPicker(data,shop,base,apply,back){
  const canvas=tag('canvas','');canvas.width=288;canvas.height=144;canvas.setAttribute('aria-hidden','true');
  label.append(name,status);sample.append(label,canvas);
  sample.setAttribute('aria-live','polite');
- const rows=[],money=value=>n(value)+' pt';
+ const rows=[],money=value=>n(value)+' pt';
  const action=tag('button','primary paintConfirm');
  let selected=data.paint;
  function preview(id){

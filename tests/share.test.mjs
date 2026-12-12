@@ -153,3 +153,11 @@ test('home and result share the active public site even if the cached canonical 
   }
  }
 });
+test('report links can wrap before the game path with no extra text in the copied URL',()=>{
+ const b=browser(),panel=b.show(),{caption}=controls(panel);
+ const link=caption.children.at(-1);
+ const [opportunity,slug]=link.children;
+ assert.equal(opportunity.tag,'wbr');
+ assert.equal(link.textContent+slug.textContent,'\n'+url);
+ panel.dispose();
+});

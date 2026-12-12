@@ -37,7 +37,7 @@ function storageNotice(){
 }
 function setSound(){ui.sound.setAttribute('aria-label',data.sound?L.soundOn:L.soundOff);ui.sound.setAttribute('aria-pressed',String(data.sound))}
 function button(text,fn,primary=false){let b=document.createElement('button');b.textContent=keepUnits(text);if(primary)b.className='primary';b.addEventListener('click',fn);return b}
-function row(label,value,cls=''){const r=document.createElement('div');r.className='detail';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;b.className=cls;r.append(a,b);return r}
+function row(label,value,cls=''){const r=document.createElement('div');r.className='detail';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=keepUnits(label);b.textContent=value;b.className=cls;r.append(a,b);return r}
 function paragraph(text){const p=document.createElement('p');p.textContent=keepUnits(text);return p}
 function setModal(type,label,title,body,actions){
  const scroll=ui.dialog.open&&type==='shop'&&modalType===type?ui.dialog.scrollTop:0;
@@ -58,7 +58,7 @@ let retry=false,loadTimer;
 function prepareHome(){
  const ready=scene.ready;
  retry=displayLost;ui.begin.disabled=!displayLost&&!!ready;
- const label=fmt(L.begin,{n:data.day});
+ const label=keepUnits(fmt(L.begin,{n:data.day}));
  $('locationName').textContent=L.locations[day.location];
  $('coverArt').style.backgroundImage=day.location?'url(./assets/art/cover-'+day.location+'.webp)':'url(./assets/art/camera-frame.webp)';
  ui.begin.textContent=displayLost?L.reload:ready?L.loading:label;
@@ -255,7 +255,7 @@ function closeEvent(){
  phase='recap';fx=0;
  const batch=outcomes.filter(x=>x.event===eventIdx);
  const now=dailyScore(batch), headline=batch.find(x=>x.fail)?.title??batch.find(x=>!x.miss)?.title??batch[0]?.title??L.events[11];
- ui.target.textContent=resultLabel(headline)+'　'+n(now)+' pt';ui.target.hidden=false;ui.recapNote.textContent=ui.target.textContent;
+ ui.target.textContent=resultLabel(headline)+'　'+n(now)+' pt';ui.target.hidden=false;ui.recapNote.textContent=ui.target.textContent;
  const loss=cleanup(batch);
  if(loss.total){
   const text=L.cleanup+' −'+points(loss.total),places=loss.amounts.join('　');
