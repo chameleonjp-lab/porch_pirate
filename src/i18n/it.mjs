@@ -100,7 +100,7 @@ export default {
   "owned": "Acquistato",
   "colorHelp": "Vale per inchiostro, polvere e doppio getto. Scegli «Originale» per ripristinare il colore di ogni articolo.",
   "guide": [
-    "Ogni giorno ricevi tre visite, al mattino, a mezzogiorno e di notte. La casa cambia ogni giorno, dal quartiere verde al mare, poi in montagna e infine in Giappone, tra le foglie d’autunno. All’inizio i ladri camminano o corrono. Dal giorno 4 arrivano i monopattini, dal giorno 7 le moto e dal giorno 10 le auto.",
+    "Tre visite al giorno, al mattino, al pomeriggio e di sera. Arrivano un monopattino il giorno 4, una moto il 7, un’auto il 10, una moto di grossa cilindrata il 12, una podista il 15 e una coppia in cabrio il 20. I primi quattro ingressi si alternano. Il giorno 15 appare uno dei tre nuovi ingressi, poi ogni giorno si sorteggia tra tutti e sette.",
     "Attiva il pacco quando il ladro lo ha in mano ed è nel raggio del segnale. Colpisci il viso o i vestiti per fare punti.",
     "Occhio agli schizzi! Se sporchi l’ingresso, i muri, il giardino, il vialetto, la tua auto o i passanti, perdi punti per la pulizia.",
     "Quando il pacco scoppia, i ladri lo buttano e scappano. Con il doppio getto aspettano il secondo spruzzo. In auto tengono il pacco in mano.",

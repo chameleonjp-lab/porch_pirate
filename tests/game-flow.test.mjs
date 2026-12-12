@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import {daySpec,preciseAim,fromJSON} from '../src/game/core.mjs';
 import assert from 'node:assert/strict';
 
@@ -170,6 +171,11 @@ test('20 complete days: all scheduled visits, 7 porches, skipped shots, bursts, 
  let rounds=0,seen=new Set(),locations=new Set(),weather=new Set();
  for(let k=0;k<20;k++){
   const before=writes.at(-1),day=before.day;
+  const porch=daySpec(day).location;
+  const cover='assets/art/'+(porch?'cover-'+porch:'camera-frame')+'.webp';
+  assert.equal(get('coverArt').style.backgroundImage,'url(./'+cover+')');
+  const image=readFileSync(new URL('../'+cover,import.meta.url));
+  assert.equal(image.toString('ascii',8,12),'WEBP',cover);
   choose('kit',[3,0,1][k%3]);get('begin').click();
   if(k%2===0){get('controls').click();modalButton('早送り 2×').click();modalButton('監視に戻る').click()}
   for(let i=0;i<3;i++){
@@ -600,4 +606,17 @@ test('garage reveals only the next special and a haunted day is debited exactly 
  assert.equal(fold.children[0].textContent,'シェア画像を見る');
  assert.equal(fold.children[1].tag,'img');
  assert.equal(fromJSON(raw).cash,10000);assert.equal(fromJSON(raw).day,2);
+});
+
+test('a ghost after a pit announces the fixed score and charges once even on double tap',async()=>{
+ await prepareRecoveryTest();
+ raw=JSON.stringify({v:3,day:1,owned:[0,7,8,9],pit:true,cash:23000,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ choose('kit',9);get('begin').click();
+ assert.ok(step(12,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(3,()=>!get('trigger').disabled));get('trigger').click();get('trigger').click();
+ assert.match(get('announce').textContent,/20,000/);
+ assert.doesNotMatch(get('announce').textContent,/450/);
+ assert.ok(step(80,()=>get('dialog').open));
+ assert.equal(fromJSON(raw).cash,3000);assert.equal(fromJSON(raw).day,2);
 });

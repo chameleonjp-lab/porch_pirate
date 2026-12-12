@@ -100,7 +100,7 @@ export default {
   "owned": "Alındı",
   "colorHelp": "Mürekkep, renkli toz ve çift mürekkep için geçerli. Varsayılanı seçersen her biri kendi rengine döner.",
   "guide": [
-    "Her gün sabah, öğle ve gece olmak üzere üç ziyaret olur. Her gün başka bir evdesin. Sırayla yeşil bir mahalleye, sahile, dağlara ve Japonya'da bir sonbahar bahçesine gidersin. Hırsızlar başta yürür veya koşar. 4. gün scooter, 7. gün motosiklet, 10. gün araba kullanmaya başlarlar.",
+    "Her gün sabah, öğle ve gece birer ziyaret olur. 4. gün scooter, 7. gün motosiklet, 10. gün araba, 12. gün büyük motosiklet, 15. gün koşucu ve 20. gün üstü açık arabada iki kişi gelir. Önce dört giriş sırayla görünür. 15. gün üç yeni girişten biri çıkar. Sonrasında her gün yedi girişten biri rastgele seçilir.",
     "Hırsız menzildeyken ve kutuyu elinde tutarken kutuyu patlat. Yüzüne veya giysilerine isabet ettirerek puan kazan.",
     "Nereye sıçrattığına dikkat et! Kapı önü, duvarlar, bahçe, araç yolu, kendi araban veya yoldan geçenler kirlenirse temizlik masrafı puanından düşülür.",
     "Kutu patlayınca hırsız kutuyu atıp kaçar. Çift mürekkepte ikinci püskürtmeyi bekler. Arabadaysa kutuyu bırakmaz.",

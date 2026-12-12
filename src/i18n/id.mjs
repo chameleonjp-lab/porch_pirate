@@ -100,7 +100,7 @@ export default {
   "owned": "Sudah dibeli",
   "colorHelp": "Berlaku untuk tinta, bubuk, dan tinta ganda. Pilih “Bawaan” untuk mengembalikan warna asli masing-masing.",
   "guide": [
-    "Setiap hari ada tiga kunjungan, yaitu pagi, siang, dan malam. Lokasi berganti tiap hari dari permukiman ke pantai, pegunungan, lalu taman di Jepang pada musim gugur. Awalnya pencuri berjalan atau berlari. Skuter dorong muncul mulai hari ke‑4, motor hari ke‑7, dan mobil hari ke‑10.",
+    "Ada kunjungan pagi, siang, dan malam. Skuter muncul pada hari ke-4, motor ke-7, mobil ke-10, motor besar ke-12, pelari ke-15, dan dua orang dengan mobil kap terbuka ke-20. Empat teras muncul bergiliran. Hari ke-15 menampilkan satu dari tiga teras baru. Setelah itu, satu dari tujuh teras dipilih acak setiap hari.",
     "Picu paket saat pencuri memegangnya dan masih dalam jangkauan sinyal. Bidik wajah atau pakaiannya untuk mendapat poin.",
     "Hati-hati dengan cipratan! Jika teras, dinding, halaman, jalan masuk, mobilmu, atau orang yang lewat terkena noda, poinmu dipotong untuk biaya bersih-bersih.",
     "Pencuri akan membuang paket dan kabur setelah paket meledak. Jika isinya tinta ganda, mereka menunggu semburan kedua. Di dalam mobil, mereka tetap memegang paket.",

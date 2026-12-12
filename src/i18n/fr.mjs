@@ -100,7 +100,7 @@ export default {
   "owned": "Achetée",
   "colorHelp": "La couleur s’applique à l’encre, à la poudre et à l’encre double. « Par défaut » rétablit la couleur de chaque contenu.",
   "guide": [
-    "Trois visites par jour, le matin, à midi et le soir. Le décor change chaque jour. Après le quartier arboré viennent la plage, la montagne et le Japon en automne. Les voleurs commencent à pied, en marchant ou en courant. Les trottinettes arrivent le jour 4, les motos le jour 7 et les voitures le jour 10.",
+    "Une visite le matin, une à midi et une le soir. Une trottinette arrive le jour 4, une moto le 7, une voiture le 10, une grosse cylindrée le 12, une joggeuse le 15 et un duo en cabriolet le 20. Les quatre premières entrées alternent. Le jour 15, une des trois nouvelles apparaît. Ensuite, le jeu tire au sort chaque jour parmi les sept.",
     "Déclenche le colis quand le voleur le tient et reste à portée du signal. Touche son visage ou ses vêtements pour marquer des points.",
     "Attention aux éclaboussures ! Si tu taches le perron, les murs, le jardin, l’allée, ta voiture ou des passants, le nettoyage te coûte des points.",
     "Après le jet, les voleurs lâchent le colis et s’enfuient. Avec l’encre double, ils attendent le second jet. En voiture, ils gardent le colis.",

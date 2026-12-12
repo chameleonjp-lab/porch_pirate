@@ -100,7 +100,7 @@ export default {
   "owned": "Gekauft",
   "colorHelp": "Gilt für Tinte, Pulver und Doppeltinte. Mit „Standard“ bekommt jeder Paketinhalt seine ursprüngliche Farbe zurück.",
   "guide": [
-    "Dreimal täglich kommen Diebe vorbei, morgens, mittags und nachts. Du wechselst täglich vom Vorort zum Strand, dann in die Berge und schließlich in einen japanischen Herbstgarten. Zuerst gehen oder rennen die Diebe. Ab Tag 4 kommen Tretroller dazu, ab Tag 7 Motorräder und ab Tag 10 Autos.",
+    "Jeden Tag gibt es morgens, mittags und abends Besuch. Neu sind ein Tretroller an Tag 4, ein Motorrad an Tag 7, ein Auto an Tag 10, ein Cruiser an Tag 12, eine Joggerin an Tag 15 und ein Duo im Cabrio an Tag 20. Erst wechseln sich vier Eingänge ab. Tag 15 zeigt einen von drei neuen Eingängen, danach wird täglich aus allen sieben gelost.",
     "Löse das Paket aus, solange der Dieb es in der Hand hält und in Reichweite ist. Treffer im Gesicht oder auf der Kleidung bringen Punkte.",
     "Vorsicht mit den Spritzern! Triffst du Eingang, Wände, Garten, Einfahrt, dein Auto oder Passanten, kostet dich die Reinigung Punkte.",
     "Nach dem Auslösen werfen Diebe das Paket weg und fliehen. Bei Doppeltinte warten sie auf die zweite Ladung. Im Auto behalten sie das Paket.",

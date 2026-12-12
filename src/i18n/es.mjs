@@ -100,7 +100,7 @@ export default {
   "owned": "Comprado",
   "colorHelp": "El color se aplica a la tinta, el polvo y la tinta doble. Elige «Original» para recuperar el color de cada uno.",
   "guide": [
-    "Cada día hay tres visitas, por la mañana, al mediodía y por la noche. El porche cambia a diario. Pasarás del barrio a la playa, luego a la montaña y a un jardín japonés en otoño. Al principio los ladrones caminan o corren. El día 4 llegan los patinetes, el 7 las motos y el 10 los coches.",
+    "Hay visitas por la mañana, por la tarde y por la noche. Llegan un patinete el día 4, una moto el 7, un coche el 10, una moto de gran cilindrada el 12, una corredora el 15 y un dúo en descapotable el 20. Primero se alternan cuatro entradas. El día 15 aparece una de las tres nuevas y después se elige al azar entre las siete cada día.",
     "Activa la caja cuando el ladrón la tenga en las manos y esté dentro del alcance de la señal. Mancha su cara o su ropa para sumar puntos.",
     "¡Cuidado con las salpicaduras! Si manchas el porche, las paredes, el jardín, la entrada del garaje, tu coche o a los transeúntes, perderás puntos por la limpieza.",
     "Tras el estallido, los ladrones tiran la caja y huyen. Con tinta doble esperan al segundo chorro. Dentro del coche no la sueltan.",

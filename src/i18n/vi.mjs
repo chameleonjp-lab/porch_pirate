@@ -100,7 +100,7 @@ export default {
   "owned": "Đã mua",
   "colorHelp": "Dùng chung cho mực, bột màu và mực kép. Chọn màu gốc để khôi phục màu ban đầu của từng món.",
   "guide": [
-    "Mỗi ngày có ba lượt vào sáng, trưa và tối. Địa điểm thay đổi mỗi ngày, lần lượt là ngoại ô, bờ biển, vùng núi và vườn Nhật mùa thu. Ban đầu, kẻ trộm chỉ đi bộ hoặc chạy. Từ ngày 4 có xe trượt, ngày 7 có xe máy và ngày 10 có ô tô.",
+    "Mỗi ngày có ba lượt vào buổi sáng, trưa và tối. Ngày 4 có xe trượt, ngày 7 có xe máy, ngày 10 có ô tô, ngày 12 có mô tô phân khối lớn, ngày 15 có người chạy bộ và ngày 20 có hai người đi xe mui trần. Bốn hiên nhà đầu tiên lần lượt xuất hiện. Ngày 15 có một trong ba hiên mới, sau đó mỗi ngày chọn ngẫu nhiên một trong bảy hiên.",
     "Kích hoạt khi kẻ trộm đang cầm hộp và còn trong tầm tín hiệu. Bắn trúng mặt hoặc quần áo để ghi điểm.",
     "Cẩn thận khi phun! Nếu làm bẩn hiên nhà, tường, sân, lối xe vào, xe của bạn hoặc người qua đường, bạn sẽ bị trừ điểm để trả phí dọn dẹp.",
     "Sau khi hộp bung, kẻ trộm sẽ vứt hộp và bỏ chạy. Với mực kép, chúng sẽ vứt hộp sau đợt phun thứ hai. Nếu ở trong xe, chúng vẫn giữ hộp.",

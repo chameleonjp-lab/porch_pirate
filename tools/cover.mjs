@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {art} from './render-setup.mjs';
 import {makeScene} from '../src/render/scene.mjs';
 import {performanceFor} from '../src/animation/performance.mjs';
-import {actorAt,daySpec,outcome,TYPES} from '../src/game/core.mjs';
+import {actorAt,daySpec,outcome,LOCATIONS} from '../src/game/core.mjs';
 import {impactContext} from '../src/game/play-rules.mjs';
 import {samplePose} from '../src/animation/pickup.mjs';
 import {createColorPop} from '../src/render/color-pop.mjs';
@@ -28,6 +28,9 @@ async function frame(id,t,kind,age,zoom=true,paint='#39e6ff',fx=0,level=3,route=
  return image;
 }
 
+// Refresh new locations independently, without disturbing shared artwork.
+const additional=process.argv.includes('--new-porches');
+if(!additional){
 // The frame immediately after the splash when the eyes, hand and logo are clear.
 await frame('sprinter',2.95,'shout',.54,true,'#39e6ff',.54,1,3);
 await writeFile(new URL('camera-frame.webp',art),image.toBuffer('image/webp',94));
@@ -41,7 +44,8 @@ const title=await loadImage(fileURLToPath(new URL('wordmark.svg',art)));
 ctx.drawImage(title,29,98,625,420);
 await writeFile(new URL('share-frame.jpg',art),card.toBuffer('image/jpeg',94));
 
-for(let location=1;location<=3;location++){
+}
+for(let location=additional?4:1;location<LOCATIONS.length;location++){
  await frame('sprinter',2.95,'shout',.54,true,'#39e6ff',.54,1,3,location);
  await writeFile(new URL('cover-'+location+'.webp',art),image.toBuffer('image/webp',90));
 }

@@ -100,7 +100,7 @@ export default {
   "owned": "Comprada",
   "colorHelp": "Vale para tinta, pó colorido e tinta dupla. Escolha “Padrão” para voltar à cor original de cada item.",
   "guide": [
-    "Cada dia tem três visitas, de manhã, ao meio-dia e à noite. A varanda muda a cada dia. Você passa pelo bairro, pela praia, pela montanha e por um jardim japonês no outono. No início, os ladrões andam ou correm. Os patinetes chegam no dia 4, as motos no dia 7 e os carros no dia 10.",
+    "Cada dia tem visitas de manhã, à tarde e à noite. Chegam um patinete no dia 4, uma moto no dia 7, um carro no dia 10, uma moto grande no dia 12, uma corredora no dia 15 e uma dupla de conversível no dia 20. As quatro entradas se alternam até o dia 15, quando surge uma das três novas. Depois, uma das sete é sorteada por dia.",
     "Ative a caixa enquanto o ladrão estiver com ela nas mãos e ao alcance do sinal. Acerte o rosto ou a roupa para ganhar pontos.",
     "Cuidado com os respingos! Se sujar a varanda, as paredes, o jardim, a entrada da garagem, seu carro ou quem passa, você perde pontos com a limpeza.",
     "Após o estouro, os ladrões largam a caixa e fogem. Com tinta dupla, só largam depois do segundo jato. Dentro do carro, continuam segurando a caixa.",

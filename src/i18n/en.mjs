@@ -100,7 +100,7 @@ export default {
   "owned": "Owned",
   "colorHelp": "Applies to ink, powder and double ink. Default restores the original color of each item.",
   "guide": [
-    "A day has three visits, morning, noon and night. The porch changes daily from suburb to beach to mountains to an autumn garden in Japan. Thieves walk or run at first. Kick scooters appear on day 4, motorbikes on day 7 and cars on day 10.",
+    "Each day has a morning, afternoon and night visit. New arrivals include a kick scooter on day 4, a motorcycle on day 7, a car on day 10, a cruiser on day 12, a jogger on day 15 and a duo in a convertible on day 20. Four porches rotate until day 15, when one of three new porches appears. After that, each day draws from all seven.",
     "Trigger the box while the thief is holding it and within range. Hit their face or clothes to score.",
     "Watch where you spray! Stains on the porch, walls, yard, driveway, your car or passersby cost you points for cleanup.",
     "Thieves drop the box and flee after the burst. With double ink they wait for the second burst. Inside a car they hold on to it.",

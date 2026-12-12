@@ -1,5 +1,5 @@
 import {specialResult} from './ui/special-result.mjs';
-import {GHOST,GHOST_RANK,isScene,available} from './game/patrol.mjs';
+import {PATROL,SQUAD,GHOST,GHOST_RANK,isScene,available} from './game/patrol.mjs';
 import {countDayStart} from './play-start.mjs';
 import {L,n,locale,fmt,keepUnits,dayLabel,periodLabel,achievement,resultLabel,languages,setLanguage,localize} from './i18n/index.mjs';
 import {isKnockout,LOVE} from './game/love.mjs';
@@ -147,6 +147,10 @@ function openRules(){
  const ranks=grades.slice(1).map(g=>locale==='ja'?g.rank+'が'+points(g.min):g.rank+' '+n(g.min)).join(locale==='ja'?'、':' · ');
  const body=L.guide.map(text=>paragraph(fmt(text,{ranks})));
  body[2].className='cleanupWarning';
+ const offer=id=>L.kits[id]+' ('+n(KITS[id].price)+' pt)';
+ body.push(paragraph(offer(LOVE)+' · '+L.info[LOVE]));
+ body.push(paragraph([PATROL,SQUAD,GHOST].map(offer).join(' → ')));
+ for(const id of [PATROL,SQUAD,GHOST])body.push(paragraph(L.kits[id]+' · '+L.info[id]));
  setModal('rules','PORCH PIRATE TRAP',L.rules,body,[button(L.close,()=>{closeModal();paused=false;scheduleFrame()},true)]);
 }
 function upgradePreview(lv,full){
@@ -324,7 +328,7 @@ function followUp(){
  }
  repeatImpact(sounds,talk,talk.fx);
  const total=outcomes.at(-1);
- warn(fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
+ warn(total.ghost?L.hauntedNote:fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
 }
 function fire(kit=selected){
  if(phase==='resolve'&&kit===selected)return followUp();
