@@ -43,7 +43,8 @@ export default {
     "Çatapat",
     "Çift mürekkep",
     "Çukur",
-    "Şeytan"
+    "Şeytan",
+    "Sevgi yumruğu"
   ],
   "info": [
     "Geniş bir alana sıçrar. Yüze ve giysilere isabet ettirerek daha çok puan kazan.",
@@ -51,7 +52,8 @@ export default {
     "Gürültülü bir patlama ve konfetiler. Leke de yok, temizlik masrafı da.",
     "İlk püskürtmeden sonra bir kez daha mürekkep fışkırır.",
     "Bahçede günde bir kez kullanılır. Hırsız düşünce kutuyu patlat ve 450 ek puan kazan.",
-    "Bir sürü siyah hamam böceği ve çığlıklar. Kullanırsan günün puanı −10.000 olur."
+    "Bir sürü siyah hamam böceği ve çığlıklar. Kullanırsan günün puanı −10.000 olur.",
+    "Kutudan fırlayan boks eldiveni hırsızı nakavt eder. Rengârenk şeritler vücuduna dolanır."
   ],
   "colors": [
     "Varsayılan",
@@ -150,7 +152,8 @@ export default {
     "Toz bulutu",
     "Çift isabet",
     "Düşüşten sonra patlatma",
-    "Geliştirme bonusu"
+    "Geliştirme bonusu",
+    "Nakavt"
   ],
   "events": [
     "Menzil dışı",

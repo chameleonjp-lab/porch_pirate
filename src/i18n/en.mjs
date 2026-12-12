@@ -43,7 +43,8 @@ export default {
     "Firecrackers",
     "Double ink",
     "Pitfall",
-    "Devil"
+    "Devil",
+    "Love Tap"
   ],
   "info": [
     "Splashes widely. Score more by hitting clothes and faces.",
@@ -51,7 +52,8 @@ export default {
     "A loud pop and confetti. No stains or cleanup costs.",
     "A second burst of ink follows the first.",
     "Once a day in the yard. Trigger the box after the fall to earn 450 extra points.",
-    "A swarm of black cockroaches and screams. Triggering it sets the day’s score to −10,000 pt."
+    "A swarm of black cockroaches and screams. Triggering it sets the day’s score to −10,000 pt.",
+    "A boxing glove springs out for a knockout as streamers wrap around the thief."
   ],
   "colors": [
     "Default",
@@ -150,7 +152,8 @@ export default {
     "Powder cloud",
     "Double hit",
     "Box after fall",
-    "Upgrade bonus"
+    "Upgrade bonus",
+    "Knockout"
   ],
   "events": [
     "Out of range",

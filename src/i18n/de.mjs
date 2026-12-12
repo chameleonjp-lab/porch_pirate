@@ -43,7 +43,8 @@ export default {
     "Knaller",
     "Doppeltinte",
     "Fallgrube",
-    "Teufel"
+    "Teufel",
+    "Liebeshieb"
   ],
   "info": [
     "Spritzt weit. Treffer im Gesicht und auf der Kleidung bringen mehr Punkte.",
@@ -51,7 +52,8 @@ export default {
     "Ein lauter Knall und Konfetti. Keine Flecken, keine Reinigungskosten.",
     "Kurz nach der ersten Ladung Tinte folgt eine zweite.",
     "Einmal täglich im Vorgarten. Löse nach dem Sturz das Paket aus, um 450 Extrapunkte zu bekommen.",
-    "Ein Schwarm schwarzer Kakerlaken und laute Schreie. Ein Einsatz setzt das Tagesergebnis auf −10.000 Punkte."
+    "Ein Schwarm schwarzer Kakerlaken und laute Schreie. Ein Einsatz setzt das Tagesergebnis auf −10.000 Punkte.",
+    "Ein Boxhandschuh schnellt aus dem Paket und schlägt den Dieb k. o. Bunte Luftschlangen wickeln sich um ihn."
   ],
   "colors": [
     "Standard",
@@ -150,7 +152,8 @@ export default {
     "Pulverwolke",
     "Doppeltreffer",
     "Paket nach Sturz",
-    "Ausbaubonus"
+    "Ausbaubonus",
+    "K. o."
   ],
   "events": [
     "Außer Reichweite",

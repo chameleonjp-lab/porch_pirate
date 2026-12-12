@@ -43,7 +43,8 @@ export default {
     "Petasan",
     "Tinta ganda",
     "Lubang",
-    "Iblis"
+    "Iblis",
+    "Tinju cinta"
   ],
   "info": [
     "Cipratannya menyebar luas. Bidik wajah dan pakaian untuk menambah poin.",
@@ -51,7 +52,8 @@ export default {
     "Bunyi keras dan taburan konfeti. Tanpa noda atau biaya bersih-bersih.",
     "Tinta menyembur dua kali berturut-turut.",
     "Sekali sehari di halaman. Picu paket setelah pencuri jatuh untuk mendapat 450 poin tambahan.",
-    "Gerombolan kecoak hitam dan suara jeritan. Sekali dipicu, skor hari itu terkunci di −10.000 pt."
+    "Gerombolan kecoak hitam dan suara jeritan. Sekali dipicu, skor hari itu terkunci di −10.000 pt.",
+    "Sarung tinju melesat dari kotak dan membuat pencuri tumbang. Pita warna-warni melilit tubuhnya."
   ],
   "colors": [
     "Bawaan",
@@ -150,7 +152,8 @@ export default {
     "Awan bubuk",
     "Kena dua kali",
     "Paket dipicu setelah jatuh",
-    "Bonus peningkatan"
+    "Bonus peningkatan",
+    "KO"
   ],
   "events": [
     "Di luar jangkauan",

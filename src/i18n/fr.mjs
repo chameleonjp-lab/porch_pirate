@@ -43,7 +43,8 @@ export default {
     "Pétards",
     "Encre double",
     "Fosse",
-    "Diable"
+    "Diable",
+    "Coup de cœur"
   ],
   "info": [
     "Éclabousse loin. Vise les vêtements et le visage pour marquer plus de points.",
@@ -51,7 +52,8 @@ export default {
     "Du bruit et des confettis. Aucune tache ni frais de nettoyage.",
     "Un deuxième jet d’encre suit le premier.",
     "Une fois par jour dans le jardin. Déclenche le colis après la chute pour gagner 450 points de plus.",
-    "Une nuée de cafards noirs et des cris. Une seule activation fixe le score du jour à −10 000 pt."
+    "Une nuée de cafards noirs et des cris. Une seule activation fixe le score du jour à −10 000 pt.",
+    "Un gant de boxe jaillit du colis et met le voleur K.-O. Des serpentins s’enroulent autour de lui."
   ],
   "colors": [
     "Par défaut",
@@ -150,7 +152,8 @@ export default {
     "Nuage de poudre",
     "Double touche",
     "Colis après la chute",
-    "Bonus d’amélioration"
+    "Bonus d’amélioration",
+    "K.-O."
   ],
   "events": [
     "Hors de portée",

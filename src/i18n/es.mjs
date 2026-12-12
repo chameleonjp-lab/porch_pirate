@@ -43,7 +43,8 @@ export default {
     "Petardos",
     "Tinta doble",
     "Foso",
-    "Demonio"
+    "Demonio",
+    "Golpe de amor"
   ],
   "info": [
     "Salpica en todas direcciones. Manchar la ropa y la cara da más puntos.",
@@ -51,7 +52,8 @@ export default {
     "Un estallido y confeti. Sin manchas ni gastos de limpieza.",
     "Tras el primer chorro de tinta sale otro.",
     "Una vez al día en el jardín. Activa la caja tras la caída y suma 450 puntos.",
-    "Un enjambre de cucarachas negras y gritos. Al activarlo, la puntuación del día queda en −10 000 pt."
+    "Un enjambre de cucarachas negras y gritos. Al activarlo, la puntuación del día queda en −10 000 pt.",
+    "Un guante de boxeo sale de la caja y deja al ladrón fuera de combate, envuelto en serpentinas."
   ],
   "colors": [
     "Original",
@@ -150,7 +152,8 @@ export default {
     "Nube de polvo",
     "Doble acierto",
     "Caja tras la caída",
-    "Extra por mejora"
+    "Extra por mejora",
+    "Nocaut"
   ],
   "events": [
     "Fuera de alcance",

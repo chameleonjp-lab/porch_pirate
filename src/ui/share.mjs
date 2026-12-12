@@ -1,4 +1,5 @@
 import {L,locale,gameTitle,fmt,keepUnits,dayLabel,periodLabel,achievement} from '../i18n/index.mjs';
+import {isKnockout,loveTime} from '../game/love.mjs';
 import {DEVIL,DEVIL_RANK,devilTime} from '../game/devil.mjs';
 import {gameURL} from './public-url.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
@@ -9,16 +10,17 @@ import {carTravel,KITS,PIT} from '../game/core.mjs';
 
 export function photoTime(plan){
  if(!plan||plan.kit===PIT)return Infinity;
+ if(isKnockout(plan))return (plan.burstAt??0)+loveTime.photo;
  if(plan.kit===DEVIL)return (plan.burstAt??0)+devilTime.photo;
  return (plan.burstAt??0)+(plan.kit===3?SECOND_BURST:0)+.42;
 }
 export function subjectCrop(actor,plan,age,zoom,focus,reduced){
  const pose=act(samplePose(actor),actor,plan,age,reduced);
  const devil=plan.kit===DEVIL;
- const anchor=devil?pose.head.map((x,i)=>x*.77+pose.hips[i]*.23):actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
+ const anchor=isKnockout(plan)?pose.head.map((x,i)=>x*.55+pose.hips[i]*.45):devil?pose.head.map((x,i)=>x*.77+pose.hips[i]*.23):actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
   pose.head.map((x,i)=>x*.68+pose.hips[i]*.32);
  const center=project(anchor,zoom),scale=focus?.scale??1;
- const size=Math.min(1,(devil?1.19:actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
+ const size=Math.min(1,(isKnockout(plan)?1.49:devil?1.19:actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
  const clamp=v=>Math.max(0,Math.min(1-size,v-size/2));
  return {size,x:clamp(.5+(center.x-.5)*scale+(focus?.dx??0)),y:clamp(.5+(center.y-.5)*scale+(focus?.dy??0))};
 }

@@ -535,3 +535,37 @@ test('Day 1 report places the controls between the photo and the next porch, and
   modalButton('次の日の準備へ').click();
  }
 });
+
+test('Love Tap shop, equip, pause and double dispatch preserve a single charge and payout',async()=>{
+ await prepareRecoveryTest();
+ raw=JSON.stringify({v:3,day:1,owned:[0],pit:true,cash:50000,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ get('openShop').click();
+ const buy=get('dialogBody').children.flatMap(x=>x.children).flatMap(x=>x.children??[])
+  .find(x=>x.attr?.['aria-label']==='愛の手　50,000 pt');
+ assert.equal(buy.disabled,false);
+ const before=writes.length;
+ buy.click();buy.click();await Promise.resolve();
+ assert.equal(get('kit').value,'6');assert.equal(fromJSON(raw).cash,0);
+ assert.equal(writes.length,before+1);
+ modalButton('閉じる').click();get('begin').click();
+ assert.ok(step(10,()=>!get('trigger').disabled));
+ assert.equal(get('trigger').textContent,'愛の手 発動');
+ get('trigger').click();step(.58);get('controls').click();step(4);
+ assert.equal(get('dialog').open,true);
+ modalButton('監視に戻る').click();step(.48);
+ assert.match(get('reaction').textContent,/K\.O\./);
+ assert.ok(step(10,()=>!get('recapNote').hidden));
+ assert.ok(step(18,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(3,()=>!get('trigger').disabled));
+ assert.equal(get('trigger').textContent,'愛の手 発動');
+ get('trigger').click();get('trigger').click();
+ assert.ok(step(8,()=>!get('recapNote').hidden));
+ assert.match(get('recapNote').textContent,/落とし穴 ＋ 愛の手/);
+ assert.ok(step(55,()=>get('dialog').open));
+ const data=fromJSON(raw);
+ assert.ok(data.cash>0);assert.equal(data.day,2);assert.deepEqual(data.owned,[0,6]);
+ assert.equal(writes.length,before+2);
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.equal(get('kit').value,'6');
+});

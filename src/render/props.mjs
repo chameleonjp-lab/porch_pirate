@@ -89,7 +89,17 @@ export function parcelModel(){
   solid(root,kraft,k*.206,.111,0,.003,.008,.322);
   solid(root,tape,k*.206,.088,0,.002,.079,.065);
  }
- solid(root,top,0,.125,0,.414,.011,.327);
+ const lid=solid(root,top,0,.125,0,.414,.011,.327);
+ // The label separates along the centre seam. Reuse the shipping texture
+ // and move the hinges with the package as it tumbles.
+ const inside=solid(root,mat('#392133'),0,.123,0,.399,.006,.31);
+ const flaps=[-1,1].map(side=>{
+  const hinge=new T.Group();root.add(hinge);hinge.position.set(side*.206,.125,0);
+  const geo=new T.BoxGeometry(1,1,1),uv=geo.attributes.uv;
+  for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)*.5+(side>0?.5:0));
+  solid(hinge,top,-side*.103,0,0,.206,.011,.327,geo);
+  return {hinge,side};
+ });
  const strip=solid(root,tape,0,.131,-.056,.067,.0018,.213);
  const pigment=mat('#51dbfa',.21),ink=new T.Group();root.add(ink);
  const sphere=new T.SphereGeometry(1,10,6);
@@ -102,11 +112,16 @@ export function parcelModel(){
    solid(ink,pigment,x,.13-d/2,.151,r*.32,d*.61,.004,sphere);
   }
  }
- return {root,update(p,kind,color){
+ return {root,update(p,kind,color,opening=0){
   if(!paper.has(kind))paper.set(kind,[cartonMap(kind,false),cartonMap(kind,true)]);
   const [a,b]=paper.get(kind);
   if(base.map!==a){base.map=a;top.map=b;base.needsUpdate=top.needsUpdate=true}
-  strip.visible=true;
+  strip.visible=lid.visible=opening<=0;
+  inside.visible=opening>0;
+  for(const {hinge,side} of flaps){
+   hinge.visible=opening>0;
+   hinge.rotation.z=-side*opening*2.71;
+  }
   ink.visible=!!color;if(color){pigment.color.set(color);pigment.emissive.set(fluorescent(color)?color:0);pigment.emissiveIntensity=.35}
   root.position.fromArray(p.center);root.rotation.set(p.tilt||0,p.yaw,p.roll||0,'YXZ');
  }};

@@ -15,7 +15,7 @@ export function terrorPlan(sex,at=0){
 
 // Hip, upper back and head supports in metres, measured on the dressed
 // meshes. A jacket, backpack or helmet changes the resting plane.
-const supports={
+export const supports={
  sprinter:[.160,.166,.157],car_team:[.160,.175,.137],
  cautious:[.160,.173,.202],scooter:[.160,.195,.239],
  motorbike:[.160,.113,.167],impostor:[.200,.124,.206],

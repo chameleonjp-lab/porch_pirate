@@ -1,38 +1,44 @@
+import {LOVE} from '../game/love.mjs';
 import {DEVIL,devilAvailable} from '../game/devil.mjs';
 import {hasColor} from '../game/palette.mjs';
 // A single JSON array under the original key. No history or per-day keys.
 // The low seven bits record the three optional kits, pit, guide, zoom and
 // mute. The remaining integer identifies the 9 × 5 × 3 upgrade combinations.
-export const FORMAT=6,MAX_DAY=100000,MAX_BALANCE=1_000_000_000;
+export const FORMAT=7,MAX_DAY=100000,MAX_BALANCE=1_000_000_000;
 const flagsCount=128,loads=9,signals=5,labels=3;
 
 export function pack(d){
  const kits=[1,2,3].reduce((n,i)=>d.owned.includes(i)?n|(1<<(i-1)):n,0);
  const flags=kits|(d.pit?8:0)|(d.guide?16:0)|(d.zoom?32:0)|(d.sound?0:64);
  const upgrades=d.load-1+loads*(d.antenna+signals*d.decoy);
- // v6 means the special kit was bought. Leave all other records byte
- // compatible with v4 and v5. Earlier games protect unknown formats.
- const version=d.owned.includes(DEVIL)?FORMAT:d.colorMask?5:4;
+ // Upgrade only on purchase. Older clients protect unknown versions.
+ // v6 encodes Devil implicitly. v7 carries explicit special-kit flags.
+ const devil=d.owned.includes(DEVIL);
+ const version=d.owned.includes(LOVE)?FORMAT:devil?6:d.colorMask?5:4;
  const record=[version,d.day,d.cash,d.bestV2,flags+flagsCount*upgrades];
  if(version>=5)record.push(d.colorMask,d.paint);
+ if(version===7)record.push(2|Number(devil));
  // Only old saves with a distinct historical score need this final number.
  if(d.best)record.push(d.best);
  return JSON.stringify(record);
 }
 export function unpack(record){
  if(!Array.isArray(record))return record;
- const devil=record[0]===FORMAT,withColors=devil||record[0]===5;
- if(!record.every(Number.isSafeInteger)||
-    !(withColors?[7,8].includes(record.length):record[0]===4&&[5,6].includes(record.length)))return null;
- const [,day,cash,bestV2,code]=record,best=record[withColors?7:5]??0;
+ const version=record[0],love=version===7;
+ const baseLength=love?8:version===5||version===6?7:version===4?5:0;
+ if(!baseLength||!record.every(Number.isSafeInteger)||
+    ![baseLength,baseLength+1].includes(record.length))return null;
+ if(love&&record[7]!==2&&record[7]!==3)return null;
+ const devil=version===6||love&&record[7]===3,withColors=version>=5;
+ const [,day,cash,bestV2,code]=record,best=record[baseLength]??0;
  const colorMask=withColors?record[5]:0,paint=withColors?record[6]:0;
  if(devil&&!devilAvailable(day))return null;
- if(withColors&&(colorMask<(devil?0:1)||colorMask>127||!hasColor(colorMask,paint)))return null;
+ if(withColors&&(colorMask<(version>=6?0:1)||colorMask>127||!hasColor(colorMask,paint)))return null;
  if(day<1||day>MAX_DAY||[cash,bestV2,best].some(n=>n<0||n>MAX_BALANCE)||
     code<0||code>=flagsCount*loads*signals*labels)return null;
  const levels=Math.floor(code/flagsCount);
  return {v:3,day,cash,bestV2,best,colorMask,paint,
-  owned:[0,...[1,2,3].filter(i=>code&(1<<(i-1))),...(devil?[DEVIL]:[])],
+  owned:[0,...[1,2,3].filter(i=>code&(1<<(i-1))),...(devil?[DEVIL]:[]),...(love?[LOVE]:[])],
   pit:!!(code&8),guide:!!(code&16),zoom:!!(code&32),sound:!(code&64),
   load:1+levels%loads,antenna:Math.floor(levels/loads)%signals,decoy:Math.floor(levels/(loads*signals))};
 }
@@ -59,5 +65,5 @@ export function readableSave(record){
  if(!Object.hasOwn(record,'owned'))return true;
  // Earlier objects had a fourth kit. In v3 the pit has its own flag.
  return Array.isArray(record.owned)&&record.owned.every(i=>Number.isSafeInteger(i)&&
-  (record.v!==3?i>=0&&i<=4:i>=0&&i<=3||i===DEVIL&&devilAvailable(record.day)));
+  (record.v!==3?i>=0&&i<=4:i>=0&&i<=3||i===LOVE||i===DEVIL&&devilAvailable(record.day)));
 }

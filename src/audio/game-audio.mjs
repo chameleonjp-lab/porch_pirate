@@ -1,3 +1,4 @@
+import {isKnockout} from '../game/love.mjs';
 import {DEVIL,DEVIL_RANK} from '../game/devil.mjs';
 import {musicRate,renderFanfare} from './fanfare.mjs';
 import {popTimes,popTrack} from '../game/paint-contact.mjs';
@@ -57,6 +58,10 @@ function extraPops(sound,line,fx){
  }
 }
 export function reactionSound(sound,line,fx,id){
+ if(isKnockout(line)){
+  sound.play('cardboard',{...fx,level:.43,rate:1.35});
+  return;
+ }
  if(line.kit===DEVIL){
   sound.prepareTerror?.();
   sound.play('cardboard',{...fx,level:.38,rate:.84});
@@ -79,7 +84,7 @@ export function reactionSound(sound,line,fx,id){
  if(fx.crew)sound.play('reaction-f1',{...fx,delay:.29,level:.51,pan:.34,rate:.98});
 }
 export function repeatImpact(sound,line,fx,second=false){
- if(line.kit===DEVIL)return reactionSound(sound,line,fx);
+ if(line.kit===DEVIL||isKnockout(line))return reactionSound(sound,line,fx);
  // An interrupted sentence gets a short catch rather than a second long voice.
  const quick=second||line.said;
  sound.play(['wet','dust','pops','wet'][line.kit],{...fx,rate:second?.91:1,level:.68});
@@ -87,6 +92,13 @@ export function repeatImpact(sound,line,fx,second=false){
  sound.play('reaction-'+line.key[0]+(quick?'2':'3'),{...fx,level:quick?.67:.94,delay:.076,rate:second?1.12:1});
 }
 export function spokenLine(sound,line,fx,id,offset=0){
+ if(isKnockout(line)){
+  // The contact cue runs on the animation clock, even at low frame rates.
+  sound.play('earth',{...fx,rate:1.75,level:.69});
+  sound.play('pops',{...fx,offset:popTrack.at(-1)-.003,rate:.84,level:.65});
+  sound.play('reaction-'+line.key[0]+'2',{...fx,delay:.035,level:.86,rate:1.1});
+  return;
+ }
  if(line.kit===DEVIL){
   if(offset<3)sound.play('terror-'+line.key[0],{...fx,rate:1,offset,level:.95});
   return;

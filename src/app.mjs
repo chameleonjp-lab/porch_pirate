@@ -1,5 +1,6 @@
 import {countDayStart} from './play-start.mjs';
 import {L,n,locale,fmt,keepUnits,dayLabel,periodLabel,achievement,resultLabel,languages,setLanguage,localize} from './i18n/index.mjs';
+import {isKnockout,LOVE} from './game/love.mjs';
 import {DEVIL,DEVIL_DAY,DEVIL_RANK,dailyScore,devilAvailable} from './game/devil.mjs';
 import {chooseColor,tintable} from './game/palette.mjs';
 import {colorPicker,colorShopLink} from './ui/paint-picker.mjs';
@@ -299,7 +300,7 @@ function finishOne(r,slot,a,kit=selected,line=null){
   const audio={inside:a.inCar,depth,pan:Math.max(-.6,Math.min(.6,(project(at)?.x-.5)*2||0)),crew:a.inCar&&!!TYPES[a.id].car};
   const liftLeft=Math.max(0,TYPES[a.id].grab+.42-a.local);
   acting=0;talk={...line,color,slot,fx:audio,said:false,liftLeft};
-  photo.start(talk);warn(line.cry);reactionSound(sounds,line,audio,a.id);
+  photo.start(talk);warn(isKnockout(line)?L.kits[LOVE]:line.cry);reactionSound(sounds,line,audio,a.id);
  }
  phase='resolve';fx=talk?.duration??.28;
 }
@@ -312,6 +313,7 @@ function followUp(){
  outcomes[outcomes.length-1]=pitCombo(outcomes.at(-1),box);
  spray=box.spray;fx=talk.duration-acting;
  scene.splash(t,talk.color,active,box,spray.at,{visual:visualClock});
+ if(selected===LOVE)sounds.stop();
  if(selected===DEVIL){
   sounds.stop();reactionSound(sounds,talk,talk.fx,a.id);
   warn(L.devilWarning);paintUI(actorsNow());return true;
@@ -467,7 +469,7 @@ function paintUI(as){
  ui.pit.textContent=ui.pit.disabled?L.kits[4]:L.drop;
  ui.trigger.disabled=!can&&!follow;
  const payload=L.kits[selected];
- ui.trigger.textContent=keepUnits(follow?(selected===DEVIL?fmt(L.fire,{item:payload}):L.burst):can?fmt(L.fire,{item:payload}):phase==='resolve'?(talk?(talk.kit===PIT?L.events[6]:L.phases[2]):L.phases[3]):spent[active]?L.done:fmt(L.wait,{item:payload}));
+ ui.trigger.textContent=keepUnits(follow?(selected===DEVIL||selected===LOVE?fmt(L.fire,{item:payload}):L.burst):can?fmt(L.fire,{item:payload}):phase==='resolve'?(talk?(talk.kit===PIT?L.events[6]:L.phases[2]):L.phases[3]):spent[active]?L.done:fmt(L.wait,{item:payload}));
  if(playing){
   ui.target.hidden=!a||a.entered===false;
   if(a)ui.target.textContent=spent[active]?L.done:(ev.crew?L.pair+' ｜ ':'')+({A:L.zones[0],B:L.zones[1],C:a.distance<6.95?L.zones[1]:L.zones[2],D:L.phases[6]})[a.zone];
@@ -513,11 +515,11 @@ function frame(ms){
     spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id);
    }
    if(fx<=0){
-    if(talk?.kit===DEVIL)acting=talk.duration-.01;
+    if(talk?.kit===DEVIL||isKnockout(talk))acting=talk.duration-.01;
     else{talk=null;closeup(ui)}
     closeEvent();
    }
-  }else if(phase==='recap'&&talk?.kit===DEVIL){
+  }else if(phase==='recap'&&(talk?.kit===DEVIL||isKnockout(talk))){
    // Hold the unconscious pose instead of resuming the escape route.
    fx+=dt;if(fx>1.5)nextEvent();
   }else if(phase==='recap'){
@@ -540,7 +542,7 @@ function frame(ms){
  }
  const focus=!paused?closeup(ui,as[active],talk,acting,zoomOn,motionPreference.matches):null;
  if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,plan:talk,actTime:acting,passer:passerAt(day.events[eventIdx],t+streetLead)});
- if(!paused&&talk&&spray&&talk.kit!==DEVIL)colorPop.draw(spray,acting-(talk.burstAt??0),zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
+ if(!paused&&talk&&spray&&talk.kit!==DEVIL&&!isKnockout(talk))colorPop.draw(spray,acting-(talk.burstAt??0),zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
  else colorPop.clear();
  if(talk&&!paused)photo.afterFrame(ui,as[active],talk,acting,zoomOn,focus,motionPreference.matches,day.events[eventIdx].period);
  // Update action boundaries in the same frame as the simulation. The

@@ -308,3 +308,35 @@ test('wrists sweep clear of shoulders and knees keep the same bend plane through
   }
  }
 });
+
+test('Love Tap coil and streamers track all eight dressed actors through contact and landing',async()=>{
+ const {makeLoveGlove}=await import('../src/render/love-glove.mjs');
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const {LOVE,loveTime:cue}=await import('../src/game/love.mjs');
+ const bytes=await read('assets/models/porch-subject.glb');
+ const detailed=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ const fx=makeLoveGlove(),coil=fx.root.children[0],tape=fx.root.children.at(-1);
+ for(const id of Object.keys(TYPES)){
+  const actor=actorAt(id,TYPES[id].dur-.18,4,0,2,9),rig=dress(detailed,id),plan=performanceFor(actor,{kit:LOVE});
+  const pos=name=>rig.bone[name].getWorldPosition(new T.Vector3());
+  let initial;
+  for(const time of [.22,cue.hit,cue.photo,1.45,1.8,2.1,3.52]){
+   const pose=act(samplePose(actor),actor,plan,time);rig.pose(pose);
+   fx.update(rig,pose,actor,time,false);fx.root.updateMatrixWorld(true);fx.root.traverseVisible(checkMesh);
+   assert.equal(coil.visible,time>=cue.hit&&time<=cue.photo);
+   assert.equal(tape.visible,time>=cue.hit);
+   if(time===cue.hit){
+    const glove=coil.children[0],tip=glove.localToWorld(new T.Vector3(0,.324,0));
+    assert.ok(tip.distanceTo(pos('Head'))<.19);
+   }
+   if(time===1.45)initial=new T.Vector3().fromBufferAttribute(tape.geometry.attributes.position,0);
+   if(time>2.6){
+    const v=new T.Vector3().fromBufferAttribute(tape.geometry.attributes.position,0);
+    assert.ok(v.distanceTo(initial)>.4);
+    assert.ok(v.distanceTo(pos('Hips'))<.45);
+    assert.ok(pos('Head').y<.33);
+    for(const side of ['l','r'])assert.ok(pos('Shin_'+side).y>pos('Foot_'+side).y);
+   }
+  }
+ }
+});

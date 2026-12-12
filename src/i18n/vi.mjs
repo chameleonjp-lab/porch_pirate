@@ -43,7 +43,8 @@ export default {
     "Pháo",
     "Mực kép",
     "Hố bẫy",
-    "Ác quỷ"
+    "Ác quỷ",
+    "Cú đấm yêu"
   ],
   "info": [
     "Mực bắn tung tóe. Trúng mặt và quần áo sẽ được nhiều điểm hơn.",
@@ -51,7 +52,8 @@ export default {
     "Pháo nổ to, tung hoa giấy. Không gây bẩn, không tốn phí dọn dẹp.",
     "Mực phun hai đợt liên tiếp.",
     "Dùng trong sân mỗi ngày một lần. Kích hoạt hộp sau khi kẻ trộm rơi xuống để nhận thêm 450 điểm.",
-    "Gián đen tràn ra cùng tiếng hét thất thanh. Kích hoạt là điểm cả ngày sẽ cố định ở −10.000 pt."
+    "Gián đen tràn ra cùng tiếng hét thất thanh. Kích hoạt là điểm cả ngày sẽ cố định ở −10.000 pt.",
+    "Găng tay bật ra khỏi hộp, hạ gục tên trộm. Những dải ruy băng đủ màu quấn quanh người hắn."
   ],
   "colors": [
     "Mặc định",
@@ -150,7 +152,8 @@ export default {
     "Đám mây bột màu",
     "Trúng hai lần",
     "Kích hoạt hộp sau cú ngã",
-    "Thưởng nâng cấp"
+    "Thưởng nâng cấp",
+    "Đo ván"
   ],
   "events": [
     "Ngoài tầm",

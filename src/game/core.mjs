@@ -1,3 +1,4 @@
+import {LOVE} from './love.mjs';
 import {DEVIL,DEVIL_RANK,DEVIL_SCORE,DEVIL_TITLE,devilAvailable} from './devil.mjs';
 import {COLOR_COST,colors,hasColor,tintable} from './palette.mjs';
 import {unpack} from '../save/save-format.mjs';
@@ -13,6 +14,7 @@ export const KITS={
  1:{name:'色の粉',price:1250,color:'#ff75ba',style:'色の付いた煙が広がり、ゆっくり沈む。近くを巻き込みやすい。'},
  2:{name:'爆竹',price:1700,color:'#ffbc54',style:'音と紙吹雪で驚かせる。色は付かず、清掃減点なし。'},
  3:{name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
+ [LOVE]:{name:'愛の手',price:50000,color:'#ff3658',style:'箱からグローブが飛び出してノックアウト！ カラーテープが体に巻き付きます。'},
  [DEVIL]:{name:'悪魔',price:100000,color:'#0a090d',style:'大量の黒いゴキブリと悲鳴。発動するとその日の得点は −10,000 pt 固定。'},
 };
 export const kitIds=Object.keys(KITS).map(Number);
@@ -96,7 +98,7 @@ export function canPit(a){
  const [x,,z]=stride(a).root;
  return z>.23&&z<3.07&&x>CAM.from[0]-1.28&&x<CAM.from[0]+1.98;
 }
-export const LABEL={timing:'発動距離',face:'顔',body:'服・手',inside:'車内',outside:'逃走車',accomplice:'同行者',wall:'玄関・外壁',yard:'庭・私道',mycar:'自家用車',passer:'通行人',noise:'驚き',pit:'落とし穴',cloud:'色の粉の広がり',chain:'2段命中',combo:'落下後に箱を発動',upgrade:'強化ボーナス'};
+export const LABEL={timing:'発動距離',face:'顔',body:'服・手',inside:'車内',outside:'逃走車',accomplice:'同行者',wall:'玄関・外壁',yard:'庭・私道',mycar:'自家用車',passer:'通行人',noise:'驚き',pit:'落とし穴',cloud:'色の粉の広がり',chain:'2段命中',combo:'落下後に箱を発動',upgrade:'強化ボーナス',knockout:'ノックアウト'};
 export function preciseAim(a){
  if(!a?.active)return false;
  const b=TYPES[a.id];
@@ -118,7 +120,9 @@ export function outcome(a,kit=0,e={},day={}){
    spray:{at,kit,inside:a.inCar,groups:{},contacts:[],floor:[],particles:[]}};
  }
  const level=e.level??a.load??1,pit=kit===PIT;
- const spray=simulate({...e,pose:e.pose||samplePose(a),inside:a.inCar,kit,level,
+ const spray=kit===LOVE?{
+  at:[...(e.pose??samplePose(a)).parcel.center],kit,inside:a.inCar,groups:{},contacts:[],floor:[],particles:[]
+ }:simulate({...e,pose:e.pose||samplePose(a),inside:a.inCar,kit,level,
   car:TYPES[a.id].car?(a.id==='boss'?'minivan':'sedan'):null,own:!!day.myCar});
  const hits=spray.groups,parts=[],bonuses=[];
  const add=(key,value,cells=1)=>{if(value)parts.push({key,value,cells})};
@@ -139,7 +143,8 @@ export function outcome(a,kit=0,e={},day={}){
  if(pit){
   const centered=1-Math.abs(1.7-stride(a).root[2])/1.76;
   add('pit',Math.round(365+centered*300));
- }else if(kit===2)add('noise',Math.round(335+(a.inCar?65:0)));
+ }else if(kit===LOVE)add('knockout',560);
+ else if(kit===2)add('noise',Math.round(335+(a.inCar?65:0)));
  else{
   award('face',hits.face,kit===1?46:38,240);
   award('body',hits.body,kit===1?16:12,320);

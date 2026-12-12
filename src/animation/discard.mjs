@@ -1,3 +1,4 @@
+import {isKnockout} from '../game/love.mjs';
 import {porchFloor,OWN_CAR} from '../render/doorcam.mjs';
 import {smooth,lerp} from './stride.mjs';
 import {samplePose} from './pickup.mjs';
@@ -7,14 +8,14 @@ import {TYPES} from '../game/cast.mjs';
 
 const cache=new WeakMap();
 export function trajectory(actor,plan,reduced=false){
- if(!Number.isFinite(plan?.release)||actor.inCar)return null;
+ if(!Number.isFinite(plan?.release)||(actor.inCar&&!isKnockout(plan)))return null;
  if(!cache.has(plan))cache.set(plan,launch(actor,plan,reduced));
  return cache.get(plan);
 }
 // Capture the exact grip transform once, then run an independent ballistic
 // trajectory. The same carton stays where it landed during the escape.
 export function launch(a,plan,reduced=false){
- if(a.inCar||!Number.isFinite(plan?.release))return null;
+ if(a.inCar&&!isKnockout(plan)||!Number.isFinite(plan?.release))return null;
  const at=plan.release,b={...a,local:Math.max(a.local,TYPES[a.id].grab+.42)};
  const p=act(samplePose(b),b,plan,at,reduced);
  const {center,yaw,roll,tilt}=p.parcel;

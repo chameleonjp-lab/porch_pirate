@@ -1,3 +1,4 @@
+import {LOVE} from './love.mjs';
 import {isRider} from './cast.mjs';
 import {actorAt,miss,TYPES,driverSeatAt} from './core.mjs';
 import {DOOR} from '../render/doorcam.mjs';
@@ -35,7 +36,7 @@ export function impactContext(actor,slot,event,time,day,kit=0,plan=null,reduced=
  const partner=event.crew&&actor.local<driverSeatAt(actor.id)?partnerPose(actor):null;
  const start=plan?.burstAt??0;
  const context={level:actor.load??1,pose:act(samplePose(actor,slot),actor,plan,start,reduced),partner,passer:at&&bystanderPose(at),pit:plan?.pitCenter,depth:plan?.depth};
- if(kit!==2&&kit!==4&&!actor.inCar){
+ if(kit!==LOVE&&kit!==2&&kit!==4&&!actor.inCar){
   context.movingPose=age=>{
    const lift=Math.min(age,Math.max(0,TYPES[actor.id].grab+.42-actor.local));
    const b={...actor,local:actor.local+lift},pedestrian=passerAt(event,time+age);

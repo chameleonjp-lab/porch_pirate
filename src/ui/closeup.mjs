@@ -1,3 +1,4 @@
+import {isKnockout,loveTime} from '../game/love.mjs';
 import {DEVIL,devilTime} from '../game/devil.mjs';
 import {sensorSize} from "./viewport.mjs";
 import {carTravel} from '../game/core.mjs';
@@ -35,14 +36,14 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
  const width=ui.scene.clientWidth||w,height=ui.scene.clientHeight||h;
  const size=sensorSize(width,height,zoom,review);
  const p=act(samplePose(a),a,plan,time,reduced);
- const devil=plan.kit===DEVIL,cabin=a.inCar&&!devil;
+ const devil=plan.kit===DEVIL,ko=isKnockout(plan),cabin=a.inCar&&!devil&&!ko;
  const subject=cabin?[VIEW.lane[0]+carTravel(a)-.38,1.46,VIEW.lane[2]]:p.head;
  const age=time-(plan.burstAt??0);
- const wide=devil?smooth((age-devilTime.fall+.4)/.83):0;
- const center=cabin?[VIEW.lane[0]+carTravel(a),.89,VIEW.lane[2]]:mix(p.hips,p.head,devil?.77-.60*wide:.56);
+ const wide=ko?smooth((age-loveTime.fall+.47)/.95):devil?smooth((age-devilTime.fall+.4)/.83):0;
+ const center=cabin?[VIEW.lane[0]+carTravel(a),.89,VIEW.lane[2]]:mix(p.hips,p.head,ko?.56-.41*wide:devil?.77-.60*wide:.56);
  const head=project(subject,zoom),f=project(center,zoom);
  if(!head||!f)return;
- const slope=smooth((time-.075)/.61)*(devil?1:1-smooth((time-plan.duration+.68)/.68));
+ const slope=smooth((time-.075)/.61)*(devil||ko?1:1-smooth((time-plan.duration+.68)/.68));
  const factor=reduced?0:slope;
  const fit=cabin?Math.min(.65*height,.21*width):Math.min((review?.465:.51)*height,.90*width);
  const lens=zoom?1.35:2.035;
@@ -53,7 +54,11 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
   const span=lerp(1.18,2.24,wide);
   enlargement=Math.min(11,Math.min(width*.89,height*.69)*lens*f.depth/(size*span));
  }
- if(!devil&&!reduced&&Number.isFinite(plan.release)&&time>plan.release-.34&&time<plan.release+1.66){
+ if(ko){
+  const span=lerp(1.54,plan.pit?1.78:2.32,wide);
+  enlargement=Math.min(12,Math.min(width*.88,height*.78)*lens*f.depth/(size*span));
+ }
+ if(!devil&&!ko&&!reduced&&Number.isFinite(plan.release)&&time>plan.release-.34&&time<plan.release+1.66){
   const q=trajectory(a,plan);
   const landing=q&&project(tossed(q,q.at+q.flight+.1).center,zoom);
   if(landing){

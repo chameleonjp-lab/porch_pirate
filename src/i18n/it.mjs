@@ -43,7 +43,8 @@ export default {
     "Petardi",
     "Doppio getto",
     "Fossa",
-    "Diavolo"
+    "Diavolo",
+    "Pugno d’amore"
   ],
   "info": [
     "Schizza in tutte le direzioni. Colpisci viso e vestiti per fare più punti.",
@@ -51,7 +52,8 @@ export default {
     "Un botto e una pioggia di coriandoli. Niente macchie o costi di pulizia.",
     "Dopo il primo getto d’inchiostro ne parte un altro.",
     "Una volta al giorno in giardino. Attiva il pacco dopo la caduta per ottenere 450 punti extra.",
-    "Uno sciame di scarafaggi neri e tante urla. Se lo attivi, il punteggio del giorno si fissa a −10.000 pt."
+    "Uno sciame di scarafaggi neri e tante urla. Se lo attivi, il punteggio del giorno si fissa a −10.000 pt.",
+    "Un guantone scatta fuori dalla scatola e manda il ladro al tappeto, avvolto dalle stelle filanti."
   ],
   "colors": [
     "Originale",
@@ -150,7 +152,8 @@ export default {
     "Nube di polvere",
     "Doppio colpo",
     "Pacco dopo la caduta",
-    "Bonus potenziamento"
+    "Bonus potenziamento",
+    "K.O."
   ],
   "events": [
     "Fuori portata",

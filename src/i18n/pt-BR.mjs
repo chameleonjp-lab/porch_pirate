@@ -43,7 +43,8 @@ export default {
     "Bombinhas",
     "Tinta dupla",
     "Fosso",
-    "Demônio"
+    "Demônio",
+    "Golpe de amor"
   ],
   "info": [
     "Espalha tinta por toda parte. Acerte a roupa e o rosto para ganhar mais pontos.",
@@ -51,7 +52,8 @@ export default {
     "Estouro e confete. Sem manchas nem gastos com limpeza.",
     "Depois do primeiro jato de tinta, vem outro.",
     "Uma vez por dia no jardim. Ative a caixa após a queda para ganhar mais 450 pontos.",
-    "Um enxame de baratas pretas e gritos. Ao ativar, a pontuação do dia fica em −10.000 pt."
+    "Um enxame de baratas pretas e gritos. Ao ativar, a pontuação do dia fica em −10.000 pt.",
+    "Uma luva de boxe salta da caixa, nocauteia o ladrão e o cobre de serpentinas."
   ],
   "colors": [
     "Padrão",
@@ -150,7 +152,8 @@ export default {
     "Nuvem de pó",
     "Acerto duplo",
     "Caixa após a queda",
-    "Bônus de melhoria"
+    "Bônus de melhoria",
+    "Nocaute"
   ],
   "events": [
     "Fora de alcance",

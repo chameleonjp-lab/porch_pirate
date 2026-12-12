@@ -1,4 +1,6 @@
 import {L} from '../i18n/index.mjs';
+import {LOVE,loveTime,isKnockout} from '../game/love.mjs';
+import {knockout,knockoutPlan} from './knockout.mjs';
 import {DEVIL} from '../game/devil.mjs';
 import {faint,terrorPlan} from './faint.mjs';
 // A performance has its own clock. The route, steering and door clocks are
@@ -20,6 +22,7 @@ const scripts={
 };
 export function performanceFor(a,cue,turn=0,override){
  const sex=['impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
+ if(isKnockout(cue))return {...cue,...knockoutPlan(sex),load:a.load};
  if(cue?.kit===DEVIL)return {...cue,...terrorPlan(sex),load:a.load,release:a.inCar?Infinity:.42};
  const riding=isRider(a.id)&&a.local>=5.69;
  // The outdoor rig, the hit field and the release all change on the same frame.
@@ -41,6 +44,7 @@ export function performanceFor(a,cue,turn=0,override){
  return {...cue,pit,depth,load:a.load,release,kind,delay,rate,duration,cry,key,text,mouth,riding,feeling,english};
 }
 export function burstInPit(plan,kit,age){
+ if(kit===LOVE)return {...plan,...knockoutPlan(plan.key[0],age),burstAt:age,prior:plan};
  if(kit===DEVIL)return {...plan,...terrorPlan(plan.key[0],age),burstAt:age,prior:plan};
  const spoken=plan.said||age>=plan.delay;
  const delay=spoken?plan.delay:Math.max(plan.delay,age+(kit===3?SECOND_BURST+.49:.89));
@@ -49,6 +53,7 @@ export function burstInPit(plan,kit,age){
 }
 export function caption(plan,age){
  if(!plan||age<.08||age>=plan.duration-.52)return '';
+ if(isKnockout(plan))return age>=plan.delay+.15&&age<plan.delay+1.04?plan.text:'';
  if(plan.kit===DEVIL)return age>=plan.delay&&age<plan.delay+3?plan.cry:'';
  if(plan.pit&&age>plan.delay+plan.mouth.length*.05/plan.rate+.47)return '';
  if(age<plan.delay)return age<plan.delay-.10?plan.cry:'';
@@ -68,6 +73,15 @@ function syllable(plan,t){
 // the hit is from behind. The lead foot takes the turn in two small steps.
 export function act(p,a,plan,t,reduced=false,peer=false){
  if(!plan||!Number.isFinite(t)||t<=0||t>=plan.duration)return p;
+ if(isKnockout(plan)&&!peer){
+  const start=plan.burstAt??0;
+  if(plan.prior)p=act(p,a,plan.prior,Math.min(start,t),reduced);
+  return t<=start?p:knockout(p,a,plan,t-start,reduced);
+ }
+ if(isKnockout(plan)&&peer){
+  t-=(plan.burstAt??0)+loveTime.hit;
+  if(t<=0)return p;
+ }
  if(plan.kit===DEVIL&&!peer){
   const start=plan.burstAt??0;
   if(plan.prior)p=act(p,a,plan.prior,Math.min(start,t),reduced);
