@@ -129,3 +129,27 @@ test('closing home share cancels the request and ignores any late response',asyn
  const b=browser(),p=shareHome(b.doc),c=controls(p);p.dispose();assert.ok(signal.aborted);
  await new Promise(resolve=>setImmediate(resolve));assert.equal(c.image.src,undefined);
 });
+
+test('home and result share the active public site even if the cached canonical still points elsewhere',async t=>{
+ const next='https://chameleonjp.com/porch_pirate/';
+ const jpg=await fixture('assets/art/share-frame.jpg');
+ t.mock.method(globalThis,'fetch',async()=>new Response(jpg,{headers:{'Content-Type':'image/jpeg'}}));
+ for(const [origin,canonical,expected] of [
+  ['https://chameleonjp.com',url,next],
+  ['https://chameleonjp-lab.github.io',next,url],
+  ['https://chameleonjp.com.example',url,url],
+  ['https://preview.example',next,next],
+  ['https://preview.example','https://unrelated.example/',url],
+ ]){
+  const b=browser();
+  b.doc.location=new URL(origin+'/porch_pirate/index.html?secret=1#test');
+  b.doc.querySelector=()=>({href:canonical});
+  for(const panel of [shareHome(b.doc),b.show()]){
+   const c=controls(panel);
+   assert.equal(new URL(c.x.href).searchParams.get('url'),expected);
+   await c.copy.click();
+   assert.ok(b.copied.at(-1).endsWith('\n'+expected));
+   panel.dispose();
+  }
+ }
+});
