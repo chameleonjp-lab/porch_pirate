@@ -332,6 +332,8 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  assert.equal(get('trigger').textContent,'悪魔 発動');
  get('trigger').click();step(.7);
  assert.equal(get('score').textContent,'-10,000');
+ assert.ok(step(9,()=>!get('recapNote').hidden));
+ assert.match(get('recapNote').textContent,/具現化した悪意.*-10,000/);
  assert.ok(step(52,()=>get('dialog').open));
  assert.match(get('dialogTitle').textContent,/具現化した悪意/);
  assert.equal(get('dialogBody').children[0].children[0].textContent,'-SS');

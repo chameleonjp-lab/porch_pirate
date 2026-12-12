@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Weitere Spiele",
+  "ad": "Werbung",
+  "restored": "Dein wiederhergestellter Spielstand bleibt erhalten. Dieses Ergebnis wurde nicht gespeichert.",
+  "dayLimit": "Letzter Tag. Du kannst deinen Rekord verbessern. Dein Guthaben bleibt gleich.",
   "language": "Sprache",
   "close": "Schließen",
   "shareGame": "Spiel teilen",

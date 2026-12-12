@@ -13,7 +13,7 @@ test('only the new game URL counts, including shared and bookmarked links',async
   for (const suffix of ['', 'index.html?lang=ja#start','play.html']) {
     const calls=[];
     const begin=makeStartCounter(makeEnv(origin+'/porch_pirate/'+suffix),
-      async()=>({recordPlayStart:(...args)=>calls.push(args)}));
+      async()=>({recordPlayStart:(...args)=>{calls.push(args);return true}}));
     await tick();
     assert.equal(calls.length,0);
     begin();begin();
@@ -36,7 +36,7 @@ test('a slow or failed module does not block a day or assign a second ID',async(
   let attempts=0;
   const begin=makeStartCounter(env,async()=>{
     if (++attempts===1) throw new Error('offline');
-    return {recordPlayStart:(...args)=>calls.push(args)};
+    return {recordPlayStart:(...args)=>{calls.push(args);return true}};
   });
   begin();await tick();
   assert.equal(env.store.size,1);
@@ -44,4 +44,16 @@ test('a slow or failed module does not block a day or assign a second ID',async(
   assert.ok(env.store.has('chameleonjp-lab:play-start:v1:'+id));
   env.dispatchEvent(new Event('online'));await tick();
   assert.deepEqual(calls,[[slug,{id,startedAt:time}]]);
+});
+test('negative handoff acknowledgement keeps the same start until recovery',async()=>{
+ const env=makeEnv(origin+'/porch_pirate/'), calls=[];
+ const start=makeStartCounter(env,async()=>({recordPlayStart:(slug,options)=>{
+  calls.push({slug,...options});return calls.length>1;
+ }}));
+ await tick();start();await tick();
+ assert.equal(calls.length,1);
+ assert.equal(env.store.size,1);
+ env.dispatchEvent(new Event('online'));await tick();
+ env.dispatchEvent(new Event('online'));await tick();
+ assert.equal(calls.length,2);assert.deepEqual(calls[1],calls[0]);
 });

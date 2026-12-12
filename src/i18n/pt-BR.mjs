@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Outros jogos",
+  "ad": "Anúncio",
+  "restored": "O jogo restaurado foi mantido. Este resultado não foi salvo.",
+  "dayLimit": "Último dia. Você pode bater seu recorde sem alterar seu saldo.",
   "language": "Idioma",
   "close": "Fechar",
   "shareGame": "Compartilhar jogo",

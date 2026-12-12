@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "その他のゲーム",
+  "ad": "広告",
+  "restored": "復元された記録を保護するため、この結果は保存しませんでした。",
+  "dayLimit": "日数の上限です。自己ベストだけを更新し、所持ポイントは変わりません。",
   "language": "言語",
   "close": "閉じる",
   "shareGame": "ゲームをシェア",

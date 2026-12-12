@@ -16,9 +16,8 @@ export function makeStartCounter(env, load) {
   }
   function handoff(id,startedAt) {
     try {
-      if (sender) {
-        // The Lab owns retries and retains the same ID until acknowledged.
-        sender(slug,{id,startedAt});
+      if (sender && sender(slug,{id,startedAt}) === true) {
+        // The Lab has acknowledged local ownership of this start.
         pending.delete(id);
         return;
       }
@@ -34,7 +33,14 @@ export function makeStartCounter(env, load) {
     connect();
   }
   connect();
-  env.addEventListener('online',connect);
+  // A negative acknowledgement can also occur with the module loaded.
+  // Keep the original ID and timestamp, even if storage was unavailable.
+  function recover() {
+    if (!sender) { connect(); return; }
+    for (const [id,startedAt] of pending) handoff(id,startedAt);
+  }
+  env.addEventListener('online',recover);
+  env.addEventListener('pageshow',recover);
   return () => {
     try { handoff(env.crypto.randomUUID(), Date.now()); } catch { /* Game remains playable. */ }
   };

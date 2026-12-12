@@ -71,7 +71,7 @@ export function rangeExit(id,route,level){
  if(!cutoffs.has(key)){
   let lo=TYPES[id].grab+.5,hi=TYPES[id].dur+4.5;
   const limit=rangeFor(level);
-  for(let j=0;j<19;j++){
+  for(let j=0;j<48;j++){
    const m=(lo+hi)/2;
    if(distanceAt(id,m,route)<limit)lo=m;else hi=m;
   }
@@ -183,7 +183,7 @@ export function pitCombo(pit,box){
  if(!pit?.parts.some(p=>p.key==='pit')||pit.parts.some(p=>p.key==='combo')||!box?.spray||box.spray.kit===PIT)return pit;
  if(box.devil){
   const {spray,...report}=box;
-  return report;
+  return {...report,event:pit.event};
  }
  const parts=[...pit.parts,...box.parts.filter(p=>p.key!=='timing'),{key:'combo',value:450,cells:1}];
  const base=parts.reduce((sum,p)=>sum+Math.max(0,p.value),0);

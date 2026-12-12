@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "其他游戏",
+  "ad": "广告",
+  "restored": "为保护已恢复的存档，本次结果未保存。",
+  "dayLimit": "已达到天数上限。仍可刷新个人纪录，持有点数保持不变。",
   "language": "语言",
   "close": "关闭",
   "shareGame": "分享游戏",

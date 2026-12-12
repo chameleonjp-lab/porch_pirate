@@ -57,9 +57,13 @@ export function progressStore(getStorage=()=>localStorage){
 }
 
 export function settleDay(prev,day,score){
- const repeated=prev.day>day;
- const credit=repeated?0:Math.max(-prev.cash,Math.min(score,MAX_BALANCE-prev.cash));
+ // A restored record is not the save which started this round.
+ if(prev.day<day)return {data:prev,credit:0,restored:true};
+ const repeated=prev.day>day,atLimit=day===MAX_DAY;
+ // The compact format cannot advance past MAX_DAY. Keep this final
+ // challenge replayable for personal bests without repeated payouts.
+ const credit=repeated||atLimit?0:Math.max(-prev.cash,Math.min(score,MAX_BALANCE-prev.cash));
  const data={...prev,cash:prev.cash+credit,bestV2:Math.max(prev.bestV2,score),
   day:Math.min(MAX_DAY,Math.max(prev.day,day+1))};
- return {data,credit,repeated};
+ return {data,credit,repeated,atLimit};
 }

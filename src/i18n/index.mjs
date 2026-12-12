@@ -71,6 +71,12 @@ export function localize(doc){
  doc.title=locale==='ja'?'置き配トラップ | Porch Pirate':'Porch Pirate';
  for(const node of doc.querySelectorAll('[data-label]'))node.textContent=L[node.dataset.label];
  for(const node of doc.querySelectorAll('[data-aria]'))node.setAttribute('aria-label',L[node.dataset.aria]);
+ const lab=doc.getElementById('otherGames');
+ if(lab){
+  const url=new URL('https://chameleonjp.com/chameleonjp_lab/');
+  url.searchParams.set('lang',locale);
+  lab.href=url.href;
+ }
  const title=doc.getElementById('start-title');
  title.setAttribute('aria-label',doc.title);
  title.querySelector('img').alt=doc.title;

@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Más juegos",
+  "ad": "Anuncio",
+  "restored": "Se ha conservado la partida restaurada. Este resultado no se ha guardado.",
+  "dayLimit": "Has llegado al último día. Puedes mejorar tu récord sin cambiar tu saldo.",
   "language": "Idioma",
   "close": "Cerrar",
   "shareGame": "Compartir juego",

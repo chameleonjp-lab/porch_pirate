@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Game lainnya",
+  "ad": "Iklan",
+  "restored": "Data yang dipulihkan tetap aman. Hasil ini tidak disimpan.",
+  "dayLimit": "Hari terakhir. Kamu masih bisa memecahkan rekor tanpa mengubah saldo.",
   "language": "Bahasa",
   "close": "Tutup",
   "shareGame": "Bagikan gim",
