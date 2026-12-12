@@ -1,3 +1,5 @@
+import {DEVIL} from '../src/game/devil.mjs';
+import {colors,tintable} from '../src/game/palette.mjs';
 import {makeScene} from '../src/render/scene.mjs';
 import {samplePose} from '../src/animation/pickup.mjs';
 import {actorAt,daySpec,outcome,KITS,TYPES,carTravel} from '../src/game/core.mjs';
@@ -10,6 +12,8 @@ import {closeup} from '../src/ui/closeup.mjs';
 import {performanceFor,burstInPit} from '../src/animation/performance.mjs';
 import {project} from '../src/render/doorcam.mjs';
 const $=id=>document.getElementById(id);
+for(const [i,c] of colors.entries())$('hue').append(new Option(c.name,String(i)));
+const shadeFor=kit=>tintable(kit)&&colors[Number($('hue').value)]?.hex||KITS[kit]?.color||'#906937';
 const ui={scene:$('scene'),colorLayer:$('colorLayer'),reaction:$('reaction')};
 const scene=makeScene(ui.scene),pop=createColorPop(ui.colorLayer),sound=createGameAudio();
 const buttons=[...document.querySelectorAll('[data-demo]')], reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -29,6 +33,7 @@ const options={
  panic:['impostor',1.87,3.62,5.65,2,'その場で足踏みしながら、慌てて手を振り回します。'],
  curse:['sprinter',1.77,3.05,4.64,2,'カメラをにらんで、握った拳を振りながら悪態をつきます。'],
  walk:['sprinter',-.83,Infinity,6.6,4,'芝生を踏む音、玄関の板の音、段ボールを持ち上げる小さな擦れ音を聞き比べられます。'],
+ bike:['motorbike',0,7.42,8.86,2,'バイクを止めて箱を拾い、前の荷台に載せて出発します。','shout'],
  ride:['scooter',0,7.03,9.1,2,'キックボードで来て、同じ車体で出発します。命中すると一度停車します。','shout'],
  cross:['cautious',.75,Infinity,passerEnd(cross),2,'箱を持ち上げたあとで、通行人が庭の奥を横切ります。'],
  car:['car_team',3.93,7.84,9.7,2,'2人が乗り込んだ直後に発動。車内と車外の違いを確認できます。'],
@@ -43,39 +48,42 @@ function paintLine(kind){
  const run=++ticket,level=Number($('load').value);
  pop.clear();buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.demo===kind)));
  $('fact').textContent=message;closeup(ui);
- sound.stop();sound.enable(true);scene.setup(setup);
+ sound.stop();sound.enable(true);if(Number($('payload').value)===DEVIL)sound.prepareTerror();scene.setup(setup);
  const event={actors:[type],crew:TYPES[type].car,delay:0},day=setup;
  let previous=null,plan=null,shade=null,last,t=offset,age=0,said=false,audio,spray=null,second=false;
  function frame(ms){
   if(ticket!==run)return;
   const rate=Number($('rate').value),dt=Math.min(.115,(ms-(previous??ms))/1000)*rate;previous=ms;
   if(!plan)t=Math.min(stop,hit,t+dt);
-  else if(age<plan.duration)age=Math.min(plan.duration,age+dt);
+  else if(plan.kit===DEVIL&&age+dt>=plan.duration){
+   active=null;buttons.forEach(b=>b.setAttribute('aria-pressed','false'));return;
+  }else if(age<plan.duration)age=Math.min(plan.duration,age+dt);
   else t=Math.min(stop,t+dt);
   const actor={...actorAt(type,t,4,0,route,level),local:t},zoom=$('zoom').checked;
   if(t!==last)for(const cue of movementCues(actor,samplePose(actor),last,run))sound.play(cue.name,cue);
   last=t;
   if(t>=hit&&!plan){
-   shade=KITS[kit]?.color??'#906937';
+   shade=shadeFor(kit);
    const random=['male','female','pit','car','door','van','onfoot'].includes(kind);
    plan=performanceFor(actor,random?{kit,take:drawTake()}:{kit},run,random?undefined:custom||kind);
    const context=impactContext(actor,0,event,t,day,kit,plan,reduced.matches);
    const r=outcome(actor,kit,context,day),at=samplePose(actor).parcel.center,depth=project(at)?.depth??5;
    spray=r.spray;
    if(kit===4)plan.pitCenter=spray.at;
-   $('fact').textContent=(kit===4?'落とし穴':KITS[kit].name)+' ／ '+plan.english+'　'+plan.text;
+   $('fact').textContent=kit===DEVIL?'悪魔　全身が震え、泡を吹いて気絶します。':(kit===4?'落とし穴':KITS[kit].name)+' ／ '+plan.english+'　'+plan.text;
    scene.splash(t,shade,0,r,at,{visual:0});
    audio={inside:actor.inCar,depth,crew:TYPES[type].car};
    reactionSound(sound,plan,audio,type);
   }
   if(plan?.pit&&plan.burstAt==null&&age>=1.48){
    const payload=Number($('payload').value);
-   plan=burstInPit(plan,payload,age);shade=KITS[payload].color;
+   plan=burstInPit(plan,payload,age);shade=shadeFor(payload);
    const context=impactContext(actor,0,event,t+age,day,payload,plan,reduced.matches);
    const r=outcome(actor,payload,context,day);spray=r.spray;
    scene.splash(t,shade,0,r,spray.at,{visual:age*1000});
+   if(payload===DEVIL){sound.stop();said=false}
    repeatImpact(sound,plan,audio);
-   $('fact').textContent='落とし穴 ＋ '+KITS[payload].name+'　追加450点。箱を投げ捨てて逃げます。';
+   $('fact').textContent=payload===DEVIL?'落とし穴 ＋ 悪魔　今日の得点は −10,000 pt 固定です。':'落とし穴 ＋ '+KITS[payload].name+'　追加450点。箱を投げ捨てて逃げます。';
   }
   landingSound(sound,actor,plan,age,reduced.matches);
   const elapsed=age-(plan?.burstAt??0);
@@ -114,5 +122,11 @@ function changeScene(){
   scene.frame([],0,0,0,{zoom:$('zoom').checked});
  });
 }
+function showColors(){
+ $('hue').disabled=!tintable(Number($('payload').value));
+}
+$('hue').addEventListener('change',changeScene);
+$('payload').addEventListener('change',showColors);
+showColors();
 $('setting').addEventListener('change',changeScene);
 changeScene();

@@ -1,5 +1,5 @@
 import test from 'node:test';
-import {fromJSON} from '../src/game/core.mjs';
+import {preciseAim,fromJSON} from '../src/game/core.mjs';
 import assert from 'node:assert/strict';
 
 class E extends EventTarget {
@@ -26,12 +26,13 @@ Object.defineProperty(globalThis,'performance',{value:{now:()=>stamp},configurab
 globalThis.matchMedia=()=>({matches:false});
 globalThis.requestAnimationFrame=fn=>{const i=seq++;frames.set(i,fn);return i;};
 globalThis.cancelAnimationFrame=i=>frames.delete(i);
-let raw=JSON.stringify({v:3,day:7,cash:36795,owned:[0,3],pit:true,load:4,sound:false,best:9876});
+let raw=JSON.stringify({v:3,day:10,cash:36795,owned:[0,3],pit:true,load:4,sound:false,best:9876});
 globalThis.localStorage={getItem:()=>raw,setItem:(_,v)=>{raw=v;writes.push(fromJSON(v))}};
 // Exercise actual DOM event callbacks and real model clock, with no GPU/network.
 const {mountGame}=await import('../src/app.mjs');
 const visits=[],effects=[];
-const scene={setup(day){visits.push(day)},frame(){},splash(t,color,slot,report){effects.push(report)}};
+let currentActor;
+const scene={setup(day){visits.push(day)},frame(actors){currentActor=actors[0]},splash(t,color,slot,report){effects.push(report)}};
 let displayChanged;
 mountGame((root,notify)=>{displayChanged=notify;return scene});
 const step=(seconds,until=()=>false)=>{
@@ -48,8 +49,8 @@ const choose=(id,value)=>{get(id).value=String(value);get(id).dispatchEvent(new 
 
 test('actual game: one double for the crew, visibility pauses timer, no extra awards on reopen',()=>{
  choose('kit',3);get('begin').click();
- // Day 7 first event: intentionally let the single actor go.
- assert.ok(step(20,()=>get('visit').textContent==='昼'));
+ // Let the first two actors go, then hit the crew in the van.
+ assert.ok(step(35,()=>get('visit').textContent==='夜'));
  assert.ok(step(8,()=>!get('trigger').disabled));
  get('trigger').click();
  assert.equal(get('trigger').textContent,'発動！');
@@ -69,11 +70,11 @@ test('actual game: one double for the crew, visibility pauses timer, no extra aw
  // Remaining events time out. Progress awards once and preserves old best.
  assert.ok(step(60,()=>get('dialogTitle').textContent==='監視レポート'));
  assert.equal(writes.length,1);
- assert.equal(writes[0].day,8);
+ assert.equal(writes[0].day,11);
  assert.equal(writes[0].best,9876);
  step(6);assert.equal(writes.length,1);
  modalButton('次の日の準備へ').click();
- assert.match(get('begin').textContent,/Day 8/);
+ assert.match(get('begin').textContent,/Day 11/);
 });
 test('a hit at pickup holds the signal and locks controls for the whole performance, including a pause',()=>{
  choose('kit',0);get('begin').click();
@@ -117,7 +118,7 @@ test('pit allows a follow-up once after landing, is used for the day, and resets
  assert.ok(step(16,()=>get('visit').textContent==='昼'&&!get('trigger').disabled));
  assert.ok(get('pit').hidden);get('pit').click();assert.equal(get('score').textContent,points);
  assert.ok(step(45,()=>get('dialogTitle').textContent==='監視レポート'&&get('dialog').open));
- assert.equal(writes.at(-1).day,9);
+ assert.equal(writes.at(-1).day,12);
  modalButton('次の日の準備へ').click();get('begin').click();
  assert.equal(get('visit').textContent,'朝');assert.equal(get('pit').hidden,false);
 });
@@ -176,8 +177,12 @@ test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, 
      get('trigger').click();assert.equal(effects.length,count+1);
     }
    }else if(i!==1||k%2){
-    assert.ok(step(12,()=>get('trigger').dataset.perfect==='true'),visit.actors[0]);
-    assert.match(get('trigger').textContent,/1\.32/);
+    const label=get('trigger').textContent;
+    assert.ok(step(12,()=>preciseAim(currentActor)),visit.actors[0]);
+    assert.equal(get('trigger').textContent,label);
+    assert.equal(get('trigger').dataset.perfect,undefined);
+    assert.equal(get('trigger').dataset.edge,undefined);
+    assert.doesNotMatch(label+get('hint').textContent,/今だ|×|チャンス|圏外寸前/);
     for(let j=0;j<8;j++)get('trigger').click();
     assert.equal(effects.length,count+1);
     assert.ok(effects.at(-1).bonuses.some(b=>b.x===1.32));
@@ -192,7 +197,7 @@ test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, 
   assert.equal(writes.at(-1).day,day+1);
   modalButton('次の日の準備へ').click();
  }
- assert.equal(rounds,60);assert.equal(seen.size,7);assert.equal(locations.size,4);assert.equal(weather.size,4);
+ assert.equal(rounds,60);assert.equal(seen.size,8);assert.equal(locations.size,4);assert.equal(weather.size,4);
 });
 
 test('an old load completion cannot enable play after a newer scene fails',async()=>{
@@ -296,4 +301,41 @@ test('display loss on the report keeps the result and never repeats the daily aw
  assert.equal(writes.length,before+1);
  modalButton('次の日の準備へ').click();await Promise.resolve();
  assert.match(get('begin').textContent,/Day 5/);
+});
+
+test('Day 11 unlock, purchase, direct and pit releases share one negative daily report',async()=>{
+ raw=JSON.stringify({v:3,day:11,owned:[0],pit:true,cash:110900,bestV2:7481,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ const shopDevil=()=>get('dialogBody').children.flatMap(x=>x.children)
+  .flatMap(x=>x.children??[]).find(x=>x.attr?.['aria-label']?.startsWith('悪魔'));
+ get('openShop').click();assert.equal(shopDevil().disabled,true);
+ modalButton('閉じる').click();get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ assert.match(get('dialogBody').children[0].textContent,/Day 11 クリア/);
+ modalButton('ガレージへ').click();await Promise.resolve();
+ assert.equal(shopDevil().disabled,false);
+ shopDevil().click();await Promise.resolve();
+ assert.equal(fromJSON(raw).cash,10900);assert.equal(get('kit').value,'5');
+ modalButton('閉じる').click();get('begin').click();
+ const before=writes.length;
+ assert.ok(step(12,()=>!get('trigger').disabled));get('trigger').click();
+ assert.equal(get('score').textContent,'-10,000');
+ step(1.25);get('controls').click();step(2);modalButton('監視に戻る').click();
+ assert.ok(step(9,()=>!get('recapNote').hidden));
+ assert.ok(step(19,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(2,()=>!get('trigger').disabled));
+ assert.equal(get('trigger').textContent,'悪魔 発動');
+ get('trigger').click();step(.7);
+ assert.equal(get('score').textContent,'-10,000');
+ assert.ok(step(52,()=>get('dialog').open));
+ assert.match(get('dialogTitle').textContent,/具現化した悪意/);
+ assert.equal(get('dialogBody').children[0].children[0].textContent,'-SS');
+ assert.equal(fromJSON(raw).cash,900);assert.equal(fromJSON(raw).bestV2,7481);
+ assert.equal(fromJSON(raw).day,13);
+ assert.equal(writes.length,before+1);
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.equal(get('kit').value,'5');get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ assert.equal(get('dialogTitle').textContent,'監視レポート');
+ assert.equal(fromJSON(raw).cash,900);
 });

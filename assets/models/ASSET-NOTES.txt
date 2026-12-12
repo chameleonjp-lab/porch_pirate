@@ -36,3 +36,14 @@ Version 17. The forty edited dialogue takes combine the original English
 lines with excerpts of the above CC0 actor breaths and yells, vocal dynamics,
 and early reflections. tools/scene-audio.py builds the replacement takes
 from the original lines.py output, and regenerates the jaw envelopes.
+
+Devil sequence. Original procedural cockroach mesh, gait, flight, garment
+tracks, foam, character poses and result music created for Porch Pirate.
+The two 3-second vocal edits use only male and female falldeath.ogg and
+death.ogg from the CC0 soundpack credited above (Caine and MaxCarnage,
+Team Forbidden LLC). Source tree at the revision used for this edit:
+https://github.com/TeamForbiddenLLC/warfork-free-soundpacks/tree/8005f47869cbac20608f1d606621e4b8fcdec574/cc0/sounds/players
+tools/devil-reel.py renders the horror shots with the game rig. The
+soundtrack is arranged and mixed in tools/devil-audio.py, which extracts
+assets/sound/terror-m.wav and terror-f.wav from the lossless film master.
+review/devil.mp4 adds the actual share card and result theme for review.

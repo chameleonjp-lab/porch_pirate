@@ -105,8 +105,8 @@ test('all nine levels increase ink, floor coverage and actual reach while preser
   const max=contacts.reduce((n,h)=>n+Math.hypot(h.x-p.parcel.center[0],h.z-p.parcel.center[2]),0)/contacts.length;
   assert.ok(contacts.length>prior&&max>radius&&flight.length>drops);
   prior=contacts.length;radius=max;drops=flight.length;
-  const e=daySpec(2).events[0],[a]=actorsAt(e,e.delay+7.95,2,0,3);
-  const result=outcome(a,0,impactContext({...a,load:l},0,e,9.95,daySpec(2)),daySpec(2));
+  const e=daySpec(10).events[0],[a]=actorsAt(e,e.delay+7.95,10,0,3);
+  const result=outcome(a,0,impactContext({...a,load:l},0,e,9.95,daySpec(10)),daySpec(10));
   assert.ok(a.enclosed&&!result.parts.some(x=>['yard','outside','passer','wall','mycar'].includes(x.key)));
  }
  const e=daySpec(3).events[1];
@@ -197,4 +197,21 @@ test('sound startup skips all 40 lines, fetches the selected voice once and disc
  sound.enable(false);sound.enable(true);sound.play('say-f03',{offset:.4});
  assert.deepEqual(started,['say-f03','say-f03']);
  assert.deepEqual(requests.filter(k=>k.startsWith('say-')),['say-m01','say-f03']);
+});
+
+test('motorbike parks, then carries the seated rider and box on its front rack',()=>{
+ const pose=t=>samplePose(actorAt('motorbike',t,4)),park=pose(3.49).board;
+ for(let t=0;t<9;t+=1/60){
+  const p=pose(t),b=p.board,origin=[b.x,b.floor,b.z];
+  assert.ok(b.motor&&Number.isFinite(b.travel));
+  if(t>=1.69&&t<6.45)assert.deepEqual(b,park);
+  if(t<1.55||t>=6.46){
+   assert.equal(p.steer,1);assert.ok(Math.abs(p.hips[1]-b.floor-.845)<.025);
+   for(const [i,k] of [-1,1].entries()){
+    assert.ok(gap(p.hands[i],offset(origin,b.yaw,k*.302,1.05,.36))<.002);
+    assert.ok(gap(p.feet[i],offset(origin,b.yaw,k*.208,.339,.153))<.002);
+   }
+  }
+  if(t>6.46)assert.ok(gap(p.parcel.center,offset(origin,b.yaw,0,1,.69))<1e-5);
+ }
 });

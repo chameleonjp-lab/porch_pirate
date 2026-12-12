@@ -1,3 +1,4 @@
+import {isRider} from '../game/cast.mjs';
 import {ride} from './rider.mjs';
 import {parcelAt,porchFloor} from '../render/doorcam.mjs';
 import {stride,offset,sat,smooth,lerp,mix,angle} from './stride.mjs';
@@ -17,7 +18,7 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
  const s=stride(a,slot);
  const {sitting,legs,info}=s;
  const {b,route,pass,cautious,arm,scan,turnSign}=info;
- const crew=!!a.partner,free=pass||crew,t=a.local-b.grab,box=parcelAt(0),rider=a.id==='scooter';
+ const crew=!!a.partner,free=pass||crew,t=a.local-b.grab,box=parcelAt(0),rider=isRider(a.id),motor=a.id==='motorbike';
  const {board,steer,kick,push,load}=rider?ride(a,info.park):{board:null,steer:0,kick:0,push:0,load:0};
  const ground=1-steer,walk=s.walk*ground,run=s.run*ground;
  const root=board?mix(s.root,[board.x,0,board.z],steer):s.root;
@@ -40,7 +41,7 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
  const strideSide=weight*info.sway*(1-.38*run);
  // Body accents are timed around the pickup, with the arm free of the parcel.
  const adjustHat=!free&&(route===0||a.id==='impostor')?pulse(t,-2.46,-1.86,-1.72,-1.10):0;
- const regrip=!free&&a.id!=='scooter'?pulse(t,1.16,1.39,1.51,1.86):0;
+ const regrip=!free&&!rider?pulse(t,1.16,1.39,1.51,1.86):0;
  const nod=.39*smooth((sitting-.04)/.68);
  const hipTurn=s.drive*ground*(.091+.043*run),twist=-beats*(.151-.092*grip)+.185*flinch+turnSign*.248*backLook+
   .036*walk*weight+.051*Math.sin(3.37*a.local)*(.5-.5*walk)+.086*steer;
@@ -48,16 +49,16 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
  const local=(x,y,z)=>offset(root,yaw,x,y,z);
  const upper=free?0:pulse(t,-.92,-.46,.14,.53);
  const hips=local((pass?0:strideSide)-.042*flinch+.015*regrip,
-  floor+.959+rise-.033*run-.615*crouch-.486*sitting-.077*brace-.015*upper+(.059-.034*kick*push)*steer+.0028*Math.sin(a.local*5.4),
-  -.12*crouch-.048*brace-.038*steer);
- const lean=.034*walk+.111*run+.281*crouch-.178*recoil+.086*check+.078*steer+.142*sitting+
+  floor+.959+rise-.033*run-.615*crouch-.486*sitting-.077*brace-.015*upper+(motor?-.114:.059-.034*kick*push)*steer+.0028*Math.sin(a.local*5.4),
+  -.12*crouch-.048*brace-(motor?.10:.038)*steer);
+ const lean=.034*walk+.111*run+.281*crouch-.178*recoil+.086*check+(motor?.135:.078)*steer+.142*sitting+
   breath+.015*regrip+.009*weight*walk;
  const shoulder=offset(hips,yaw,.092*flinch-.62*strideSide+.022*steer,.49-.167*crouch-.015*run+breath+.026*brace,lean);
  const chest=mix(hips,shoulder,.68);
  const head=offset(shoulder,yaw,-strideSide*.4,.222-.048*crouch+.028*recoil-.076*sitting,.092*crouch-.098*recoil+.067*check);
  const carryYaw=yaw+twist*.61+.08*flinch;
  const carry=offset(hips,carryYaw,.073*flinch+.079*shield+.01*weight,.256+.056*regrip+.018*upper-.015*run+.052*brace-.060*check+.010*weight-.054*shield,.392+.058*build-.024*regrip+.082*run-.024*brace+.028*check);
- const basket=board?offset([board.x,board.floor,board.z],board.yaw,0,.90,.514):carry;
+ const basket=board?offset([board.x,board.floor,board.z],board.yaw,0,motor?1.00:.90,motor?.69:.514):carry;
  const tilt=(.058*weight-.175*recoil+.13*check)*(1-load)*lift;
  const roll=(.12*flinch+.029*weight+.084*shield)*(1-load)*lift;
  const parcel={center:mix(box,mix(carry,basket,load),lift**.77),
@@ -82,7 +83,8 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
  for(let i=0;i<2;i++){
   const k=i*2-1,L=legs[i];
   const strideFoot=mix(L.foot,local(k*.112,floor+.195,.381),sitting);
-  const foot=mix(strideFoot,local(k*.033+(i===0?-.15*kick:0),floor+.183+(i===0?kick*(.091-.156*push):0),k*.128+(i===0?kick*.28*Math.cos(a.local*7.05):0)),steer);
+  const ridingFoot=motor?local(k*.208,floor+.339,.153):local(k*.033+(i===0?-.15*kick:0),floor+.183+(i===0?kick*(.091-.156*push):0),k*.128+(i===0?kick*.28*Math.cos(a.local*7.05):0));
+  const foot=mix(strideFoot,ridingFoot,steer);
   footPitch.push(L.pitch*(1-sitting)*(1-steer));
   footYaw.push(yaw+angle(yaw,L.yaw)*(1-sitting)*(1-steer));
   feet.push(foot);planted.push(L.planted&&!sitting&&!steer);contact.push(L.contact&&!sitting&&!steer);
@@ -102,7 +104,7 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
   relaxed.push(gesture);
   let hand=reach(gesture,parcel.grips[i],grip,.083);
   if(rider){
-   const bar=offset([board.x,board.floor,board.z],board.yaw,k*.191,1.05,.275);
+   const bar=offset([board.x,board.floor,board.z],board.yaw,k*(motor?.302:.191),1.05,motor?.36:.275);
    hand=load&&!empty?mix(mix(parcel.grips[i],bar,smooth((load-.24)/.76)),bar,steer*.26):mix(hand,bar,steer);
   }
   if(i===0&&shield)hand=reach(hand,offset(head,yaw+twist*.62,-.126,-.028,.214),shield,.134);

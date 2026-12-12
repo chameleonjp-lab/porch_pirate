@@ -56,7 +56,7 @@ header a{font-size:.88rem;white-space:nowrap;display:flex;align-items:center;min
 <body><main>
 <header><h1>動きと音</h1><a href="./reactions.html">音声の動画</a><a href="../">本編に戻る</a></header>
 <div class="review-feed"><div id="scene"></div><div id="colorLayer"></div><p id="reaction" class="reaction" hidden></p></div>
-<div class="view"><label>箱の中身<select id="payload"><option value="0">インク</option><option value="1">色の粉</option><option value="2">爆竹</option><option value="3">2段インク暴発</option></select></label>
+<div class="view"><label>箱の中身<select id="payload"><option value="0">インク</option><option value="1">色の粉</option><option value="2">爆竹</option><option value="3">2段インク暴発</option><option value="5">悪魔（虫・悲鳴）</option></select></label>
 <label>玄関<select id="setting"><option value="1">住宅街</option><option value="2">海辺</option><option value="3">ロッジ</option><option value="4">紅葉</option></select></label></div>
 <div class="review-buttons">
 <button data-demo="male">男性の声</button><button data-demo="female">女性の声</button><button data-demo="pit">落とし穴</button>
@@ -64,13 +64,14 @@ header a{font-size:.88rem;white-space:nowrap;display:flex;align-items:center;min
 <button data-demo="stare">呆然とする</button><button data-demo="duck">伏せる</button>
 <button data-demo="panic">取り乱す</button><button data-demo="curse">悪態をつく</button>
 <button data-demo="walk">足音と箱</button><button data-demo="cross">通行人</button>
-<button data-demo="ride">キックボード</button><button data-demo="car">2人の乗車</button>
+<button data-demo="ride">キックボード</button><button data-demo="bike">バイク</button><button data-demo="car">2人の乗車</button>
 <button data-demo="door">ドアの手前</button><button data-demo="van">バンの車内</button>
 <button data-demo="onfoot">乗る前に落下</button>
 <button data-demo="scout">大柄な男性</button><button data-demo="impostor">大柄な女性</button>
 </div>
 <div class="view">
 <label>速度<select id="rate"><option value="1">等速</option><option value=".5">0.5倍</option><option value=".25">0.25倍</option></select></label>
+<label>色<select id="hue" aria-label="プレビューの色"></select></label>
 <label>量<select id="load"><option value="1">Lv 1</option><option value="5">Lv 5</option><option value="9">Lv 9</option></select></label>
 <label><input type="checkbox" id="zoom">ズーム</label></div>
 <p id="fact" aria-live="polite">見たい場面をタップすると音付きで再生します。本編の得点や所持ポイントには影響しません。</p>

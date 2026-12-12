@@ -8,7 +8,7 @@ import {samplePose} from '../src/animation/pickup.mjs';
 import {TYPES,actorAt,daySpec,outcome} from '../src/game/core.mjs';
 import {loadGarage,roadVehicle} from '../src/render/traffic.mjs';
 import {vehicleProfiles} from '../src/render/realism.mjs';
-import {parcelModel} from '../src/render/props.mjs';
+import {parcelModel,motorbikeModel} from '../src/render/props.mjs';
 import {createColorPop} from '../src/render/color-pop.mjs';
 import {VIEW} from '../src/render/doorcam.mjs';
 
@@ -128,4 +128,75 @@ test('the latest weather wins even when older background images load later',asyn
   files['evening.webp'].onerror();assert.equal(await warm,false);
   const fresh=stage.setup(day);files['evening.webp'].onload();assert.equal(await fresh,true);
  }finally{Object.assign(globalThis,prev)}
+});
+
+test('all four hooded jackets carry a lined, draped mesh on the chest',()=>{
+ for(const id of ['sprinter','boss','car_team','cautious']){
+  const rig=dress(src,id),hood=rig.root.getObjectByName('Folded hood');
+  assert.equal(hood.parent.parent,rig.bone.Chest);
+  assert.equal(hood.geometry.type,'BufferGeometry');
+  const {position,color}=hood.geometry.attributes;
+  assert.equal(position.count,color.count);
+  assert.ok(Math.max(...color.array)>1&&Math.min(...color.array)<.4);
+  hood.geometry.computeBoundingBox();
+  const {min,max}=hood.geometry.boundingBox;
+  assert.ok(max.x-min.x>.30&&max.x-min.x<.35,id+' shoulder width');
+  assert.ok(max.y-min.y>.30&&max.y-min.y<.345,id+' hood height');
+  assert.ok(min.z>-.165&&min.z<-.135,id+' back profile');
+  // Compare the last 4 cm of each hem to the wider folded fabric above.
+  const widths=[0,0];
+  for(let i=0;i<position.count;i++){
+   const y=position.getY(i);
+   if(position.getZ(i)>-.04)continue;
+   const band=y<min.y+.04?0:1;
+   widths[band]=Math.max(widths[band],Math.abs(position.getX(i)));
+  }
+  assert.ok(widths[0]>.02&&widths[0]<widths[1]*.75);
+  for(const time of [1,TYPES[id].grab,4.85]){
+   rig.pose(samplePose(actorAt(id,time)));rig.root.updateMatrixWorld(true);
+   hood.traverse(checkMesh);
+  }
+ }
+});
+test('motorbike wheels turn with travel and remain level when parked',()=>{
+ const bike=motorbikeModel(),pose=t=>samplePose(actorAt('motorbike',t)).board;
+ const wheels=bike.root.children.filter(c=>c.isGroup);
+ assert.equal(wheels.length,2);
+ for(const time of [1,2.5,6.2,7.6]){
+  const b=pose(time);bike.update(b);bike.root.updateMatrixWorld(true);
+  assert.deepEqual(bike.root.position.toArray(),[b.x,b.floor,b.z]);
+  for(const w of wheels)assert.equal(w.rotation.x,b.travel/.27);
+  bike.root.traverse(checkMesh);
+ }
+});
+
+test('the swarm follows moving clothes on both rigs and produces foam only after the cry',async()=>{
+ const {makeSwarm,swarmCount}=await import('../src/render/swarm.mjs');
+ const {DEVIL,devilTime}=await import('../src/game/devil.mjs');
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const detailed=await read('assets/models/porch-subject.glb');
+ const source=(await new GLTFLoader().parseAsync(detailed.buffer.slice(detailed.byteOffset,detailed.byteOffset+detailed.byteLength),'')).scene;
+ for(const rig of [dress(src,'sprinter'),dress(source,'cautious')]){
+  const swarm=makeSwarm(),a=actorAt('sprinter',3.4),plan=performanceFor(a,{kit:DEVIL});
+  const at=samplePose(a).parcel.center;
+  function render(t){
+   const pose=act(samplePose(a),a,plan,t);
+   rig.pose(pose);swarm.update(rig,pose,at,t,false);
+   const objects=swarm.root.children.slice(0,8);
+   let n=0,flyers=0;
+   for(const [i,o] of objects.entries()){
+    assert.ok(o.isInstancedMesh);checkMesh(o);
+    const data=o.instanceMatrix.array.subarray(0,o.count*16);
+    assert.ok(data.every(Number.isFinite));
+    n+=o.count;if(i>=4)flyers+=o.count;
+   }
+   const bubbles=swarm.root.children.at(-1).count;
+   return [n,flyers,bubbles];
+  }
+  assert.deepEqual(render(0),[0,0,0]);
+  assert.deepEqual(render(devilTime.photo),[144,swarmCount.flight,0]);
+  assert.deepEqual(render(3.8),[144,36,32]);
+  assert.deepEqual(render(5),[144,36,32]);
+  assert.deepEqual(render(.001).slice(-1),[0]);
+ }
 });

@@ -1,3 +1,5 @@
+import {DEVIL} from '../game/devil.mjs';
+import {makeSwarm} from './swarm.mjs';
 import {sensorSize} from "../ui/viewport.mjs";
 import * as T from '../../vendor/three/three.module.min.js';
 import {CAM,VIEW,parcelAt,porchFloor} from './doorcam.mjs';
@@ -8,7 +10,7 @@ import {samplePose,bystanderPose,partnerPose} from '../animation/pickup.mjs';
 import {makeVehicle} from './realism.mjs';
 import {roadVehicle,loadGarage} from './traffic.mjs';
 import {locationArt} from './location.mjs';
-import {parcelModel,scooterModel} from './props.mjs';
+import {parcelModel,scooterModel,motorbikeModel} from './props.mjs';
 import {softwareRenderer} from './fallback.mjs';
 import {trajectory,tossed} from '../animation/discard.mjs';
 import {excavation} from './excavation.mjs';
@@ -52,6 +54,7 @@ export function makeScene(root,onDisplayChange){
  const packageBox=parcelModel(),scooter=scooterModel(),pit=excavation();
  world.add(pit.hole);
  world.add(packageBox.root,scooter);
+ let bike,swarm,subject;
  const garage={};
  let source,day={},zoom=false,redraw=true,marks=[],lastKey='';
  const avatars=new Map();
@@ -116,7 +119,7 @@ export function makeScene(root,onDisplayChange){
  function frame(actors,t,select,fx,params={}){
   if(!root.clientWidth||!garage.suv)return;
   if(needsResize)resize();
-  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.level].join('|');
+  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.level].join('|');
   if(!redraw&&key===lastKey&&(day.weather!=='rain'||params.reduced))return;
   lastKey=key;redraw=false;
   const ms=params.visual??performance.now(),night=day.weather==='night';
@@ -131,10 +134,13 @@ export function makeScene(root,onDisplayChange){
   garage.sedan.car.visible=garage.minivan.car.visible=scooter.visible=false;
   const mark=marks[0],spray=mark?.spray,groups=spray?.groups??{};
   const elapsed=params.plan?(params.actTime-(params.plan.burstAt??0))*1000:Infinity;
+  subject=null;
+  if(swarm)swarm.root.visible=false;
   pit.hole.visible=false;
   if(params.plan?.pit&&params.actTime<params.plan.duration){
    pit.update(params.plan.pitCenter??spray.at,params.actTime,params.plan.duration,params.plan.depth);
   }
+  if(bike)bike.root.visible=false;
   const own=garage.suv.car;own.visible=!!day.myCar;
   if(own.visible){
    garage.suv.paint({outside:groups.mycar&&mark.color,hits:groups.mycar,seed:spray?.seed,ms:elapsed,night});
@@ -163,10 +169,15 @@ export function makeScene(root,onDisplayChange){
    if(mark&&!mark.toss&&Number.isFinite(params.plan?.release))mark.toss=trajectory(a,params.plan,params.reduced);
    const empty=!!mark?.toss&&age>=mark.toss.at;
    const p=act(samplePose(a,i,{empty:empty&&(!params.plan||age>=params.plan.duration)}),a,params.plan,age,params.reduced);
+   const terror=params.plan?.kit===DEVIL&&elapsed>=0;
    const shade=spray?.contacts.length?mark.color:null;
    if(a.id==='car_team'||a.id==='boss'){
     const {car,paint}=garage[a.id==='boss'?'minivan':'sedan'];
     const carState=vehicleState(a);
+    if(terror&&a.inCar){
+     carState.rearSeat=false;
+     carState.opening=sat(age/.17)*(1-sat((age-.61)/.37));
+    }
     car.visible=true;car.position.set(VIEW.lane[0]+carState.travel,0,VIEW.lane[2]);
     const shock=(a.inCar||groups.outside?.[0]?.hitMs<=elapsed)&&age>0&&age<.8?Math.sin(age*Math.PI/.8):0;
     const knock=params.plan?.kind==='cabin'&&age>.62&&age<2.72?Math.sin((age-.62)*Math.PI/2.1)*(.66-.34*Math.cos(age*14)):0;
@@ -180,14 +191,51 @@ export function makeScene(root,onDisplayChange){
    }
    if(p.board){
     const {x,z,yaw,floor}=p.board;
-    scooter.visible=true;scooter.position.set(x,floor,z);scooter.rotation.y=yaw;
-    stage.board(scooter.position.toArray(),yaw);
+    if(p.board.motor){
+     if(!bike){bike=motorbikeModel();world.add(bike.root)}
+     bike.root.visible=true;bike.update(p.board);
+    }else{
+     scooter.visible=true;scooter.position.set(x,floor,z);scooter.rotation.y=yaw;
+    }
+    stage.board([x,floor,z],yaw,p.board.motor);
    }
-   if(!a.inCar||!vehicleState(a).rearSeat)placeActor(a.id,p,mark?.carrier,!!params.guide&&select===i,sat(age/.115));
+   if(terror||!a.inCar||!vehicleState(a).rearSeat)placeActor(a.id,p,mark?.carrier,!!params.guide&&select===i,sat(age/.115));
+   if(terror){
+    if(!swarm){swarm=makeSwarm();world.add(swarm.root)}
+    const rig=actorModel(a.id);
+    subject=rig.root;
+    swarm.update(rig,p,spray?.at??p.parcel.center,elapsed/1000,params.reduced);
+   }
    if(empty)showBox(tossed(mark.toss,age),shade);
    else if(p.parcel.visible&&(!a.inCar||!vehicleState(a).rearSeat))showBox(p.parcel,shade);
   }
   render.render(world,cam);
+ }
+ // Only for the one share frame. Never hand out an unmasked full scene.
+ // Isolate the skinned silhouette, then use it as a depth occluder so
+ // insects on the far side of a sleeve do not show through the mosaic.
+ function devilLayers(copy){
+  if(!subject||!swarm?.root.visible)return false;
+  const hidden=world.children.filter(o=>o.visible&&!o.isLight&&o!==subject&&o!==swarm.root);
+  const opaque=new Set();
+  try{
+   subject.visible=swarm.root.visible=false;
+   render.render(world,cam);copy('set',canvas);
+   for(const o of hidden)o.visible=false;
+   subject.visible=true;
+   render.render(world,cam);copy('silhouette',canvas);
+   subject.traverseVisible(o=>{
+    if(o.isMesh&&o.material.colorWrite){opaque.add(o.material);o.material.colorWrite=false}
+   });
+   swarm.root.visible=true;
+   render.render(world,cam);copy('swarm',canvas);
+   return true;
+  }finally{
+   for(const material of opaque)material.colorWrite=true;
+   for(const o of hidden)o.visible=true;
+   subject.visible=swarm.root.visible=true;
+   render.render(world,cam);
+  }
  }
  function splash(t,color,i,result,at,{inside=false,level=1,visual=performance.now()}={}){
   const spray=result?.spray;if(!spray)return;
@@ -199,5 +247,5 @@ export function makeScene(root,onDisplayChange){
  // home or paused scene must not allocate new buffers during window drags.
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{needsResize=true}).observe(root);
  else globalThis.addEventListener?.('resize',()=>{needsResize=true});
- return {setup,frame,splash,resize,get ready(){return ready}};
+ return {setup,frame,splash,resize,devilLayers,get ready(){return ready}};
 }

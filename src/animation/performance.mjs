@@ -1,9 +1,11 @@
+import {DEVIL} from '../game/devil.mjs';
+import {faint,terrorPlan} from './faint.mjs';
 // A performance has its own clock. The route, steering and door clocks are
 // stationary throughout, so the end can return to the exact departure pose.
 import {sinkAt,pitDepth,pitExtra} from '../render/excavation.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
 import {readings} from '../audio/dialogue.mjs';
-import {TYPES} from '../game/cast.mjs';
+import {TYPES,isRider} from '../game/cast.mjs';
 import {CAM,VIEW,OWN_CAR,porchFloor} from '../render/doorcam.mjs';
 import {smooth,lerp,mix,angle,offset} from './stride.mjs';
 
@@ -17,7 +19,8 @@ const scripts={
 };
 export function performanceFor(a,cue,turn=0,override){
  const sex=['impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
- const riding=a.id==='scooter'&&a.local>=5.69;
+ if(cue?.kit===DEVIL)return {...cue,...terrorPlan(sex),load:a.load,release:a.inCar?Infinity:.42};
+ const riding=isRider(a.id)&&a.local>=5.69;
  // The outdoor rig, the hit field and the release all change on the same frame.
  const boarding=a.inCar||a.stage==='seated';
  const role=override||reactions[turn%reactions.length];
@@ -36,6 +39,7 @@ export function performanceFor(a,cue,turn=0,override){
  return {...cue,pit,depth,load:a.load,release,kind,delay,rate,duration,cry,key,text,mouth,riding,feeling,english};
 }
 export function burstInPit(plan,kit,age){
+ if(kit===DEVIL)return {...plan,...terrorPlan(plan.key[0],age),burstAt:age,prior:plan};
  const spoken=plan.said||age>=plan.delay;
  const delay=spoken?plan.delay:Math.max(plan.delay,age+(kit===3?SECOND_BURST+.49:.89));
  return {...plan,kit,delay,burstAt:age,release:age+(kit===3?SECOND_BURST:0)+.55,
@@ -43,6 +47,7 @@ export function burstInPit(plan,kit,age){
 }
 export function caption(plan,age){
  if(!plan||age<.08||age>=plan.duration-.52)return '';
+ if(plan.kit===DEVIL)return age>=plan.delay&&age<plan.delay+3?plan.cry:'';
  if(plan.pit&&age>plan.delay+plan.mouth.length*.05/plan.rate+.47)return '';
  if(age<plan.delay)return age<plan.delay-.10?plan.cry:'';
  return plan.text;
@@ -61,6 +66,11 @@ function syllable(plan,t){
 // the hit is from behind. The lead foot takes the turn in two small steps.
 export function act(p,a,plan,t,reduced=false,peer=false){
  if(!plan||!Number.isFinite(t)||t<=0||t>=plan.duration)return p;
+ if(plan.kit===DEVIL&&!peer){
+  const start=plan.burstAt??0;
+  if(plan.prior)p=act(p,a,plan.prior,Math.min(start,t),reduced);
+  return t<start?p:faint(p,a,plan,t-start,reduced);
+ }
  const {duration:D,riding}=plan,kind=peer?'stare':plan.kind;
  const atDoor=!peer&&TYPES[a.id]?.car&&!a.inCar&&p.sitting>0&&Number.isFinite(plan.release);
  const cabin=kind==='cabin'||(p.sitting>.15&&!atDoor);
@@ -92,7 +102,7 @@ export function act(p,a,plan,t,reduced=false,peer=false){
  const sway=action*(.069*react+.08*panicWave*Math.sin(12*t)-.055*beat);
  const stomp=panicWave*(.5+.5*Math.sin(15*t));
  const breathe=.009*Math.sin(5.7*t)*life;
- const stance=cabin?oldHips[1]:floor+.937+.062*(riding?1:0);
+ const stance=cabin||riding&&p.board?.motor?oldHips[1]:floor+.937+.062*(riding?1:0);
  const height=lerp(oldHips[1],stance,move)-.09*react+.062*stomp+breathe;
  const hipY=lerp(lerp(height,floor+.53,fold),floor+.208,drop);
  // Interrupt boarding with a step back to the open door, keeping the
@@ -139,7 +149,7 @@ export function act(p,a,plan,t,reduced=false,peer=false){
   const foot=offset(anchor,yaw,k*(.126+.035*fold+.067*drop),0,k*.07-.32*fold-.47*drop);
   foot[1]=(drop>.001?floor:porchFloor(foot[0],foot[2]))+.076+.053*step+.107*fold+.035*drop+
     .166*panicWave*Math.max(0,k*Math.sin(15*t));
-  if(!cabin&&(!riding||i===0)){
+  if(!cabin&&(!riding||i===0&&!p.board?.motor)){
    p.feet[i]=mix(spin(p.feet[i]),foot,leg);
    p.footYaw[i]=yaw+lerp(angle(baseYaw,p.footYaw[i]),k*.048,leg);
    p.footPitch[i]=lerp(p.footPitch[i],1.22*fold+.19*drop,leg);
@@ -148,7 +158,7 @@ export function act(p,a,plan,t,reduced=false,peer=false){
   p.shoulders[i]=mix(spin(p.shoulders[i]),armStart,life);
   const hip=local(k*.116,-.004,-.012);
   p.kneeStarts[i]=mix(spin(p.kneeStarts[i]),hip,life);
-  p.knees[i]=mix(spin(p.knees[i]),mix(offset(hip,yaw,0,-.43,.11+.22*fold),offset(hip,yaw,0,-.109,-.39),drop),leg);
+  if(!p.board?.motor||!riding)p.knees[i]=mix(spin(p.knees[i]),mix(offset(hip,yaw,0,-.43,.11+.22*fold),offset(hip,yaw,0,-.109,-.39),drop),leg);
   // One arm supports the parcel while the other recoils, points or wipes.
   const base=spin(p.hands[i]);
   let target=peer?local(k*.315,.39+.14*gest,.28):riding&&basket>.7?p.hands[i]:parcel.grips[i];

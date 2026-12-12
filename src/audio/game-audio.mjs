@@ -1,6 +1,8 @@
+import {DEVIL,DEVIL_RANK} from '../game/devil.mjs';
+import {musicRate,renderFanfare} from './fanfare.mjs';
 import {popTimes,popTrack} from '../game/paint-contact.mjs';
 import {trajectory} from '../animation/discard.mjs';
-import {TYPES} from '../game/core.mjs';
+import {TYPES,isRider} from '../game/cast.mjs';
 import {readings} from './dialogue.mjs';
 import {CAM} from '../render/doorcam.mjs';
 const stems={path:'shoe',deck:'shoe-deck',grass:'shoe-grass'};
@@ -8,7 +10,7 @@ const take=(stem,i)=>stem+(i||'');
 export const footSamples=Object.values(stems).flatMap(stem=>Array.from({length:5},(_,i)=>take(stem,i)));
 export const voices=['m','f'].flatMap(sex=>[1,2,3].map(n=>'reaction-'+sex+n));
 const names=[...voices,'dust','pops','earth','wet','door','cardboard',...footSamples];
-const character={sprinter:1,car_team:.95,cautious:.98,scooter:1.06,impostor:1.03,scout:.96,boss:.89,partner:1.01};
+const character={sprinter:1,car_team:.95,cautious:.98,scooter:1.06,motorbike:.97,impostor:1.03,scout:.96,boss:.89,partner:1.01};
 const space=at=>{
  const x=at[0]-CAM.from[0],z=CAM.from[2]-at[2];
  return {depth:Math.hypot(x,z),pan:Math.max(-.6,Math.min(.6,x/Math.max(2,z)))};
@@ -23,7 +25,7 @@ export function movementCues(actor,pose,last,variation=0){
  if(!actor.inCar){
   for(const step of pose.steps){
    if(!crossed(step.time)||step.time>=Math.max(actor.end,b.dur))continue;
-   if(actor.id==='scooter'&&(step.time<2.14||step.time>=5.71))continue;
+   if(isRider(actor.id)&&(step.time<2.14||step.time>=5.71))continue;
    const {ordinal:n,i,surface,speed,at,weight}=step;
    const seed=n+variation*7+(actor.route??0)*3;
    const number=[0,3,1,4,2][((seed+Math.floor(seed/5))%5+5)%5];
@@ -55,6 +57,11 @@ function extraPops(sound,line,fx){
  }
 }
 export function reactionSound(sound,line,fx,id){
+ if(line.kit===DEVIL){
+  sound.prepareTerror?.();
+  sound.play('cardboard',{...fx,level:.38,rate:.84});
+  return;
+ }
  // Start only this take while the initial cry plays.
  sound.prepareLine?.(line.key);
  const voice='reaction-'+line.key[0];
@@ -72,6 +79,7 @@ export function reactionSound(sound,line,fx,id){
  if(fx.crew)sound.play('reaction-f1',{...fx,delay:.29,level:.51,pan:.34,rate:.98});
 }
 export function repeatImpact(sound,line,fx,second=false){
+ if(line.kit===DEVIL)return reactionSound(sound,line,fx);
  // An interrupted sentence gets a short catch rather than a second long voice.
  const quick=second||line.said;
  sound.play(['wet','dust','pops','wet'][line.kit],{...fx,rate:second?.91:1,level:.68});
@@ -79,6 +87,10 @@ export function repeatImpact(sound,line,fx,second=false){
  sound.play('reaction-'+line.key[0]+(quick?'2':'3'),{...fx,level:quick?.67:.94,delay:.076,rate:second?1.12:1});
 }
 export function spokenLine(sound,line,fx,id,offset=0){
+ if(line.kit===DEVIL){
+  if(offset<3)sound.play('terror-'+line.key[0],{...fx,rate:1,offset,level:.95});
+  return;
+ }
  const rate=line.rate??1;
  const level=line.kind==='stare'?.62:line.feeling==='angry'?.98:line.feeling==='scream'?.93:.78;
  sound.play('say-'+line.key,{...fx,rate,offset:offset*rate,level});
@@ -104,6 +116,10 @@ export function createGameAudio(){
    }).catch(()=>{}).finally(()=>loading.delete(name));
   loading.set(name,task);
  }
+ function prepareTerror(){
+  if(!ctx||mute)return;
+  load('terror-m');load('terror-f');
+ }
  let currentLine=null;
  function prepareLine(key){
   if(!ctx||mute||!Object.hasOwn(readings,key))return;
@@ -127,7 +143,7 @@ export function createGameAudio(){
  function play(name,{inside=false,depth=4,delay=0,rate=1,level=1,pan=0,offset=0}={}){
   if(!ctx||mute||document.hidden)return false;
   if(name.startsWith('say-'))prepareLine(name.slice(4));
-  const vocal=name.startsWith('reaction-')||name.startsWith('say-');
+  const vocal=name.startsWith('terror-')||name.startsWith('reaction-')||name.startsWith('say-');
   if(!buffers.has(name)&&vocal&&loading.has(name)){
    const call=generation,when=(ctx.currentTime||0)+delay;
    loading.get(name).then(()=>{
@@ -160,5 +176,19 @@ export function createGameAudio(){
   signal.onended=()=>{playingSources.delete(signal);signal.disconnect();filter.disconnect();gain.disconnect();if(stereo)stereo.disconnect()};
   signal.start(ctx.currentTime+delay,offset);return true;
  }
- return {enable,play,stop,prepareLine};
+ function fanfare(grade){
+  if(!ctx||mute||document.hidden||ctx.state!=='running')return false;
+  try{
+   const name='fanfare-'+grade;
+   if(!buffers.has(name)){
+    const samples=renderFanfare(grade),buffer=ctx.createBuffer(1,samples.length,musicRate);
+    buffer.getChannelData(0).set(samples);buffers.set(name,buffer);
+   }
+   const signal=ctx.createBufferSource();
+   signal.buffer=buffers.get(name);signal.loop=grade===DEVIL_RANK;signal.connect(master);
+   signal.onended=()=>{playingSources.delete(signal);signal.disconnect()};
+   signal.start();playingSources.add(signal);return true;
+  }catch{return false}
+ }
+ return {enable,play,stop,prepareLine,prepareTerror,fanfare};
 }

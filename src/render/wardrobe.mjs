@@ -1,3 +1,5 @@
+import {fluorescent} from '../game/palette.mjs';
+import {foldedHood} from './hood.mjs';
 import {shapeSkin,features,isWoman,isFull} from './portrait.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 import {createElevatorRig} from './elevator-rig.mjs';
@@ -8,6 +10,7 @@ export const looks={
  sprinter:['#263446','#222636','#191b23','#eba13d','knit',1.10,'#d69972'],
  car_team:['#783c32','#27323c','#242329','#e09c52','cap',1.05,'#996044'],
  cautious:['#426487','#483b32','#b77940','#e6cba6','knit',.99,'#ecc197'],
+ motorbike:['#137d85','#192534','#ebf2df','#fb8d32','helmet',1.07,'#b97850'],
  scooter:['#db6334','#263444','#19252e','#ffb849','helmet',.94,'#d19167'],
  impostor:['#913955','#222a36','#40221d','#f4b680','hair',1.08,'#b87d5f'],
  scout:['#6f8050','#353645','#5d392d','#e0ae66','cap',1.03,'#c18a60'],
@@ -111,9 +114,14 @@ function outerwear(parent,id){
  const [cloth,,cap,trim]=looks[id],{box,bulb,cord}=accessory(parent);
  if(['sprinter','boss','car_team','cautious'].includes(id)){
   const hood=id==='cautious'?'#d0ae87':cloth;
-  bulb(hood,0,.083,-.071,.155,.151,.067).rotation.x=-.31;
-  cord([[-.018,.111,.191],[-.108,.165,.124],[-.123,.161,-.010],[0,.148,-.081],[.126,.165,-.022],[.098,.16,.132],[.018,.111,.191]],.039,hood);
-  for(const k of [-1,1])cord([[k*.05,.135,.207],[k*.056,.079,.236],[k*.045,.008,.245],[k*.061,-.045,.246]],.004,'#aba39b');
+  parent.add(foldedHood(id,hood));
+  const full=isFull(id),offset=id==='cautious'?.046:0;
+  for(const k of [-1,1]){
+   const x=k*.062,top=.242+offset*.26,mid=full?.281:.259+offset,end=full?.312:.261+offset;
+   bulb(trim,x,.149,top,.010,.010,.004,.44);
+   cord([[x,.149,top],[x*.93,.118,top+.014],[x*1.13,.042,mid],[x*1.07,-.038,end],[x*1.21,-.085+k*.014,end+(full?.008:-.004)]],.0045,'#ddd5c1');
+   box(trim,x*1.21,-.091+k*.014,end+(full?.008:-.004),.009,.022,.009,.4).rotation.z=k*.14;
+  }
  }
  if(id==='scooter'||id==='scout'){
   bulb(cap,0,-.028,-.123,.164,.249,.109);
@@ -150,7 +158,7 @@ function clothFilm(){
  const c=document.createElement('canvas');c.width=384;c.height=640;
  const g=c.getContext('2d'),mask=new T.CanvasTexture(c);
  mask.generateMipmaps=false;mask.minFilter=T.LinearFilter;
- const ink={mask,texture:{value:mask},color:col('#37d8ff'),strength:{value:0}};
+ const ink={mask,texture:{value:mask},color:col('#37d8ff'),strength:{value:0},glow:{value:0}};
  let list,count=0;
  ink.apply=(color,amount,level,hits,ms=Infinity)=>{
   ink.strength.value=0;
@@ -177,20 +185,20 @@ function clothFilm(){
    g.restore();
   }
   if(before!==count)mask.needsUpdate=true;
-  ink.color.set(color);ink.strength.value=count?amount:0;
+  ink.color.set(color);ink.glow.value=fluorescent(color)?.46:0;ink.strength.value=count?amount:0;
  };
  return ink;
 }
 function paintable(mat,shared){
  mat.userData.ink=shared;
  mat.onBeforeCompile=s=>{
-  s.uniforms.inkMask=shared.texture;s.uniforms.inkTone={value:shared.color};s.uniforms.inkLoad=shared.strength;
+  s.uniforms.inkMask=shared.texture;s.uniforms.inkTone={value:shared.color};s.uniforms.inkLoad=shared.strength;s.uniforms.inkGlow=shared.glow;
   s.vertexShader='varying vec2 vCloth; varying float vFront;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCloth=vec2(position.x/1.22+.5,position.y/1.8);vFront=smoothstep(.0,.036,position.z)*smoothstep(-.22,.20,normal.z);');
-  s.fragmentShader='uniform sampler2D inkMask; uniform vec3 inkTone; uniform float inkLoad; varying vec2 vCloth; varying float vFront;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader='uniform sampler2D inkMask; uniform vec3 inkTone; uniform float inkLoad; uniform float inkGlow; varying vec2 vCloth; varying float vFront;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   float wetInk=texture2D(inkMask,vCloth).a*inkLoad*vFront;
-  diffuseColor.rgb=mix(diffuseColor.rgb,inkTone,wetInk);`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.21,wetInk);');
+  diffuseColor.rgb=mix(diffuseColor.rgb,inkTone,wetInk);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=inkTone*inkGlow*wetInk;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.21,wetInk);');
  };
- mat.customProgramCacheKey=()=> 'fabric-v2';
+ mat.customProgramCacheKey=()=> 'fabric-v3';
 }
 
 export function dress(source,id){
@@ -244,7 +252,7 @@ export function dress(source,id){
   else if(/calfskin/.test(name)){m.color.set(pants);m.roughness=.74;}
  });
  const head=mount(bone.Head),emote=features(head,id);
- headwear(head,id);outerwear(mount(bone.Chest),id);
+ rig.face=head;headwear(head,id);outerwear(mount(bone.Chest),id);
  const move=rig.pose;
  rig.pose=p=>{move(p);emote(p)};
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});

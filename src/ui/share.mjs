@@ -1,3 +1,4 @@
+import {DEVIL,DEVIL_TITLE,DEVIL_RANK,devilTime} from '../game/devil.mjs';
 import {gameURL} from './public-url.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
 import {project,VIEW} from '../render/doorcam.mjs';
@@ -7,14 +8,16 @@ import {carTravel,KITS,PIT} from '../game/core.mjs';
 
 export function photoTime(plan){
  if(!plan||plan.kit===PIT)return Infinity;
+ if(plan.kit===DEVIL)return (plan.burstAt??0)+devilTime.photo;
  return (plan.burstAt??0)+(plan.kit===3?SECOND_BURST:0)+.42;
 }
 export function subjectCrop(actor,plan,age,zoom,focus,reduced){
  const pose=act(samplePose(actor),actor,plan,age,reduced);
- const anchor=actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
+ const devil=plan.kit===DEVIL;
+ const anchor=devil?pose.head.map((x,i)=>x*.77+pose.hips[i]*.23):actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
   pose.head.map((x,i)=>x*.68+pose.hips[i]*.32);
  const center=project(anchor,zoom),scale=focus?.scale??1;
- const size=Math.min(1,(actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
+ const size=Math.min(1,(devil?1.19:actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
  const clamp=v=>Math.max(0,Math.min(1-size,v-size/2));
  return {size,x:clamp(.5+(center.x-.5)*scale+(focus?.dx??0)),y:clamp(.5+(center.y-.5)*scale+(focus?.dy??0))};
 }
@@ -37,7 +40,19 @@ export function snapshot(ui,actor,plan,age,zoom,focus,reduced){
   }
   g.drawImage(c,0,0,1,1);g.restore();
  };
- for(const name of ['background','ground','models','column'])draw(ui.scene.querySelector('.'+name));
+ for(const name of ['background','ground'])draw(ui.scene.querySelector('.'+name));
+ if(plan.kit===DEVIL){
+  const ok=ui.devilLayers?.((part,canvas)=>{
+   if(part!=='silhouette'){draw(canvas);return}
+   const tiny=document.createElement('canvas');tiny.width=tiny.height=38;
+   const ctx=tiny.getContext('2d');if(!ctx)throw Error('Mosaic unavailable');
+   ctx.imageSmoothingQuality='high';
+   ctx.drawImage(canvas,x*canvas.width,y*canvas.height,size*canvas.width,size*canvas.height,0,0,38,38);
+   g.save();g.resetTransform();g.imageSmoothingEnabled=false;g.drawImage(tiny,0,0,720,720);g.restore();
+  });
+  if(!ok)return null;
+ }else draw(ui.scene.querySelector('.models'));
+ draw(ui.scene.querySelector('.column'));
  // Powder can hide the whole face. Preserve the actual stains beneath the mist.
  if(plan.kit===1)g.globalAlpha=.14;
  draw(ui.colorLayer.querySelector('canvas'));
@@ -49,14 +64,19 @@ export function snapshot(ui,actor,plan,age,zoom,focus,reduced){
 export function dayPhoto(capture=snapshot){
  let pending=false,latest=null;
  return {
-  start(plan){if(photoTime(plan)<Infinity){pending=true;latest=null}},
+  start(plan){
+   if(photoTime(plan)<Infinity){
+    pending=true;
+    if(latest?.kit!==DEVIL)latest=null;
+   }
+  },
   afterFrame(ui,actor,plan,age,zoom,focus,reduced,period){
    if(!pending||!actor||age<photoTime(plan))return;
    pending=false;
    try{
     const image=capture(ui,actor,plan,age,zoom,focus,reduced);
     if(image)latest={image,period,kit:plan.kit};
-   }catch{latest=null}
+   }catch{if(latest?.kit!==DEVIL)latest=null}
   },
   take(){const last=latest;latest=null;pending=false;return last},
   clear(){latest=null;pending=false}
@@ -65,25 +85,26 @@ export function dayPhoto(capture=snapshot){
 export function scoreCard(canvas,picture,logo,day,score,rank){
  canvas.width=1200;canvas.height=630;
  const g=canvas.getContext('2d');if(!g)return false;
- g.fillStyle='#071425';g.fillRect(0,0,1200,630);
+ const devil=rank===DEVIL_RANK,bg=devil?'#1c0912':'#071425';
+ g.fillStyle=bg;g.fillRect(0,0,1200,630);
  if(picture.image)g.drawImage(picture.image,554,-8,646,646);
  else{
   g.fillStyle='#12334b';g.fillRect(554,0,646,630);
   g.fillStyle='#ffce45';g.font='900 245px system-ui,sans-serif';g.fillText(rank,785,398,320);
  }
  const fade=g.createLinearGradient(554,0,694,0);
- fade.addColorStop(0,'#071425');fade.addColorStop(1,'#07142500');
+ fade.addColorStop(0,bg);fade.addColorStop(1,bg+'00');
  g.fillStyle=fade;g.fillRect(554,0,140,630);
  if(logo?.naturalWidth)g.drawImage(logo,68,10,426,286);
  else {g.fillStyle='white';g.font='900 62px sans-serif';g.fillText('置き配トラップ',42,186)}
  g.fillStyle='#e0eeff';g.font='bold 40px system-ui,sans-serif';
  g.fillText('DAY '+day+(picture.period?'  /  '+picture.period:''),60,339,480);
- g.fillStyle='#ffcf4a';g.font='900 80px system-ui,sans-serif';
+ g.fillStyle=devil?'#ff6475':'#ffcf4a';g.font='900 80px system-ui,sans-serif';
  g.fillText(score+' pt',56,438,480);
- g.fillStyle='#40e4fa';g.font='800 45px system-ui,sans-serif';
+ g.fillStyle=devil?'#ffb2ae':'#40e4fa';g.font='800 45px system-ui,sans-serif';
  g.fillText('RANK '+rank,59,508,472);
  g.fillStyle='white';g.font='bold 39px system-ui,sans-serif';
- g.fillText(KITS[picture.kit]?.name??'監視レポート',60,584,472);
+ g.fillText(devil?DEVIL_TITLE:KITS[picture.kit]?.name??'監視レポート',60,584,472);
  return true;
 }
 export function filePayload(nav,file,text){
@@ -101,7 +122,7 @@ export function shareMessage(link,result=null){
  const {day,score,rank,period,kit}=result??{};
  const subtitle=result?'\nDay '+day+'　'+score+' pt（'+rank+'ランク）'+
   (period&&KITS[kit]?'\n'+period+'の箱　'+KITS[kit].name:''):'';
- const body=title+subtitle+'\n'+tags;
+ const body=title+subtitle+(rank===DEVIL_RANK?'\n称号「'+DEVIL_TITLE+'」':'')+'\n'+tags;
  const url=new URL('./',link).href;
  return {body,text:body+'\n'+url,url,x:'https://twitter.com/intent/tweet?'+new URLSearchParams({text:body,url})};
 }
@@ -201,7 +222,7 @@ export function shareReport(ui,photo,day,score,rank){
  const doc=ui.scene.ownerDocument;
  if(!doc)return null;
  const result={day,score,rank,period:photo?.period,kit:photo?.kit};
- const alt=photo?photo.period+'に'+KITS[photo.kit].name+'が炸裂した場面と今日の得点':'今日の玄関と監視レポート';
+ const alt=rank===DEVIL_RANK?'悪魔　'+DEVIL_TITLE+'　'+score+' pt（-SSランク）'+(photo?'　モザイクをかけた人物に群がる黒いゴキブリ':''):photo?photo.period+'に'+KITS[photo.kit].name+'が炸裂した場面と今日の得点':'今日の玄関と監視レポート';
  const panel=sharePanel(doc,result,alt,'porch-day-'+day+'.jpg');
  // Misses and pit-only days still have a score. Use the real empty porch
  // rather than attributing a hit to someone who was never splashed.

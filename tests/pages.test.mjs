@@ -26,3 +26,9 @@ test('reject unrelated deployment targets and incomplete metadata',()=>{
  }
  assert.throws(()=>renderPage(html.replace(old,'./'),next));
 });
+test('the public game and its guide have no preview route',async()=>{
+ const app=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(html+app,/\.\/review\//);
+ assert.doesNotMatch(app,/今だ！|自宅の外まで待つ|dataset\.(perfect|edge)/);
+ assert.match(app,/清掃費/);
+});

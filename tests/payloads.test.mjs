@@ -12,13 +12,13 @@ function shot(a,kit,seed,own=false){
  const plan=performanceFor(a,{take:2,kit});
  return outcome(a,kit,{...impactContext(a,0,event,a.local,day,kit,plan),seed},day);
 }
-test('exactly three daylight periods and one starter ink and three unlockable choices, one-time conversion of purchased colors',()=>{
+test('exactly three daylight periods and one starter ink and four unlockable choices, one-time conversion of purchased colors',()=>{
  for(let n=1;n<150;n++){
   const e=daySpec(n).events;
   assert.deepEqual(e.map(x=>x.period),['朝','昼','夜']);
   assert.equal(e[2].weather,'night');assert.equal(new Set(e.map(x=>x.weather)).size,3);
  }
- assert.deepEqual(initial().owned,[0]);assert.equal(KITS.length,4);
+ assert.deepEqual(initial().owned,[0]);assert.deepEqual(Object.keys(KITS),['0','1','2','3','5']);
  const d=fromJSON(JSON.stringify({v:1,day:8,owned:[0,2,2,3,4,-1],cash:91,zoom:true,antenna:3}));
  assert.equal(d.cash,10*(91+650+900+1200));assert.equal(d.day,8);assert.equal(d.zoom,true);assert.equal(d.antenna,3);
  assert.deepEqual(fromJSON(JSON.stringify(d)),d);
@@ -99,13 +99,13 @@ test('pit is on foot in the yard only; all of the pose descends and returns, wit
  assert.deepEqual(act(samplePose(a),a,plan,plan.duration),p);
  assert.equal(shot(a,PIT,21).spray.contacts.length,0);
 });
-test('Lv 4 allows a cabin cue only after both doors close, and S on the first schedule',()=>{
+test('Lv 4 allows a cabin cue only after both doors close, and a fully upgraded double can reach S on the first schedule',()=>{
  for(const id of ['boss','car_team'])for(let t=4;t<9.9;t+=.025){
   const a=actorAt(id,t,3);if(preciseAim(a))assert.ok(a.enclosed);
  }
- assert.equal(rank(4100),'S');assert.equal(rank(4099),'A');assert.equal(rank(2199),'C');
+ assert.equal(rank(4100),'B');assert.equal(rank(4399),'B');assert.equal(rank(2199),'C');
  const total=daySpec(1).events.reduce((sum,e,i)=>{
-  const a=actorAt(e.actors[0],[6.3,7.68,6][i],3,0,(13+7*i)%5);
+  const a=actorAt(e.actors[0],[6.5,8.02,6.21][i],3,0,(13+7*i)%5,9);
   assert.ok(preciseAim(a));return sum+shot(a,3,34+i).score;
  },0);
  assert.equal(rank(total),'S');

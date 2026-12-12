@@ -105,7 +105,7 @@ export function createElevatorRig(source,color){
   qWorld(bone.Ribcage,twist.multiply(bone.Ribcage.getWorldQuaternion(qu())));
   const facing=v().fromArray(p.look).normalize();
   const faceYaw=Math.atan2(facing.x,facing.z);
-  const pitch=-Math.asin(T.MathUtils.clamp(facing.y,-.70-.22*(p.drop||0),.7));
+  const pitch=-Math.asin(T.MathUtils.clamp(facing.y,-.70-.22*(p.drop||0),.7+.30*(p.faint||0)));
   const turn=qu().setFromEuler(new T.Euler(pitch,faceYaw,.024*p.weight-.12*p.recoil,'YXZ'));
   const half=yaw.clone().slerp(turn,.30);
   qWorld(bone.Neck,half.multiply(neckNeutral));
