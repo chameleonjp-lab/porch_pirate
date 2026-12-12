@@ -1,3 +1,4 @@
+import {DEVIL_RANK} from '../game/devil.mjs';
 // Original short arrangements. Times and lengths are in seconds. Notes use
 // MIDI numbers, with middle C = 60. Render only the result that was earned.
 export const musicRate=24000;
@@ -63,7 +64,33 @@ function percussion(out,at,len,voice){
   last=noise;
  }
 }
+// A 12-second loop for the special report. A detuned bass breathes under
+// two descending bell phrases, then the second heartbeat goes missing.
+function devilMusic(){
+ const out=new Float32Array(12*musicRate);
+ for(let i=0;i<out.length;i++){
+  const t=i/musicRate;
+  const swell=(1-Math.cos(t*Math.PI/6))*.5;
+  const beat=sin(55*t)+.47*sin(110.38*t)+.28*sin(164.8*t);
+  const tremor=.53+.18*sin(.75*t)+.085*sin(6*t);
+  out[i]=.20*swell*(beat*tremor+.31*sin(116.54*t+.054*sin(3*t))+.2*sin(220*t));
+ }
+ for(const at of [.08,1.58,3.08,4.58,6.08,7.58,9.08,10.58]){
+  percussion(out,at,.48,'drum');
+  if(at<9)percussion(out,at+.27,.29,'drum');
+ }
+ for(const [at,key] of [[.35,76],[1.83,75],[3.32,69],[5.21,63],[6.35,76],[7.83,75],[9.32,63],[10.23,57]]){
+  note(out,at,1.32,'bell',key);
+  note(out,at+.075,1.27,'bell',key+12.1);
+ }
+ for(let i=0;i<out.length;i++){
+  out[i]=.59*Math.tanh(out[i]+.35*(out[i-7421]||0)+.21*(out[i-11567]||0))*
+   Math.min(1,i/960,(out.length-1-i)/4200);
+ }
+ return out;
+}
 export function renderFanfare(grade){
+ if(grade===DEVIL_RANK)return devilMusic();
  if(!Object.hasOwn(music,grade))throw new RangeError('Unknown result grade');
  const score=music[grade],end=Math.max(...score.map(([,at,len])=>at+len));
  const out=new Float32Array(Math.ceil((end+.28)*musicRate));

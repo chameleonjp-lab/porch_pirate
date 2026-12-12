@@ -1,3 +1,4 @@
+import {DEVIL,DEVIL_RANK} from '../game/devil.mjs';
 import {musicRate,renderFanfare} from './fanfare.mjs';
 import {popTimes,popTrack} from '../game/paint-contact.mjs';
 import {trajectory} from '../animation/discard.mjs';
@@ -56,6 +57,11 @@ function extraPops(sound,line,fx){
  }
 }
 export function reactionSound(sound,line,fx,id){
+ if(line.kit===DEVIL){
+  sound.prepareTerror?.();
+  sound.play('cardboard',{...fx,level:.38,rate:.84});
+  return;
+ }
  // Start only this take while the initial cry plays.
  sound.prepareLine?.(line.key);
  const voice='reaction-'+line.key[0];
@@ -73,6 +79,7 @@ export function reactionSound(sound,line,fx,id){
  if(fx.crew)sound.play('reaction-f1',{...fx,delay:.29,level:.51,pan:.34,rate:.98});
 }
 export function repeatImpact(sound,line,fx,second=false){
+ if(line.kit===DEVIL)return reactionSound(sound,line,fx);
  // An interrupted sentence gets a short catch rather than a second long voice.
  const quick=second||line.said;
  sound.play(['wet','dust','pops','wet'][line.kit],{...fx,rate:second?.91:1,level:.68});
@@ -80,6 +87,10 @@ export function repeatImpact(sound,line,fx,second=false){
  sound.play('reaction-'+line.key[0]+(quick?'2':'3'),{...fx,level:quick?.67:.94,delay:.076,rate:second?1.12:1});
 }
 export function spokenLine(sound,line,fx,id,offset=0){
+ if(line.kit===DEVIL){
+  if(offset<3)sound.play('terror-'+line.key[0],{...fx,rate:1,offset,level:.95});
+  return;
+ }
  const rate=line.rate??1;
  const level=line.kind==='stare'?.62:line.feeling==='angry'?.98:line.feeling==='scream'?.93:.78;
  sound.play('say-'+line.key,{...fx,rate,offset:offset*rate,level});
@@ -105,6 +116,10 @@ export function createGameAudio(){
    }).catch(()=>{}).finally(()=>loading.delete(name));
   loading.set(name,task);
  }
+ function prepareTerror(){
+  if(!ctx||mute)return;
+  load('terror-m');load('terror-f');
+ }
  let currentLine=null;
  function prepareLine(key){
   if(!ctx||mute||!Object.hasOwn(readings,key))return;
@@ -128,7 +143,7 @@ export function createGameAudio(){
  function play(name,{inside=false,depth=4,delay=0,rate=1,level=1,pan=0,offset=0}={}){
   if(!ctx||mute||document.hidden)return false;
   if(name.startsWith('say-'))prepareLine(name.slice(4));
-  const vocal=name.startsWith('reaction-')||name.startsWith('say-');
+  const vocal=name.startsWith('terror-')||name.startsWith('reaction-')||name.startsWith('say-');
   if(!buffers.has(name)&&vocal&&loading.has(name)){
    const call=generation,when=(ctx.currentTime||0)+delay;
    loading.get(name).then(()=>{
@@ -170,10 +185,10 @@ export function createGameAudio(){
     buffer.getChannelData(0).set(samples);buffers.set(name,buffer);
    }
    const signal=ctx.createBufferSource();
-   signal.buffer=buffers.get(name);signal.connect(master);
+   signal.buffer=buffers.get(name);signal.loop=grade===DEVIL_RANK;signal.connect(master);
    signal.onended=()=>{playingSources.delete(signal);signal.disconnect()};
    signal.start();playingSources.add(signal);return true;
   }catch{return false}
  }
- return {enable,play,stop,prepareLine,fanfare};
+ return {enable,play,stop,prepareLine,prepareTerror,fanfare};
 }

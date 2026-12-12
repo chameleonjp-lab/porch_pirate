@@ -405,3 +405,22 @@ dialog:has(.paintChoices) .dialog-actions{grid-template-columns:1fr;position:sti
 .cleanupLine{color:#ff9989;font-size:1.12rem;margin-top:3px}
 .cleanupPlaces{font-size:.875rem;color:#ffcec4}
 .recap-note:has(.cleanupLine){border-color:#ff8271;background:#200f1bf5}
+
+/* The negative grade has its own report. Keep the full score above the photo. */
+dialog:has(.devilStamp){
+ background:radial-gradient(ellipse at top right,#501625,transparent 55%),#140d15;
+ border-color:#b44a59;color:#fff4ec
+}
+dialog:has(.devilStamp) h2:focus{outline:2px solid #f8a596;outline-offset:2px}
+dialog:has(.devilStamp) .eyebrow{color:#ffac9c;letter-spacing:.11em}
+dialog:has(.devilStamp) h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:clamp(1.1rem,5.7vw,1.68rem);letter-spacing:.02em}
+.devilStamp{
+ display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 18px;
+ padding:10px 2px 12px;margin:0 0 14px;border-block:1px solid #ec697650
+}
+.devilStamp strong{grid-row:span 2;font:italic 900 clamp(2.15rem,11vw,3.6rem)/1 Georgia,serif;color:#ff6378;letter-spacing:-.055em}
+.devilStamp span{color:#ffbfbb;font-size:.8rem;letter-spacing:.12em}
+.devilStamp b{font:800 clamp(1.15rem,5.6vw,1.68rem)/1.1 ui-monospace,monospace;white-space:nowrap}
+dialog:has(.devilStamp) .share-result :is(a,.send-photo){background:#381a28;border-color:#d99399}
+dialog:has(.devilStamp) .share-result :is(small,.post-text span){color:#efc9c9}
+dialog:has(.devilStamp) .primary{background:#ffbcab;border-color:#ffded3;box-shadow:0 4px #a44651}

@@ -108,6 +108,9 @@ export function locationArt(root){
  function person(p,guide){
   if(p.sink)return;
   shade(p.hips,.44,.117,.29);
+  if(p.faint)for(const point of [p.hips,p.chest,p.shoulder,p.head,...p.hands,...p.knees]){
+   shade(point,point===p.head?.204:.284,.15,.47*p.faint);
+  }
   for(const foot of p.feet){
    const h=foot[1]-porchFloor(foot[0],foot[2]);
    shade(foot,.183,.093,Math.max(.11,.97-3.7*h),p.forward[0]*.063,p.forward[2]*.079);

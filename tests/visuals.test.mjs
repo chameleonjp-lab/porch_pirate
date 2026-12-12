@@ -169,3 +169,34 @@ test('motorbike wheels turn with travel and remain level when parked',()=>{
   bike.root.traverse(checkMesh);
  }
 });
+
+test('the swarm follows moving clothes on both rigs and produces foam only after the cry',async()=>{
+ const {makeSwarm,swarmCount}=await import('../src/render/swarm.mjs');
+ const {DEVIL,devilTime}=await import('../src/game/devil.mjs');
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const detailed=await read('assets/models/porch-subject.glb');
+ const source=(await new GLTFLoader().parseAsync(detailed.buffer.slice(detailed.byteOffset,detailed.byteOffset+detailed.byteLength),'')).scene;
+ for(const rig of [dress(src,'sprinter'),dress(source,'cautious')]){
+  const swarm=makeSwarm(),a=actorAt('sprinter',3.4),plan=performanceFor(a,{kit:DEVIL});
+  const at=samplePose(a).parcel.center;
+  function render(t){
+   const pose=act(samplePose(a),a,plan,t);
+   rig.pose(pose);swarm.update(rig,pose,at,t,false);
+   const objects=swarm.root.children.slice(0,8);
+   let n=0,flyers=0;
+   for(const [i,o] of objects.entries()){
+    assert.ok(o.isInstancedMesh);checkMesh(o);
+    const data=o.instanceMatrix.array.subarray(0,o.count*16);
+    assert.ok(data.every(Number.isFinite));
+    n+=o.count;if(i>=4)flyers+=o.count;
+   }
+   const bubbles=swarm.root.children.at(-1).count;
+   return [n,flyers,bubbles];
+  }
+  assert.deepEqual(render(0),[0,0,0]);
+  assert.deepEqual(render(devilTime.photo),[144,swarmCount.flight,0]);
+  assert.deepEqual(render(3.8),[144,36,32]);
+  assert.deepEqual(render(5),[144,36,32]);
+  assert.deepEqual(render(.001).slice(-1),[0]);
+ }
+});

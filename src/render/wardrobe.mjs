@@ -252,7 +252,7 @@ export function dress(source,id){
   else if(/calfskin/.test(name)){m.color.set(pants);m.roughness=.74;}
  });
  const head=mount(bone.Head),emote=features(head,id);
- headwear(head,id);outerwear(mount(bone.Chest),id);
+ rig.face=head;headwear(head,id);outerwear(mount(bone.Chest),id);
  const move=rig.pose;
  rig.pose=p=>{move(p);emote(p)};
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
