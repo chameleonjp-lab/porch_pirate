@@ -1,7 +1,7 @@
 export default {
   "tabs": "Awasi teras|Picu paket|Lihat hasil|Lubang|Garasi|Jenis jebakan|Polisi|K.O.!",
   "guide": "Awasi teras lewat kamera setiap pagi, siang, dan malam.|Saat pencuri mengangkat paket, ketuk “Picu” selagi ada sinyal.|Kena pencuri, dapat poin. Mengotori rumah, halaman, mobilmu, atau orang yang lewat mengurangi poin.|Di halaman depan, kamu bisa mengetuk “Jatuhkan!” sekali sehari. Setelah pencuri jatuh, kamu masih bisa memicu paket selama bilah terlihat.|Buka jebakan baru dan perluas jangkauan sinyal. Saat alat ditingkatkan, lubang juga makin dalam.",
-  "info": "Tinta memercik ke segala arah.|Bubuk warna-warni berhamburan.|Terdengar letusan keras dan konfeti berhamburan.|Tinta menyembur 2 kali.|Lubang terbuka di halaman depan sekali sehari.|Kecoak berhamburan keluar. Skor hari itu menjadi −10.000 pt.|Sarung tinju melesat keluar bersama pita kertas.|Asap hitam mengepul dan polisi bermotor datang.|Pencuri tersengat hingga tak bisa bergerak. Lalu 2 mobil patroli datang.|Hantu terus mengikuti pencuri. Skor hari itu menjadi −20.000 pt.",
+  "info": "Tinta memercik ke segala arah.|Bubuk warna-warni berhamburan.|Terdengar letusan keras dan konfeti berhamburan.|Tinta menyembur 2 kali.|Lubang terbuka di halaman depan sekali sehari.",
   "pitFall": "Tanahnya ambles!|Tanahnya ke mana?!|Sedalam apa ini?!",
   "pitHit": "Di sini juga kena tinta?!|Bibir lubangnya di mana?!|Di sini bergema!|Nyembur lagi!|Kotaknya meletus!",
   "pitAfter": "Tanganku licin!|Mataku kena bubuk!|Kupingku berdenging!|Jangan sampai tiga kali!|Kubuang saja kotak ini!",

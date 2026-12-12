@@ -1,7 +1,7 @@
 export default {
   "tabs": "Haustür im Blick|Paket auslösen|Ergebnis ansehen|Fallgrube|Garage|Fallen|Polizei|K. o. geschlagen!",
   "guide": "Behalte die Haustür morgens, mittags und abends per Kamera im Blick.|Nimmt der Dieb das Paket, tippe auf „Auslösen“, solange du Empfang hast.|Treffer bringen Punkte. Flecken am Haus, im Garten, am eigenen Auto oder an Passanten kosten Punkte.|Im Vorgarten kannst du einmal am Tag auf „Grube auf!“ tippen. Nach dem Sturz kannst du das Paket auslösen, solange du den Balken siehst.|Schalte neue Fallen frei und erhöhe die Reichweite. Wenn du deine Ausrüstung verbesserst, wird auch die Grube tiefer.",
-  "info": "Tinte spritzt in alle Richtungen.|Eine Wolke aus Farbpulver breitet sich aus.|Mit einem lauten Knall fliegt Konfetti durch die Luft.|Zweimal spritzt Tinte heraus.|Einmal am Tag öffnet sich eine Grube im Vorgarten.|Kakerlaken strömen heraus. Dein Tagesergebnis wird auf −10.000 pt festgelegt.|Ein Boxhandschuh schnellt mit Luftschlangen heraus.|Schwarzer Rauch steigt auf. Ein Polizist auf dem Motorrad eilt herbei.|Ein Stromschlag stoppt den Dieb. Zwei Streifenwagen treffen ein.|Ein Geist verfolgt den Dieb. Dein Tagesergebnis wird auf −20.000 pt festgelegt.",
+  "info": "Tinte spritzt in alle Richtungen.|Eine Wolke aus Farbpulver breitet sich aus.|Mit einem lauten Knall fliegt Konfetti durch die Luft.|Zweimal spritzt Tinte heraus.|Einmal am Tag öffnet sich eine Grube im Vorgarten.",
   "pitFall": "Der Boden gibt nach!|Wo ist der Boden hin?!|Wie tief geht’s denn noch?!",
   "pitHit": "Sogar hier Tinte?!|Wo ist der Rand?!|Das hallt hier unten!|Es spritzt schon wieder!|Das Paket ging los!",
   "pitAfter": "Meine Hände rutschen ab!|Pulver in den Augen!|Meine Ohren klingeln!|Bitte kein drittes Mal!|Weg mit dem Paket!",

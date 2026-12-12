@@ -1,7 +1,7 @@
 export default {
   "tabs": "Watch the porch|Trigger the box|Check the result|Pitfall|Garage|Traps|Police|Knocked out!",
   "guide": "Watch the door on camera each morning, noon and night.|When the thief picks up the box, tap “Trigger” while in range.|Hits earn points. Stains on your home, yard, car or passersby cost you points.|Once a day, tap the pit button in the yard. After the fall, you can trigger the box while the bar is visible.|Unlock traps and extend your range. Upgrading your gear also deepens the pit.",
-  "info": "Ink splashes out.|A cloud of colored powder spreads.|A loud pop scatters confetti.|Ink sprays twice.|A hole opens in the yard once a day.|Cockroaches pour out. The day’s score is set to −10,000 pt.|A glove springs out with streamers.|Black smoke rises and a motorcycle officer arrives.|A shock stops the thief. Two police cars arrive.|A ghost follows the thief. The day’s score is set to −20,000 pt.",
+  "info": "Ink splashes out.|A cloud of colored powder spreads.|A loud pop scatters confetti.|Ink sprays twice.|A hole opens in the yard once a day.",
   "pitFall": "The ground gave way!|Where’s the ground?!|How deep is this?!",
   "pitHit": "Ink in here too?!|I can’t see the rim!|It echoes down here!|It sprayed again!|The box went off!",
   "pitAfter": "My hands are slippery!|I’ve got dust in my eyes!|My ears are ringing!|Please, no third round!|I’m ditching this box!",

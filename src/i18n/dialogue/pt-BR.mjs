@@ -1,7 +1,7 @@
 export default {
   "tabs": "Vigie a varanda|Ative a caixa|Veja o resultado|Fosso|Garagem|Armadilhas|Polícia|Nocaute!",
   "guide": "Veja a varanda pela câmera de manhã, ao meio-dia e à noite.|Quando o ladrão pegar a caixa, toque em “Ativar” enquanto houver sinal.|Acertar o ladrão dá pontos. Sujar a casa, o jardim, seu carro ou quem passa tira pontos.|No jardim, você pode tocar em “Abrir fosso!” uma vez por dia. Depois da queda, ainda dá para ativar a caixa enquanto a barra estiver visível.|Desbloqueie armadilhas e aumente o alcance do sinal. Melhorar o equipamento também deixa o fosso mais fundo.",
-  "info": "A tinta espirra para todos os lados.|Uma nuvem de pó colorido se espalha.|Uma bombinha estoura e espalha confete.|Saem dois jatos de tinta.|Um fosso se abre no jardim uma vez por dia.|Um monte de baratas sai da caixa. A pontuação do dia fica em −10.000 pt.|Uma luva salta da caixa com serpentinas.|Sobe uma fumaça preta e chega um policial de moto.|Um choque imobiliza o ladrão. Chegam duas viaturas.|Um fantasma segue o ladrão. A pontuação do dia fica em −20.000 pt.",
+  "info": "A tinta espirra para todos os lados.|Uma nuvem de pó colorido se espalha.|Uma bombinha estoura e espalha confete.|Saem dois jatos de tinta.|Um fosso se abre no jardim uma vez por dia.",
   "pitFall": "O chão cedeu!|Cadê o chão?!|Até onde eu vou cair?!",
   "pitHit": "Tinta até aqui embaixo?!|Não vejo a borda!|Aqui faz eco!|Espirrou de novo!|A caixa estourou!",
   "pitAfter": "Minhas mãos escorregam!|Caiu pó no meu olho!|Meu ouvido tá apitando!|Uma terceira vez não, por favor!|Vou largar essa caixa!",

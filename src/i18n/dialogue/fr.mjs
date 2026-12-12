@@ -1,7 +1,7 @@
 export default {
   "tabs": "Surveiller le perron|Activer le colis|Voir le résultat|Fosse|Garage|Pièges|Police|K.-O. !",
   "guide": "Surveille l’entrée à la caméra le matin, à midi et le soir.|Quand le voleur prend le colis, touche « Activer » tant qu’il y a du signal.|Toucher le voleur rapporte des points. Salir la maison, le jardin, ta voiture ou les passants en coûte.|Dans le jardin, tu peux toucher « Faire tomber ! » une fois par jour. Après la chute, tu peux encore activer le colis tant que la jauge est visible.|Débloque des pièges et augmente la portée du signal. Améliorer ton matériel rend aussi la fosse plus profonde.",
-  "info": "De l’encre gicle du colis.|Un nuage de poudre colorée se répand.|Un grand « paf ! » et des confettis volent partout.|Deux jets d’encre se succèdent.|Une fosse s’ouvre dans le jardin une fois par jour.|Des cafards jaillissent du colis. Le score du jour est fixé à −10 000 pt.|Un gant de boxe jaillit avec des serpentins.|De la fumée noire s’élève et un policier arrive à moto.|Une décharge immobilise le voleur. Deux voitures de police arrivent.|Un fantôme suit le voleur. Le score du jour est fixé à −20 000 pt.",
+  "info": "De l’encre gicle du colis.|Un nuage de poudre colorée se répand.|Un grand « paf ! » et des confettis volent partout.|Deux jets d’encre se succèdent.|Une fosse s’ouvre dans le jardin une fois par jour.",
   "pitFall": "Le sol a cédé !|Il est où, le sol ?!|Ça descend jusqu’où ?!",
   "pitHit": "De l’encre même ici ?!|Je vois plus le bord !|Ça résonne, ici !|Ça gicle encore !|Le colis a éclaté !",
   "pitAfter": "Mes mains glissent !|De la poudre plein les yeux !|Mes oreilles sifflent !|Pitié, pas une troisième fois !|Je balance ce colis !",

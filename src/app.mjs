@@ -107,7 +107,9 @@ function refreshHome(){
  ui.kit.value=String(selected);setPaint();ui.zoom.hidden=!data.zoom;paintUI([]);
 }
 function setPaint(){
- ui.paintLevel.textContent=selected===DEVIL?L.fixed:selected===GHOST?'−20,000 pt':fmt(L.gear,{n:data.load});
+ const secret=!!KITS[selected].secret;
+ ui.paintLevel.hidden=secret;
+ ui.paintLevel.textContent=secret?'':fmt(L.gear,{n:data.load});
  const hue=paintColor(data,selected);
  ui.kit.parentElement?.style?.setProperty?.('--paint',hue);
  ui.paintPick.hidden=!data.colorMask||!tintable(selected);
@@ -166,7 +168,9 @@ function openRules(){
   if(i<5)section.append(paragraph(words.guide[i]));
   else for(const id of kitIds){
    const item=document.createElement('section');
-   item.append(title('h4',L.kits[id]),paragraph(words.info[id]));section.append(item);
+   item.append(title('h4',L.kits[id]));
+   if(!KITS[id].secret)item.append(paragraph(words.info[id]));
+   section.append(item);
   }
   body.push(section);
  }
@@ -216,7 +220,7 @@ function openShop(message=''){
   [L.unlock,[
    ...kitIds.filter(i=>available(data.owned,i)).map(i=>{
     const k=KITS[i],locked=i===DEVIL&&!devilAvailable(data.day);
-    return [L.kits[i],k.price,'kit',i,(locked?L.lock+' ':'')+words.info[i],data.owned.includes(i),locked];
+    return [L.kits[i],k.price,'kit',i,k.secret?null:words.info[i],data.owned.includes(i),locked];
    }),
    [L.kits[4],PIT_COST,'pit',0,words.info[4]+(lv>1?' '+fmt(L.extra,{n:pitExtra(lv).toFixed(1)}):''),data.pit]
   ]],
@@ -232,10 +236,12 @@ function openShop(message=''){
   for(const [label,cost,kind,i,sub,owned,locked] of rows){
    const r=document.createElement('div');r.className='detail';
    const l=document.createElement('span');l.textContent=keepUnits(label);
-   if(kind==='kit'){
+   if(kind==='kit'&&!KITS[i].secret){
     const dot=document.createElement('i');dot.className='swatch';dot.style.background=paintColor(data,i);l.prepend(dot);
    }
-   const small=document.createElement('small');small.textContent=keepUnits(sub);l.append(small);
+   if(sub){
+    const small=document.createElement('small');small.textContent=keepUnits(sub);l.append(small);
+   }
    const upgrade=kind==='antenna'||kind==='load';
    const b=button(owned?(upgrade?L.max:kind==='decoy'&&i===data.decoy?L.active:L.unlocked):n(cost)+' pt',()=>{
     if(modalType!=='shop'||phase!=='home')return;
@@ -252,7 +258,7 @@ function openShop(message=''){
     else openShop(fmt(kind==='kit'?L.equipped:L.purchased,{item:label}));
    });
    b.disabled=locked||owned||data.cash<cost||(kind==='decoy'&&i!==data.decoy+1);
-   if(!owned)b.setAttribute('aria-label',label+'　'+n(cost)+' pt'+(locked?' '+L.lock:''));
+   if(!owned)b.setAttribute('aria-label',label+'　'+n(cost)+' pt');
    if(owned)b.className='owned';
    r.append(l,b);group.append(r);
    if(kind==='load')group.append(upgradePreview(lv,full));

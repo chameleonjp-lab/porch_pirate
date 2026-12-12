@@ -657,7 +657,10 @@ test('rules open with three readable actions, with equipment details folded away
  assert.ok(details.every(e=>e.tag==='details'&&!e.open));
  assert.match(details[0].children[1].textContent,/ゲージ/);
  assert.equal(details[2].children.length,10);
- assert.match(details[2].children.at(-1).children[1].textContent,/20,000/);
+ for(const item of details[2].children.slice(1,5))assert.ok(item.children[1].textContent);
+ const secrets=details[2].children.slice(5);
+ assert.deepEqual(secrets.map(item=>item.children.map(child=>child.textContent)),
+  [['悪魔'],['愛の手'],['呼んでみた'],['終わったね'],['ずっと一緒']]);
  modalButton('閉じる').click();
 });
 
@@ -681,4 +684,58 @@ test('the displayed signal matches the tapped frame and the report itemizes matc
   assert.deepEqual(rows.filter(row=>row.children[0]?.textContent===name).map(row=>row.children[1].textContent),[value]);
  }
  modalButton('次の日の準備へ').click();
+});
+
+test('guide, garage and home keep secrets title-only across all 15 languages',async()=>{
+ const {languages,setLanguage,keepUnits,n}=await import('../src/i18n/index.mjs');
+ const {KITS}=await import('../src/game/core.mjs');
+ const ids=[5,6,7,8,9],children=()=>get('dialogBody').children;
+ try{
+  for(const [code,,pack] of languages){
+   setLanguage(code);
+   await auditHome({day:12,owned:[0,1,2,3,...ids],cash:900000});
+   get('rules').click();
+   const items=children().at(-1).children.slice(1);
+   assert.equal(items.length,9);
+   for(const [index,id] of ids.entries()){
+    const item=items[index+4];
+    assert.deepEqual(item.children.map(c=>[c.tag,c.textContent]),[['h4',pack.kits[id]]],code+'/'+id);
+   }
+   modalButton(keepUnits(pack.close)).click();
+   for(const id of ids){
+    choose('kit',id);
+    assert.equal(get('kit').value,String(id));
+    assert.equal(get('paintLevel').textContent,'');
+    assert.equal(get('paintLevel').hidden,true);
+   }
+   choose('kit',0);
+   assert.equal(get('paintLevel').hidden,false);
+   assert.ok(get('paintLevel').textContent);
+   for(const state of [{day:1,owned:[0]},{day:12,owned:[0,7,8]},{day:12,owned:[0,...ids]}]){
+    await auditHome({...state,cash:900000});
+    get('openShop').click();
+    const group=children().find(g=>g.children[0]?.textContent===pack.unlock);
+    const offers=group.children.slice(1);
+    assert.ok(offers[0].children[0].children.some(c=>c.tag==='small'&&c.textContent));
+    assert.ok(offers.at(-1).children[0].children.some(c=>c.tag==='small'&&c.textContent));
+    for(const id of ids){
+     const title=keepUnits(pack.kits[id]),offer=offers.find(r=>r.children[0].textContent===title);
+     if(state.day===1&&id>=8){assert.equal(offer,undefined);continue}
+     assert.ok(offer,code+'/'+id);
+     const [name,buy]=offer.children;
+     assert.equal(name.children.length,0,code+'/'+id);
+     if(!state.owned.includes(id)){
+      const price=n(KITS[id].price)+' pt';
+      assert.equal(buy.attr['aria-label'],pack.kits[id]+'　'+price);
+      assert.equal(buy.textContent,keepUnits(price));
+      assert.equal(buy.disabled,state.day===1&&id===5);
+     }else{
+      assert.equal(buy.disabled,true);
+      assert.equal(buy.textContent,keepUnits(pack.unlocked));
+     }
+    }
+    modalButton(keepUnits(pack.close)).click();
+   }
+  }
+ }finally{setLanguage('ja')}
 });
