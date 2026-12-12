@@ -386,11 +386,12 @@ function summary(){
  showReport(body,grade);
 }
 function refreshReportGarage(save){
- // Only gear and signal have levels. Use the real purchase rules without
- // saving the preview or changing the balance shown on the finished report.
+ // Read the same next prices as the garage. A capped level has no price.
+ // Signal indices start at 0 while the displayed level starts at 1.
+ const gear=save.load+1,signal=save.antenna+1;
  const levels=[];
- if(order(save,'load',save.load+1)!==save)levels.push(fmt(L.gear,{n:save.load+1}));
- if(order(save,'antenna',save.antenna+1)!==save)levels.push(fmt(L.antenna,{n:save.antenna+2}));
+ if(save.cash>=(LOAD_COST[gear]??Infinity))levels.push(fmt(L.gear,{n:gear}));
+ if(save.cash>=(ANTENNA[signal]??Infinity))levels.push(fmt(L.antenna,{n:signal+1}));
  reportGarage.className=levels.length?'canLevelUp':'';
  reportGarage.setAttribute('aria-description',levels.join(' · '));
 }

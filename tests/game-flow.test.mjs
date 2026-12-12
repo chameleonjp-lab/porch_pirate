@@ -488,3 +488,22 @@ test('a report follows other tabs without repeating a payout or changing the sco
  assert.equal(get('dialogEyebrow').textContent,label);
  modalButton('次の日の準備へ').click();
 });
+
+test('earning the missing point lights the frame without a trial purchase or save clone',async()=>{
+ await auditHome({day:1,owned:[0],cash:3199});
+ const before=writes.length;
+ get('begin').click();
+ assert.ok(step(15,()=>currentActor&&!get('trigger').disabled&&preciseAim(currentActor)));
+ get('trigger').click();
+ const clone=globalThis.structuredClone;
+ try{
+  globalThis.structuredClone=undefined;
+  assert.ok(step(80,()=>get('dialog').open));
+ }finally{globalThis.structuredClone=clone}
+ const save=fromJSON(raw);
+ assert.equal(writes.length,before+1);
+ assert.equal(save.load,1);
+ assert.ok(save.cash>=3200);
+ assert.equal(modalButton('ガレージでLvアップ').className,'canLevelUp');
+ modalButton('次の日の準備へ').click();
+});
