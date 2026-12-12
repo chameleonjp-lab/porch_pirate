@@ -150,7 +150,13 @@ function chase(p,a,plan,t,reduced,peer){
   let sprint=travelPose(X,Z,yaw,onFoot?go:u);
   const at=curbPath(x,z,dir,toCurb,radius);
   if(!ghost){
-   followRoute(sprint,{length:Math.hypot(stageX-x,r.z-z),u:fraction,heading:yaw},true);
+   // A short sideways shuffle can keep facing the officers. Compute
+   // footprints on the actual line even when it differs from the gaze.
+   const dx=stageX-x,dz=r.z-z,length=Math.hypot(dx,dz);
+   const lateral=dx*Math.cos(yaw)-dz*Math.sin(yaw);
+   const line=d=>({x:x+dx*d/(length||1),z:z+dz*d/(length||1),yaw});
+   const shuffle=Math.abs(lateral)>.12;
+   followRoute(sprint,{length,u:fraction,at:line,heading:yaw,mirror:shuffle&&lateral<0,pace:shuffle?.21:.55},true);
   }else if(onFoot&&u<strideTime){
    followRoute(sprint,{length:pace,u:smooth(walk),heading:yaw,pace:.47,at},true);
   }else{
