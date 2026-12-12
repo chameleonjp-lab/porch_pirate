@@ -1,3 +1,4 @@
+import {countDayStart} from './play-start.mjs';
 import {L,n,locale,fmt,keepUnits,dayLabel,periodLabel,achievement,resultLabel,languages,setLanguage,localize} from './i18n/index.mjs';
 import {DEVIL,DEVIL_DAY,DEVIL_RANK,dailyScore,devilAvailable} from './game/devil.mjs';
 import {chooseColor,tintable} from './game/palette.mjs';
@@ -236,6 +237,7 @@ function start(){
  photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx]});frameTime=performance.now();
  if(selected===DEVIL)sounds.prepareTerror();
  warn(L.started);paintUI([]);ui.scene.focus();scheduleFrame();
+ countDayStart();
 }
 function nextEvent(){
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
