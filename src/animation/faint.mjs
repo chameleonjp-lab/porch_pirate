@@ -34,7 +34,7 @@ export function faint(p,a,plan,t,reduced){
  const fall=smooth((age-.063)/.69),heels=smooth((age+.025)/.83);
  const rest=smooth((age-.35)/.42);
  const shut=smooth((t-devilTime.foam-.05)/.46);
- const shake=rise*(1-slump)*(reduced?.15:1);
+ const shake=rise*(1-smooth((age+.63)/.62))*(reduced?.15:1);
  const jolt=shake*(Math.sin(63*t)+.41*Math.sin(85*t));
  if(a.inCar){
   const dx=carTravel(a);
@@ -94,7 +94,10 @@ export function faint(p,a,plan,t,reduced){
   p.shoulders[i]=mix(p.shoulders[i],up(k*.20,.49,.01),rise);
   const arm=k*(.37+.03*jolt+.032*Math.sin(44*t+i)*shake);
   const side=mix(up(k*.39,-.075,.08),local(k*(near?.51:.572),.061-h,near?.028:-.04),fall);
-  const hand=mix(up(arm,1.078+k*.025*jolt,.10),side,slump);
+  // Sweep the wrist in front of the body. A straight line crosses the
+  // shoulder axis and reverses the elbow during the descent.
+  const arc=Math.sin(Math.PI*slump);
+  const hand=offset(mix(up(arm,1.078+k*.025*jolt,.10),side,slump),yaw,k*.045*arc,0,.405*arc);
   p.hands[i]=mix(p.hands[i],hand,reach);
   p.elbows[i]=mix(p.elbows[i],mix(p.shoulders[i],p.hands[i],.5),reach);
   p.handGrips[i]*=1-letGo;p.gestures[i]=reach*(1-slump);

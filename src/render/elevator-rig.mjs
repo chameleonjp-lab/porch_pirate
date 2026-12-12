@@ -149,7 +149,7 @@ export function createElevatorRig(source,color){
    const s=i===0?'r':'l';
    const footTarget=v().fromArray(p.feet[i]);
    const delta=p.footYaw[i]-p.yaw;
-   const kneeYaw=p.yaw+(p.faint?Math.atan2(Math.sin(delta),Math.cos(delta)):delta)*.53;
+   const kneeYaw=p.yaw+(p.pelvisPitch!=null?Math.atan2(Math.sin(delta),Math.cos(delta)):delta)*.53;
    // In a supine pose the bend plane faces up, away from the ankle.
    const bend=p.pelvisPitch??0;
    const kneecap=v(Math.sin(kneeYaw)*Math.cos(bend),-Math.sin(bend),Math.cos(kneeYaw)*Math.cos(bend)).add(pos(bone['Thigh_'+s]));

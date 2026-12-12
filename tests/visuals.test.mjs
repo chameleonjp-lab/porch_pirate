@@ -246,7 +246,8 @@ test('all eight dressed models settle on one level with head, waist, hands and h
   assert.ok(Math.abs(pos('Head').y-pos('Hips').y)<.10,id+' arched back');
   // Skin, hair, shoes and accessories are the actual surfaces the viewer sees.
   // The suit includes the thighs, so split it along the long axis of the body.
-  const gap={waist:Infinity,back:Infinity,head:Infinity,hands:Infinity,heels:Infinity};
+  const gap={waist:Infinity,back:Infinity,head:Infinity,
+   handsL:Infinity,handsR:Infinity,heelsL:Infinity,heelsR:Infinity};
   const v=new T.Vector3();
   rig.root.traverseVisible(mesh=>{
    if(!mesh.isMesh)return;
@@ -259,6 +260,10 @@ test('all eight dressed models settle on one level with head, waist, hands and h
    for(let i=0;i<mesh.geometry.attributes.position.count;i++){
     mesh.getVertexPosition(i,v);v.applyMatrix4(mesh.matrixWorld);
     let key=part;
+    if(part==='hands'||part==='heels'){
+     const side=(v.x-x)*Math.cos(pose.yaw)-(v.z-z)*Math.sin(pose.yaw);
+     key+=side>0?'L':'R';
+    }
     if(m==='Suit wool'){
      const along=(v.x-x)*Math.sin(pose.yaw)+(v.z-z)*Math.cos(pose.yaw);
      if(along>=.17)continue;
@@ -273,5 +278,33 @@ test('all eight dressed models settle on one level with head, waist, hands and h
   rig.pose(samplePose(actor));
   const hood=rig.root.getObjectByName('Folded hood');
   if(hood)assert.equal(hood.scale.z,1);
+ }
+});
+
+test('wrists sweep clear of shoulders and knees keep the same bend plane throughout a faint',async()=>{
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const {DEVIL,devilTime}=await import('../src/game/devil.mjs');
+ const joints=['Forearm_l','Forearm_r','Hand_l','Hand_r','Shin_l','Shin_r'];
+ for(const id of ['sprinter','cautious','scooter','motorbike']){
+  const rig=dress(src,id);
+  for(const local of [TYPES[id].grab+.69,TYPES[id].dur-.1]){
+   const actor=actorAt(id,local,4,0,0,9),plan=performanceFor(actor,{kit:DEVIL});
+   const prev={};
+   for(let frame=-36;frame<=50;frame++){
+    const t=devilTime.fall+frame/60;
+    rig.pose(act(samplePose(actor),actor,plan,t));
+    rig.root.updateMatrixWorld(true);
+    for(const name of joints){
+     const point=rig.bone[name].getWorldPosition(new T.Vector3());
+     const q=rig.bone[name].getWorldQuaternion(new T.Quaternion());
+     if(prev[name]){
+      const label=id+' '+name+' at '+t;
+      assert.ok(q.angleTo(prev[name].q)<.35,label+' sudden rotation');
+      assert.ok(point.distanceTo(prev[name].point)<.135,label+' sudden displacement');
+     }
+     prev[name]={q,point};
+    }
+   }
+  }
  }
 });
