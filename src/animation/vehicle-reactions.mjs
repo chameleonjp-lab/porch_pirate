@@ -6,7 +6,7 @@ import {DEVIL} from '../game/devil.mjs';
 import {LOVE} from '../game/love.mjs';
 import {TYPES} from '../game/cast.mjs';
 import {VIEW,porchFloor} from '../render/doorcam.mjs';
-import {travelPose} from './encounters.mjs';
+import {curbPath,travelPose,followRoute} from './travel.mjs';
 import {angle,mix,lerp,smooth,offset} from './stride.mjs';
 import {movePose,samplePose,partnerPose} from './pickup.mjs';
 import {trackedCarX} from './knockout.mjs';
@@ -146,6 +146,7 @@ function witness(a,plan,t,carrier,reduced){
  const startYaw=Math.atan2(carrier.hips[0]-x,carrier.hips[2]-z);
  const yaw=startYaw+angle(startYaw,heading)*turn;
  const q=travelPose(X,Z,yaw,u+1.03);
+ if(u>0)followRoute(q,{distance:dist,at:curbPath(x,z,side,kerb,radius),heading,pace:.99});
  const pace=smooth(u/.33),flinch=smooth((t-.12)/.27)*(1-turn);
  for(let i=0;i<2;i++){
   const s=i*2-1;

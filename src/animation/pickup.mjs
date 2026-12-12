@@ -45,8 +45,9 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
  const adjustHat=!['duo','runner'].includes(a.id)&&!free&&(route===0||a.id==='impostor')?pulse(t,-2.46,-1.86,-1.72,-1.10):0;
  const regrip=!free&&!rider?pulse(t,1.16,1.39,1.51,1.86):0;
  const nod=.39*smooth((sitting-.04)/.68);
- const jogging=a.id==='runner'&&run>.61;
- const hipTurn=s.drive*ground*(.091+.043*run),twist=-beats*(.151-.092*grip+(a.id==='runner'?.082*run:0))+.185*flinch+turnSign*.248*backLook+
+ const turnAhead=s.lead*ground*(1-crouch);
+ const bank=s.lean*ground*(1-crouch);
+ const hipTurn=s.drive*ground*(.091+.043*run),twist=.42*turnAhead-beats*(.151-.092*grip+(a.id==='runner'?.082*run:0))+.185*flinch+turnSign*.248*backLook+
   .036*walk*weight+.051*Math.sin(3.37*a.local)*(.5-.5*walk)+.086*steer;
  const forward=fromYaw(yaw),right=fromYaw(yaw+Math.PI/2);
  const local=(x,y,z)=>offset(root,yaw,x,y,z);
@@ -56,7 +57,7 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
   -.12*crouch-.048*brace-(motor?.10:.038)*steer);
  const lean=(crew?.116:.158)*taunt+.018*beat*taunt+.034*walk+(a.id==='runner'?.124:.111)*run+.281*crouch-.178*recoil+.086*check+(motor?.135:.078)*steer+.142*sitting+
   breath+.015*regrip+.009*weight*walk;
- const shoulder=offset(hips,yaw,.092*flinch-.62*strideSide+taunt*((crew?.033:-.038)+.018*beat)+(.022-.39*(board?.lean||0))*steer,.49-.167*crouch-.015*run+breath-.034*taunt+.026*brace,lean);
+ const shoulder=offset(hips,yaw,bank+.092*flinch-.62*strideSide+taunt*((crew?.033:-.038)+.018*beat)+(.022-.39*(board?.lean||0))*steer,.49-.167*crouch-.015*run+breath-.034*taunt+.026*brace,lean);
  const chest=mix(hips,shoulder,.68);
  const head=offset(shoulder,yaw,-strideSide*.4,.222-.048*crouch+.028*recoil-.076*sitting-.025*taunt+.013*beat*taunt,.057*taunt+.092*crouch-.098*recoil+.067*check);
  const carryYaw=yaw+twist*.61+.08*flinch;
@@ -75,7 +76,7 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
   side*scan*(peek-(cautious?.84:.36)*pulse(t,-2.42,-2.11,-1.94,-1.6));
  const glanceBack=free?0:side*(1-recoil)*pulse(a.local,b.look[0]-.15,b.look[0]+.15,b.look[1],b.look[1]+.34)*.52;
  const lead=pass?0:turnSign*(.60*pulse(t+(crew?.65:0),.154,.39,.49,.772)-.145*pulse(t+(crew?.65:0),.697,.86,.91,1.11));
- const headTurn=Math.max(-1.23,Math.min(1.23,(glance+glanceBack+lead)*(1-steer)-.34*flinch+turnSign*.956*backLook-.068*beats+.23*check*Math.sin(age===Infinity?0:age*12)));
+ const headTurn=Math.max(-1.23,Math.min(1.23,(glance+glanceBack+lead+turnAhead)*(1-steer)-.34*flinch+turnSign*.956*backLook-.068*beats+.23*check*Math.sin(age===Infinity?0:age*12)));
  const down=free?0:Math.max(check*(.95-.82*backLook),pulse(t,-.91,-.46,.082,.448));
  const look=norm(mix(add(fromYaw(yaw+headTurn),[0,-.04+.29*recoil+.065*run-.215*nod,0]),norm(sub(parcel.center,head)),down));
  const blink=reduced?0:Math.max(pulse((a.local+.213*route+.087*slot)%2.81,.662,.72,.736,.827),pulse(age,0,.044,.105,.196),pulse(age,.50,.57,.60,.69));
@@ -115,12 +116,12 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
   const sweep=arm*k*(beats-.132*weight),ease=.5+.5*k*beats;
   const sway=k*.015*Math.sin(3.3*a.local+.54*route);
   const swing=offset(hips,yaw,k*(.243+.049*build+.015*Math.abs(beats)+.029*upper),-.124+.085*run+.087*upper+.113*ease*ease+.014*weight*k,.055+sweep+.067*run+sway);
-  if(a.id==='runner'){
+  if(run>0){
    // Drive bent elbows behind the ribs and recover the opposite hand
    // forward, synced to the planted shoe. Carrying uses both grip points.
    const u=k*Math.cos(s.phase-.31);
    const athletic=offset(shoulder,yaw,k*(.206-.075*u),-.174+.176*u,.177+.27*u);
-   swing.splice(0,3,...mix(swing,athletic,run));
+   swing.splice(0,3,...mix(swing,athletic,run*(a.id==='runner'?1:.79)));
   }
   // A forward arc keeps the forearm outside the chest as a hand rises.
   const touch=offset(head,yaw+headTurn*.42,-.086,.046,.136);
@@ -147,7 +148,9 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
   const poleArm=add(scale(forward,-.90+.38*grip),add(scale(right,k*(.17+.16*grip)),[0,-.44-.54*grip,0]));
   shoulders.push(from);hands.push(hand);elbows.push(bend(from,hand,poleArm,.277,.319));
  }
- return {support:jogging?legs.map(leg=>leg.support):null,point:taunt&&!crew?taunt:0,relaxed,hips,chest,head,shoulder,look,yaw,gestures,beats,hipTurn,twist,forward,handGrips,shield,shoulders,elbows,hands,kneeStarts,knees,feet,planted,contact,steps,
+ // Do not let a long recovery swing pull the pelvis down on the stance leg.
+ const support=legs.map(leg=>lerp(leg.support,1,Math.max(steer,sitting)));
+ return {support,point:taunt&&!crew?taunt:0,relaxed,hips,chest,head,shoulder,look,yaw,gestures,beats,hipTurn,twist,forward,handGrips,shield,shoulders,elbows,hands,kneeStarts,knees,feet,planted,contact,steps,
   footYaw,footPitch,parcel,crouch,recoil,check,walk,run,grip,expression,steer,weight,brace,board,sitting,seated:sitting>.985};
 }
 export const pullIn=time=>-9.2*(1-smooth((time+1.52)/.84));

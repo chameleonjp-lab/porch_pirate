@@ -15,10 +15,13 @@ const PI=Math.PI,ankle=.0755;
 const leftEdge=OWN_CAR[0]+.96+.525;
 function steerClear(root,yaw){
  const d=root[0]-leftEdge,w=.44;
- if(d>=w)return {root,yaw};
+ // Release the driveway clearance continuously once past the bumper.
+ // The street arc starts on the original tangent, outside the parked car.
+ if(d>=w||root[2]<=-1.88)return {root,yaw};
+ const clear=smooth((root[2]+1.88)/1.25);
  const u=Math.max(0,(d+w)/(2*w));
- root[0]=leftEdge+w*u*u;
- return {root,yaw:Math.atan2(Math.sin(yaw)*u,Math.cos(yaw))};
+ root[0]=lerp(root[0],leftEdge+w*u*u,clear);
+ return {root,yaw:Math.atan2(Math.sin(yaw)*lerp(1,u,clear),Math.cos(yaw))};
 }
 const styles={
  // step seconds in / out / running / pelvis sway / head turn / arm swing
@@ -147,7 +150,10 @@ function pathFor(a,slot){
   const {root,yaw}=path(style==='pose'?leanIn:stop?arrive:pivot?time+(time-go>.34?.125:.041):time+duration*.46);
   const wide=style==='pose'?.179:stop?.128:pivot?.112:lerp(.082,.069,speed);
   const at=offset(root,yaw,wide*k,0,style==='pose'?.018+k*(crew?-.115:.091):stop?.051+k*.024:pivot?-.004:-.011);
-  if(pivot)at[0]+=turnSign*(time-go>.34?.029:-.066);
+  if(pivot){
+   at[0]+=turnSign*(time-go>.34?.029:-.104);
+   if(time-go<.34)at[2]-=.035;
+  }
   at[1]=porchFloor(at[0],at[2]);
   const surface=shoeSurface(at);
   const pitch=stop||pivot?0:lerp(-.155,-.044,speed);
@@ -186,12 +192,27 @@ function pathFor(a,slot){
   tracks[outside].at(-1).release=go+.752;
   let time=go+.733;
   for(let j=0;time<b.dur+12;j++){
-   const power=rider?0:run*(b.car?1-smooth((time-entry+.97)/.66):1);
    const before=path(time).root,after=path(time+.27).root;
    const speed=Math.hypot(after[0]-before[0],after[2]-before[2])/.27;
+   const power=rider?0:run*smooth((speed-1.28)/.79);
    const dt=Math.min(jog?.37:exit,Math.max(.305,lerp(.655,jog?.991:.866,power)/Math.max(.1,speed)))*(1+.031*Math.sin(j*2.23+route*.91+slot)+.028*(j%2-.5));
    step((1-outside)^(j&1),time,dt,power,'stride',n+5+j);
    time+=dt;
+  }
+ }
+ // Place the turning foot looking into the turn. If the body would
+ // out-turn it, raise the heel and swivel about a fixed toe or heel contact.
+ if(!pass)for(const track of tracks)for(const step of track){
+  if(step.style!=='pivot'&&step.style!=='stop')continue;
+  const start=path(step.time).yaw,end=path(step.release).yaw;
+  if(step.style==='pivot'&&step.time<go+.34){
+   step.yaw=start+angle(start,end)*.30;
+   step.heel=true;
+  }
+  const delta=angle(step.yaw,end);
+  if(Math.abs(delta)>.59){
+   step.swivel=delta-Math.sign(delta)*(step.heel?.42:.56);
+   step.swivelAt=Math.max(go,step.time)+.035;
   }
  }
  const all=tracks.flat().sort((a,b)=>a.time-b.time);
@@ -211,10 +232,16 @@ function footAt(track,t){
  const s=track[idx],n=track[idx+1]??s;
  const time=t-s.time;
  const swing=t>s.release&&n!==s;
- const roll=['stop','pose'].includes(s.style)?0:s.style==='pivot'?.29:lerp(.35,.58,s.speed);
+ const roll=s.heel?-.164:s.swivel?.235:['stop','pose'].includes(s.style)?0:s.style==='pivot'?.29:lerp(.35,.58,s.speed);
  let at=s.at,yaw=s.yaw,pitch,lift=0;
+ const swivel=s.swivel?smooth((t-s.swivelAt)/(s.release-s.swivelAt)):0;
+ if(swivel){
+  yaw+=s.swivel*swivel;
+  const pivot=s.heel?-.09:.20;
+  at=offset(offset(at,s.yaw,0,0,pivot),yaw,0,0,-pivot);
+ }
  if(!swing){
-  pitch=s.pitch*(1-smooth(time/(s.dt*.18)))+roll*smooth(1-(s.release-t)/(s.dt*.31));
+  pitch=s.pitch*(1-smooth(time/(s.dt*.18)))+roll*(s.swivel?swivel:smooth(1-(s.release-t)/(s.dt*.31)));
  }else{
   // Start with the heel tucked up behind the body. During recovery the
   // knee leads the ankle forward, then the shoe opens to the next heel strike.
@@ -222,8 +249,8 @@ function footAt(track,t){
   const pivot=n.style==='pivot',flight=Math.sin(PI*u);
   const jogging=s.jog&&power>.25;
   const f=jogging?smooth((u-.058)/.878):smooth(u**(1.05+power*.14));
-  yaw=yawMix(s.yaw,n.yaw,smooth(u));
-  at=mix(s.at,n.at,f);
+  yaw=yawMix(yaw,n.yaw,smooth(u));
+  at=mix(at,n.at,f);
   const side=(s.i*2-1)*flight*(pivot?.052:s.style==='pivot'?.053:.024);
   at=offset(at,yaw,side,0,-power*(jogging?.123:.141)*Math.sin(2*PI*u)*flight);
   if(pivot&&s.style==='stop'&&Math.abs(angle(s.yaw,n.yaw))>2.05){
@@ -248,8 +275,17 @@ export function stride(a,slot=0){
  const t=a.local,{root,yaw,heading,sitting=0}=path(t);
  let walk=pass?1:t<arrive?1-smooth((t-arrive+.43)/.43):smooth((t-go)/.53)*(b.car?1-smooth((t-entry+.86)/.68):1);
  if(a.id==='duo'&&t<arrive)walk*=1-smooth((t-2.64)/.49)*(1-smooth((t-5.47)/.38));
- const run=pass?0:a.id==='duo'&&t<arrive?.58*walk:a.id==='runner'&&t<arrive?1-smooth((t-arrive+.64)/.54):info.run*smooth((t-go-.32)/.42)*(b.car?1-smooth((t-entry+.97)/.66):1);
+ // Blend at the speed of the current route. A backward step after the
+ // close-up is a walk even though the incoming pair approached at a jog.
+ const ahead=path(t+.12),behind=path(t-.12);
+ const speed=Math.hypot(ahead.root[0]-behind.root[0],ahead.root[2]-behind.root[2])/.24;
+ const run=t<arrive?(a.id==='duo'&&t<3.13?.48*walk:a.id==='runner'?1-smooth((t-arrive+.64)/.54):0):
+   info.run*smooth((speed-1.28)/.79)*smooth((t-go-.32)/.42)*(b.car?1-smooth((t-entry+.97)/.66):1);
  const legs=tracks.map(track=>footAt(track,t));
+ // Look into a curve before the hips arrive. Only predict while travelling
+ // so that a stop, a look around or a seated pose keeps its own timing.
+ const lead=walk*(1-sitting)*Math.max(-.46,Math.min(.46,angle(yaw,ahead.yaw)));
+ const lean=walk*(1-sitting)*Math.max(-.066,Math.min(.066,angle(behind.yaw,ahead.yaw)*speed*.044));
  const j=Math.max(0,all.findLastIndex(s=>s.time<=t)),now=all[j],next=all[j+1]??now;
  const q=sat((t-now.time)/Math.max(.001,next.time-now.time));
  const phase=PI*(now.i+q);
@@ -270,5 +306,5 @@ export function stride(a,slot=0){
   }
  }
  if(b.car&&t>entry-.29)floor=lerp(floor,.047,smooth((t-entry+.29)/.32));
- return {root,yaw,heading,sitting,walk,run,legs,phase,rise,weight,beats,drive,floor,info};
+ return {root,yaw,heading,sitting,walk,run,legs,lead,lean,phase,rise,weight,beats,drive,floor,info};
 }
