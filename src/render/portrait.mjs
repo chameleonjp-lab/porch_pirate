@@ -69,7 +69,6 @@ function complexion(f){
   wash(k*31,37,22,8,f.mature?'#59332732':'#58344119');
   wash(k*9.5,-4.4,4.8,2.1,'#30090ccb');
   wash(k*15,0,4.7,6,'#8443334d');
-  wash(k*26,-29.5,5,3.7,'#7438274a');
   wash(k*57,46,9,11,f.mature?'#613b322a':'#753f3314');
   if(f.mature)for(let line=0;line<3;line++){
    g.lineWidth=.44;g.strokeStyle='#552d2526';g.beginPath();g.moveTo(k*52,44-line*1.2);
@@ -130,8 +129,11 @@ export function shapeSkin(o,id,skin){
   const chin=bell((y0+61)/18)*bell(x0/29)*front;
   const jaw=bell((y0+41)/36)*smooth((z0+17)/56)*smooth((abs-17)/27);
   const neck=smooth((-y0-52)/35)*(1-smooth((-y0-104)/51));
-  const x=x0*(1+(f.width-1)*bell((y0-29)/83)+(f.jaw-1)*.68*jaw+
-    (f.heavy?.054:0)*bell((y0+5)/56)-neck*(f.woman?.21:.11));
+  // Keep the original mouth seam inside the narrowest moving lip span.
+  // Its old corners otherwise show through the cheeks during a shout.
+  const seam=smooth((z0-55)/20)*bell((y0+31)/8)*(1-smooth((abs-21)/17));
+  const x=x0*(1-.39*seam+(f.width-1)*bell((y0-29)/83)+(f.jaw-1)*.68*jaw+
+    (f.heavy?.054:0)*bell((y0+5)/56)-neck*(f.woman?.21:.11)-.085*bell((y0+123)/19));
   const u=Math.abs(x),y=y0+chin*f.chin*800;
   const orbital=bell((u-32)/24)*bell((y-47)/15)*front;
   const nose=bell(x/13)*bell((y-7)/20)*front;
@@ -166,8 +168,10 @@ export function shapeSkin(o,id,skin){
   const arc=x+Math.sign(x)*side*32;
   uv.setXY(i,Math.min(1,Math.max(0,.5+arc*2.45/512)),z0<0||y< -85?0:Math.min(1,Math.max(0,.5+(y-14)*2.45/512)));
   const grain=noise(i,13)-.5;
+  // Diffuse shadow where the jaw turns underneath the chin.
+  const underChin=bell((y+72)/14)*smooth((z0-24)/32);
   const ao=(1-.23*orbital)*(1-.56*nostril)*(1-.072*philtrum)*
-   (1-.13*bell((y+48)/4.8)*bell(u/24)*front)*(1-.08*cheekHollow);
+   (1-.13*bell((y+48)/4.8)*bell(u/24)*front)*(1-.08*cheekHollow)*(1-.18*underChin);
   const warmth=cheek*.074+wing*.055+nose*.052;
   const jawline=-48+.026*(Math.min(u,55)-10)**2+(f.bearded?9:0);
   const hairline=smooth((jawline-y)/(f.bearded?12:21))*smooth((-y+4)/19);

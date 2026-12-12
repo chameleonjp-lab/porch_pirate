@@ -80,7 +80,7 @@ function eye(parent,k,profile,skin,texture){
    const z=y=>orbitalDepth(x,y)+ridge;
    for(let j=0;j<=4;j++){
     const v=j*.25,y=mix(bottom,top,v);
-    globe.point(i,j,x,y,z(y)+.86*arc*Math.sin(Math.PI*v),
+    globe.point(i,j,x,y,z(y)+.86*arc*awake*Math.sin(Math.PI*v),
       .5+(x-irisX)*30/(256*radius),.5+(y-irisY)*30/(128*radius));
    }
    const lash=(woman?1.32:.96)*arc+.09;
@@ -121,25 +121,27 @@ function lips(parent,f,skin){
   const levels=[0,.10*tongue,.23*tongue,.34*tongue,.73,1];
   for(let j=0;j<=n;j++){
    const t=j*2/n-1,u=Math.abs(t),x=t*half;
-   const arc=Math.max(.0001,1-u*u)**.69;
-   const line=-30.6+(.88-8.7*open)*t*t-.6*gauss(t/.24)+grin*5.2*t*t+1.65*smirk*t-anger*4.8*t*t;
+   const arc=Math.max(0,1-u*u)**.69;
+   // A raised voice still has one continuous corner on either side.
+   const corner=.88-8.7*open+(5.2*grin-4.8*anger)*(1-.58*open);
+   const line=-30.6+corner*t*t-.6*gauss(t/.24)+1.65*smirk*t;
    const gap=.59*arc+open*22.7*arc;
    const roof=line+open*3.25*arc,bottom=roof-gap;
    const bow=arc*(4.2+1.62*gauss((u-.27)/.18)-.62*u)*f.fullness*(1-.2*open);
    const pad=arc*5.8*f.fullness*(1-.18*grin);
    const base=lipDepth(x)+1.25+1.02*arc;
    const depth=base+1.8*arc;
-   const retreat=open*(1.3+2.4*arc);
+   const retreat=open*3.7*arc;
    const jaw=depth-retreat;
    const chin=bottom-1.15*pad;
-   upper.point(j,0,x,roof-.1,depth+.15);
+   upper.point(j,0,x,roof-.1*arc,depth+.15*arc);
    upper.point(j,1,x,roof+bow*.29,depth+2.48*arc);
    upper.point(j,2,x,roof+bow*.77,depth+1.25*arc);
-   upper.point(j,3,x,roof+bow*1.26,base-3.5);
-   lower.point(j,0,x,chin,base-4.8-retreat);
+   upper.point(j,3,x,roof+bow*1.26,base-3.5*arc);
+   lower.point(j,0,x,chin,base-4.8*arc-retreat);
    lower.point(j,1,x,bottom-pad*.62,jaw+1.66*arc);
    lower.point(j,2,x,bottom-pad*.34,jaw+2.2*arc);
-   lower.point(j,3,x,bottom+.12,jaw+.21);
+   lower.point(j,3,x,bottom+.12*arc,jaw+.21*arc);
    // Restrict teeth and tongue to the moving aperture. They close with
    // the lips and never become separate floating pieces in profile.
    for(const [r,v] of levels.entries())

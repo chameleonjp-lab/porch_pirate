@@ -145,9 +145,11 @@ function headwear(parent,id,look,route){
  }
  if(id==='officer'||id==='deputy'){
   cord([[-.113,.113,0],[-.083,.106,.107],[0,.104,.134],[.083,.106,.107],[.113,.113,0]],.005,trim);
+  // Seat the existing visor, braid and badge on the cap band.
+  put(new T.CylinderGeometry(.112,.10,.038,40),cap,0,.106,-.003,1,1,1.25);
   bulb(cap,0,.147,-.012,.129,.058,.143);
   bulb('#151622',0,.092,.097,.113,.013,.095);
-  bulb(trim,0,.137,.13,.023,.026,.007);
+  bulb(trim,0,.137,.13,.023,.026,.009);
   box(trim,0,.106,.119,.143,.007,.009);
   return;
  }

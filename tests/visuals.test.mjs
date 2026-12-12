@@ -437,6 +437,13 @@ test('all 24 faces on both body meshes close the lids, hinge the jaw and rewind 
     rig.root.updateMatrixWorld(true);
     rig.face.traverse(checkMesh);
     const cavity=mesh('Mouth opening'),teeth=mesh('Upper teeth');
+    // A shout must not split the corners in profile. Check all three
+    // coordinates rather than relying on a frontal view.
+    const upper=mesh('Upper lip'),lower=mesh('Lower lip');
+    for(const i of [0,upper.count-4]){
+     const edge=new T.Vector3().fromBufferAttribute(upper,i);
+     assert.ok(edge.distanceTo(new T.Vector3().fromBufferAttribute(lower,i+3))<1e-7,id);
+    }
     for(let j=0;j<teeth.count/3;j++){
      assert.ok(teeth.getY(3*j)>=cavity.getY(6*j)-1e-7,id);
      assert.ok(teeth.getY(3*j+2)<=cavity.getY(6*j+5)+1e-7,id);
@@ -461,7 +468,7 @@ test('all 24 faces on both body meshes close the lids, hinge the jaw and rewind 
    const jaw=skin.morphTargetDictionary.Fear;
    assert.equal(skin.morphTargetInfluences[jaw],1);
    assert.ok(skin.geometry.morphAttributes.position[jaw].array.some(v=>v<-.012),id);
-   motion({open:.55,anger:1,brow:-.008,gazeX:.004});
+   for(const open of [.02,.25,.55,.85,1])motion({open,anger:1,brow:-.008,gazeX:.004});
    motion({open:.14,smirk:-1});
    assert.equal(skin.morphTargetInfluences[skin.morphTargetDictionary.Relief],1);
    motion({});motion({});
