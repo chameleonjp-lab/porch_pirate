@@ -15,7 +15,7 @@ test('the rear-seat frame controls reaction, scoring and release at both car doo
  for(const id of ['car_team','boss']){
   const boundary=TYPES[id].dur-1.48+.36;
   for(const dt of [-.62,-.25,-.16,-.01,-1e-6,0,1e-6,.29]){
-   const a=actorAt(id,boundary+dt),seat=vehicleState(a);
+   const a=actorAt(id,boundary+dt,3),seat=vehicleState(a);
    for(const kit of [0,3]){
     const line=performanceFor(a,{kit},0,'panic');
     assert.equal(line.kind==='cabin',seat.rearSeat,id+' '+dt);
@@ -53,9 +53,9 @@ test('pit window includes landing, excludes timeout, and charges one cleanup on 
  const day=daySpec(4),ev=day.events[0],a={...actorAt('sprinter',3.82,0,0,2),load:9};
  const fall=outcome(a,4,{seed:190},day);
  const line=performanceFor(a,{kit:4,pitCenter:fall.spray.at},0,'shout');
- assert.ok(!canBurst(line,.59999));assert.ok(canBurst(line,.6));
- assert.ok(canBurst(line,4.13999));assert.ok(!canBurst(line,4.14));
- for(const age of [.6,4.13999])for(const kit of [0,1,2,3]){
+ assert.ok(!canBurst(line,.65));assert.ok(canBurst(line,.67));
+ assert.ok(canBurst(line,5.73999));assert.ok(!canBurst(line,5.741));
+ for(const age of [.67,5.73999])for(const kit of [0,1,2,3]){
   const next=burstInPit(line,kit,age);
   const state=impactContext(a,0,ev,ev.delay+a.local+age,day,kit,next);
   const box=outcome(a,kit,{...state,seed:766},day),result=pitCombo(fall,box);
@@ -127,17 +127,17 @@ test('every route offers a yard action while on foot, and the scooter is outside
 });
 
 test('all signal levels, visitors and routes expose a usable green frame before range ends',()=>{
- for(const id of Object.keys(TYPES))for(let level=1;level<=9;level++)for(let route=0;route<5;route++){
+ for(const id of Object.keys(TYPES))for(let level=1;level<=5;level++)for(let route=0;route<5;route++){
   const end=rangeExit(id,route,level);
   let green=0;
   for(let at=TYPES[id].grab;at<end;at+=.04){
-   const a=actorAt(id,at,0,0,route,level);
+   const a=actorAt(id,at,level-1,0,route);
    assert.ok(a.active&&a.distance<=a.limit+.001);
    if(preciseAim(a)){
-    green++;if(TYPES[id].car)assert.ok(a.enclosed);
+    green++;if(TYPES[id].car)assert.equal(a.enclosed,level>=4);
    }
   }
   assert.ok(green>=4,id+' '+route+' '+level);
-  assert.equal(actorAt(id,end,0,0,route,level).active,false);
+  assert.equal(actorAt(id,end,level-1,0,route).active,false);
  }
 });

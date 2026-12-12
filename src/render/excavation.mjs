@@ -3,6 +3,8 @@ import {OWN_CAR,PORCH,porchFloor} from './doorcam.mjs';
 import {smooth} from '../animation/stride.mjs';
 import {noise} from './realism.mjs';
 export const RADIUS=1.08,DEPTH=.96;
+export const pitDepth=(level=1)=>(96+8*(level-1))/100;
+export const pitExtra=(level=1)=>(level-1)*.2;
 // The outer soil lip needs a little more room than the opening. Keep the
 // approach to the steps and the edge of the parking bay intact.
 export function pitOrigin([x,,z],parked,board){
@@ -12,14 +14,14 @@ export function pitOrigin([x,,z],parked,board){
  z=Math.min(z,PORCH.stepOne-lip);
  return [x,porchFloor(x,z),z];
 }
-export const windowStart=.6;
+export const windowStart=plan=>Math.max(.6,.095+Math.sqrt(2*(plan.depth??DEPTH)/9.81));
 export const windowEnd=plan=>plan.duration-1.38;
-export const canBurst=(plan,t)=>!!plan?.pit&&plan.burstAt==null&&t>=windowStart&&t<windowEnd(plan);
-export function sinkAt(t,duration){
- const down=Math.max(0,t-.095),land=Math.sqrt(2*DEPTH/9.81);
+export const canBurst=(plan,t)=>!!plan?.pit&&plan.burstAt==null&&t>=windowStart(plan)&&t<windowEnd(plan);
+export function sinkAt(t,duration,depth=DEPTH){
+ const down=Math.max(0,t-.095),land=Math.sqrt(2*depth/9.81);
  const impact=Math.max(0,down-land);
  const rebound=.035*Math.sin(Math.PI*Math.min(1,impact/.155));
- return (Math.min(DEPTH,4.905*down**2)-rebound)*(1-smooth((t-duration+1.17)/.84));
+ return (Math.min(depth,4.905*down**2)-rebound)*(1-smooth((t-duration+1.17)/.84));
 }
 export const insidePit=(pit,x,z)=>!!pit&&Math.hypot(x-pit[0],z-pit[2])<RADIUS;
 export function excavation(){
@@ -57,9 +59,12 @@ export function excavation(){
  ground.rotation.x=-Math.PI/2;ground.renderOrder=-50;
  const hole=new T.Group();hole.add(ground,shell);
  hole.visible=false;shell.receiveShadow=true;
- return {hole,update(center,age,duration){
+ return {hole,update(center,age,duration,depth=DEPTH){
   const open=smooth(age/.154)*(1-smooth((age-duration+.33)/.31));
   hole.visible=open>.01;
-  if(hole.visible){hole.position.fromArray(center);hole.scale.set(open,open,open)}
+  if(hole.visible){
+   hole.position.fromArray(center);hole.scale.setScalar(open);
+   shell.scale.y=depth/DEPTH;
+  }
  }};
 }

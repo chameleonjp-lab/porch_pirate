@@ -32,11 +32,11 @@ test('cleanup uses the same bystander coordinates as render, and nothing outside
  const event={delay:2,actors:['sprinter'],bystander:true},day={n:1,myCar:false};
  let touched=0,clean=0;
  for(let t=5;t<8.4;t+=.025){
-  const a=actorsAt(event,t,day.n,0)[0],state=impactContext(a,0,event,t,day),cross=passerAt(event,t);
+  const a=actorsAt(event,t,day.n,0,3)[0],state=impactContext(a,0,event,t,day),cross=passerAt(event,t);
   if(cross){const p=bystanderPose(cross);assert.equal(p.hips[0],cross.x);assert.equal(p.hips[2],cross.z);}
   if(outcome(a,0,{...state,seed:12}).spray.groups.passer)touched++;else clean++;
  }
  assert.ok(touched>0&&clean>0,`touch=${touched} clean=${clean}`);
- const a=actorAt('car_team',8);
+ const a=actorAt('car_team',8,3);
  assert.deepEqual(Object.keys(outcome(a,0,impactContext(a,0,event,8,day)).spray.groups),['inside']);
 });

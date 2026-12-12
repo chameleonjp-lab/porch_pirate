@@ -52,7 +52,7 @@ function paintLine(kind){
   if(!plan)t=Math.min(stop,hit,t+dt);
   else if(age<plan.duration)age=Math.min(plan.duration,age+dt);
   else t=Math.min(stop,t+dt);
-  const actor={...actorAt(type,t,0,0,route,level),local:t},zoom=$('zoom').checked;
+  const actor={...actorAt(type,t,4,0,route,level),local:t},zoom=$('zoom').checked;
   if(t!==last)for(const cue of movementCues(actor,samplePose(actor),last,run))sound.play(cue.name,cue);
   last=t;
   if(t>=hit&&!plan){

@@ -13,13 +13,15 @@ export const KITS=[
  {name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
 ];
 export const PIT=4,PIT_COST=2800;
-export const LOAD_COST=[0,0,850,1500,2400,3600,4900,6400,8200,10200];
+export const LOAD_COST=[0,0,3200,5200,7800,11000,15000,20000,26000,33000];
+export const loadBonus=level=>12*(level-1);
 export const LOCATIONS=['緑の住宅街','海辺の家','山あいのロッジ','紅葉の和風邸宅'];
 export const periods=['朝','昼','夜'];
-export const inkLevel=(day=1,antenna=0)=>Math.min(5,Math.max(1,day))+Math.max(0,Math.min(4,antenna));
-export const rangeFor=level=>+(9.9+.35*(level-1)).toFixed(2);
+const signalRanges=[5.5,7,8.5,10.2,12.7];
+export const rangeFor=level=>signalRanges[level-1];
+export const reachesCabin=limit=>limit>=signalRanges[3];
 export const DECOYS=[['Chameleon.JP 段ボール',0],['優先配送ラベル',3000],['特急配送ラベル',6500]];
-export const ANTENNA=[0,2100,4500,7800,11000];
+export const ANTENNA=[0,4200,8000,14000,22000];
 const S='sprinter',C='car_team',Q='cautious',K='scooter',F='impostor',P='scout',B='boss';
 const schedule=[[S,Q,P],[C,K,C],[[Q,1],[S,1],[F,1]],[S,[C,1],P],[Q,K,[C,1]],[Q,C,K],[S,C,[B,1]],[F,P,C],[[K,1],[F,1],[P,1]],[F,P,B]];
 export function daySpec(n){
@@ -62,14 +64,16 @@ export function rangeExit(id,route,level){
  }
  return cutoffs.get(key);
 }
-export function actorAt(id,t,antenna=0,decoy=0,route=0,level=inkLevel(1,antenna)){
- const b=TYPES[id],local=Math.max(0,t),end=rangeExit(id,route,level),active=local>=b.grab&&local<end;
+export function actorAt(id,t,antenna=0,decoy=0,route=0,load=1){
+ const level=antenna+1,b=TYPES[id],local=Math.max(0,t),end=rangeExit(id,route,level),active=local>=b.grab&&local<end;
  const inCar=b.car&&local>=rearSeatAt(id),enclosed=inCar&&local>=b.dur-.98;
  const ratio=clamp((local-b.grab)/(end-b.grab),0,1);
  const distance=distanceAt(id,local,route),limit=rangeFor(level);
  const signal=local>=end?0:Math.max(1,Math.min(100,Math.ceil(100*(limit-distance)/(limit-2.24))));
- const zone=local<b.grab+.26?'A':inCar?'D':distance<6.95?'B':'C';
- return {id,local,end,route,level,limit,distance,ratio,signal,active,zone,inCar,enclosed,opening:local>=b.look[0]&&local<=b.look[1]+decoy*.23,
+ // Short-range antennas give a timing opportunity in the yard, before
+ // the car can be reached. The scene's physical curb stays at 6.95 m.
+ const zone=local<b.grab+.26?'A':inCar?'D':distance<Math.min(6.95,limit-1.85)?'B':'C';
+ return {id,local,end,route,load,limit,distance,ratio,signal,active,zone,inCar,enclosed,opening:local>=b.look[0]&&local<=b.look[1]+decoy*.23,
   stage:local<b.grab-1.15?'approach':local<b.grab?'inspect':local>=end?'escape':inCar?'seated':'flee'};
 }
 export function canPit(a){
@@ -77,13 +81,17 @@ export function canPit(a){
  const [x,,z]=stride(a).root;
  return z>.23&&z<3.07&&x>CAM.from[0]-1.28&&x<CAM.from[0]+1.98;
 }
-export const LABEL={timing:'発動距離',face:'顔',body:'服・手',inside:'車内',outside:'逃走車',accomplice:'同行者',wall:'玄関・外壁',yard:'庭・私道',mycar:'自家用車',passer:'通行人',noise:'驚き',pit:'落とし穴',cloud:'色の粉の広がり',chain:'2段命中',combo:'落下後に箱を発動'};
+export const LABEL={timing:'発動距離',face:'顔',body:'服・手',inside:'車内',outside:'逃走車',accomplice:'同行者',wall:'玄関・外壁',yard:'庭・私道',mycar:'自家用車',passer:'通行人',noise:'驚き',pit:'落とし穴',cloud:'色の粉の広がり',chain:'2段命中',combo:'落下後に箱を発動',upgrade:'強化ボーナス'};
 export function preciseAim(a){
- return !!a?.active&&(TYPES[a.id].car?a.enclosed&&a.local>=TYPES[a.id].dur-.72&&a.local<=TYPES[a.id].dur-.08:a.zone==='C'&&a.signal>=10&&a.signal<=24);
+ if(!a?.active)return false;
+ const b=TYPES[a.id];
+ if(b.car&&reachesCabin(a.limit))return a.enclosed&&a.local>=b.dur-.72&&a.local<=b.dur-.08;
+ const left=a.limit-a.distance;
+ return a.zone==='C'&&left>=.4&&left<=Math.max(1.5,(a.limit-2.24)*.22);
 }
 export function outcome(a,kit=0,e={},day={}){
  if(!a?.active||a.stage==='escape'||kit===PIT&&!canPit(a))return miss('範囲外');
- const level=e.level||a.level||1,pit=kit===PIT;
+ const level=e.level??a.load??1,pit=kit===PIT;
  const spray=simulate({...e,pose:e.pose||samplePose(a),inside:a.inCar,kit,level,
   car:TYPES[a.id].car?(a.id==='boss'?'minivan':'sedan'):null,own:!!day.myCar});
  const hits=spray.groups,parts=[],bonuses=[];
@@ -104,8 +112,8 @@ export function outcome(a,kit=0,e={},day={}){
  add('timing',pit?320:distance);
  if(pit){
   const centered=1-Math.abs(1.7-stride(a).root[2])/1.76;
-  add('pit',Math.round(470+centered*260+level*13));
- }else if(kit===2)add('noise',Math.round(371+level*23+(a.inCar?80:0)));
+  add('pit',Math.round(483+centered*260));
+ }else if(kit===2)add('noise',Math.round(394+(a.inCar?80:0)));
  else{
   award('face',hits.face,kit===1?56:47,256);
   award('body',hits.body,kit===1?20:15,342);
@@ -119,6 +127,10 @@ export function outcome(a,kit=0,e={},day={}){
   if(kit===1&&hits.face&&hits.body)add('cloud',73);
   if(kit===3&&[0,1].every(n=>spray.contacts.some(h=>['body','face','inside'].includes(h.key)&&spray.particles[h.id].wave===n)))add('chain',92);
  }
+ // Reward the effect itself once, independently of the distance and
+ // cleanup. A second hit on the same patch is still only one hit.
+ const effect=parts.reduce((sum,p)=>sum+(p.key==='timing'?0:Math.max(0,p.value)),0);
+ add('upgrade',Math.round(effect*loadBonus(level)/100));
  if(!pit){
   if(precise)bonuses.push({label:'狙いどころ',x:1.32});
   else if(edge)bonuses.push({label:'圏外寸前',x:.74});
@@ -157,7 +169,7 @@ export function fromJSON(s){
    if(d.v===1&&Array.isArray(d.owned))for(const id of new Set(d.owned)){
     if(Number.isInteger(id)&&id>=1&&id<=4)x.cash+=[0,350,650,900,1200][id];
    }
-   x.cash=Math.min(1e9,x.cash*10);x.load=inkLevel(x.day,x.antenna);
+   x.cash=Math.min(1e9,x.cash*10);x.load=Math.min(5,x.day)+x.antenna;
   }
   return x;
  }catch{return initial()}

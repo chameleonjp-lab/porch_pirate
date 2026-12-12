@@ -40,9 +40,11 @@ export function launch(a,plan,reduced=false){
   tz=Math.min(5.66,z+(z>-.73&&front<-.14?-1:1)*forward);
  }
  const surface=porchFloor(tx,tz)+.13;
- const vy=pit?4.05:1.66;
+ // Keep the apex clear of the rim for a release lower down in the pit.
+ const depth=plan.depth??DEPTH;
+ const vy=pit?Math.sqrt(4.05**2+19.62*(depth-DEPTH)):1.66;
  const flight=(vy+Math.sqrt(Math.max(.01,vy*vy+19.62*(y-surface))))/9.81;
- return {at,pit,center,yaw,roll,tilt,tx,tz,surface,vy,flight,sign};
+ return {at,pit,depth,center,yaw,roll,tilt,tx,tz,surface,vy,flight,sign};
 }
 export function tossed(q,t){
  const age=Math.min(3,Math.max(0,t-q.at));
@@ -53,7 +55,7 @@ export function tossed(q,t){
  const bounce=Math.max(0,after*(.84-4.905*after));
  const u=1-smooth(after/.22);
  const angle=f*Math.PI*q.sign;
- const floor=porchFloor(X,Z)+.13-(insidePit(q.pit,X,Z)?DEPTH:0);
+ const floor=porchFloor(X,Z)+.13-(insidePit(q.pit,X,Z)?q.depth:0);
  const height=f<1?y+q.vy*age-4.905*age*age:floor+bounce;
  const roll=(1-f)*q.roll+angle+.25*u*Math.sin(after*19);
  const tilt=q.tilt*(1-f)+.56*Math.sin(Math.PI*f);

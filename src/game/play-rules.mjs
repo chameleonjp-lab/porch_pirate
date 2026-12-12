@@ -1,16 +1,15 @@
-import {actorAt,miss,TYPES,inkLevel,driverSeatAt} from './core.mjs';
+import {actorAt,miss,TYPES,driverSeatAt} from './core.mjs';
 import {DOOR} from '../render/doorcam.mjs';
 import {SECOND_BURST} from './paint-contact.mjs';
 import {act} from '../animation/performance.mjs';
 import {samplePose,partnerPose,bystanderPose} from '../animation/pickup.mjs';
 
-export {inkLevel};
 export {OWN_CAR} from './paint-contact.mjs';
-export function actorsAt(event,time,day,idx,antenna=0,decoy=0){
+export function actorsAt(event,time,day,idx,antenna=0,decoy=0,load=1){
  if(!event)return [];
  const id=event.actors[0],local=time-event.delay;
  if(local<(id==='scooter'?0:-1.52))return [];
- return [{...actorAt(id,local,antenna,decoy,(day*13+idx*7)%5,inkLevel(day,antenna)),local,entered:true}];
+ return [{...actorAt(id,local,antenna,decoy,(day*13+idx*7)%5,load),local,entered:true}];
 }
 // A passer starts beyond the edge, after the box has cleared the ground.
 // Run their clock independently while a startled visitor has stopped.
@@ -34,7 +33,7 @@ export function impactContext(actor,slot,event,time,day,kit=0,plan=null,reduced=
  const at=passerAt(event,time);
  const partner=event.crew&&actor.local<driverSeatAt(actor.id)?partnerPose(actor):null;
  const start=plan?.burstAt??0;
- const context={level:actor.load??actor.level??1,pose:act(samplePose(actor,slot),actor,plan,start,reduced),partner,passer:at&&bystanderPose(at),pit:plan?.pitCenter};
+ const context={level:actor.load??1,pose:act(samplePose(actor,slot),actor,plan,start,reduced),partner,passer:at&&bystanderPose(at),pit:plan?.pitCenter,depth:plan?.depth};
  if(kit!==2&&kit!==4&&!actor.inCar){
   context.movingPose=age=>{
    const lift=Math.min(age,Math.max(0,TYPES[actor.id].grab+.42-actor.local));

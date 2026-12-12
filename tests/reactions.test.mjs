@@ -40,7 +40,7 @@ test('running follows pickup and is not just the walk at double playback',()=>{
  assert.equal(a.run,0);assert.equal(c.run,0);assert.ok(b.run>.96);
 });
 test('paint marks arrive after flight time and the closed cabin cannot stain the ground',async()=>{
- assert.deepEqual(outcome(actorAt('car_team',8)).spray.floor,[]);
+ assert.deepEqual(outcome(actorAt('car_team',8,3)).spray.floor,[]);
  const entries=outcome(actorAt('sprinter',3.1)).spray.floor;
  assert.ok(entries.length>30);
  assert.ok(entries.every(e=>e.hitMs>=0&&e.hitMs<=1300));

@@ -133,7 +133,7 @@ export function makeScene(root,onDisplayChange){
   const elapsed=params.plan?(params.actTime-(params.plan.burstAt??0))*1000:Infinity;
   pit.hole.visible=false;
   if(params.plan?.pit&&params.actTime<params.plan.duration){
-   pit.update(params.plan.pitCenter??spray.at,params.actTime,params.plan.duration);
+   pit.update(params.plan.pitCenter??spray.at,params.actTime,params.plan.duration,params.plan.depth);
   }
   const own=garage.suv.car;own.visible=!!day.myCar;
   if(own.visible){

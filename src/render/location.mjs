@@ -133,7 +133,9 @@ export function locationArt(root){
   ctx.fill();ctx.restore();
  }
  function parcel(p){
-  const v=p.center,h=Math.max(0,v[1]-porchFloor(v[0],v[2])-.13);
+  const v=p.center,floor=porchFloor(v[0],v[2]);
+  if(v[1]<floor)return;
+  const h=Math.max(0,v[1]-floor-.13);
   shade(v,.36+h*.1,.184,.55/(1+3*h),.035,.034);
   if(h>.08)return;
   ctx.save();ctx.fillStyle='#150c0e60';ctx.beginPath();
