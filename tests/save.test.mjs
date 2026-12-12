@@ -113,3 +113,31 @@ test('at the day limit, replays can improve the best but do not repeatedly pay o
  assert.equal(second.data.day,day);assert.equal(second.data.cash,250);
  assert.equal(second.data.bestV2,500);
 });
+
+test('keep legitimate same-day upgrades but never charge a replacement save',()=>{
+ const start={...initial(),day:12,cash:12000,load:4,antenna:1,pit:true,guide:true,zoom:true,decoy:1,owned:[0,5],colorMask:3};
+ for(const change of [{load:3},{antenna:0},{decoy:0},{pit:false},{guide:false},{zoom:false},
+  {owned:[0]},{colorMask:1},{cash:2500}]){
+  const restored={...start,...change};
+  const result=settleDay(restored,12,-10000,start);
+  assert.equal(result.restored,true,JSON.stringify(change));assert.equal(result.data,restored);
+ }
+ const bought=order(start,'kit',1);
+ const result=settleDay({...bought,paint:2,sound:false},12,1700,start);
+ assert.equal(result.data.cash,12450);
+ assert.equal(result.data.day,13);assert.equal(result.data.paint,2);
+ assert.deepEqual(result.data.owned,[0,1,5]);
+});
+
+test('a later restored record without the starting equipment must not inherit the stale best',()=>{
+ const start={...initial(),day:12,cash:9000,owned:[0,1,3],load:3,pit:true,colorMask:2};
+ const other={...initial(),day:16,cash:8800,bestV2:250};
+ const blocked=settleDay(other,12,6700,start);
+ assert.equal(blocked.data,other);
+ assert.equal(blocked.restored,true);
+ // A real second finish in another tab may raise the best, without extra credit.
+ const finished=settleDay(start,12,250,start).data;
+ const again=settleDay(order(finished,'kit',2),12,6700,start);
+ assert.equal(again.credit,0);assert.equal(again.data.bestV2,6700);
+ assert.equal(again.data.cash,7550);assert.ok(again.repeated);
+});

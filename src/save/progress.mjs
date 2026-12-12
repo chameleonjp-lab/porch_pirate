@@ -1,5 +1,6 @@
+import {colors,hasColor} from '../game/palette.mjs';
 import {L} from '../i18n/index.mjs';
-import {fromJSON,initial} from '../game/core.mjs';
+import {fromJSON,initial,order} from '../game/core.mjs';
 import {pack,readableSave,FORMAT,MAX_BALANCE,MAX_DAY} from './save-format.mjs';
 
 const key='porch-paint-trap:v1';
@@ -56,9 +57,41 @@ export function progressStore(getStorage=()=>localStorage){
  return {read,update,get warning(){return warning?L.warnings[warning-1]:''}};
 }
 
-export function settleDay(prev,day,score){
+// A later day can have different earnings but permanent unlocks cannot vanish.
+function keepsProgress(start,now){
+ return start.best===now.best&&now.bestV2>=start.bestV2&&
+  ['load','antenna','decoy','pit','zoom','guide'].every(key=>now[key]>=start[key])&&
+  start.owned.every(id=>now.owned.includes(id))&&(start.colorMask&now.colorMask)===start.colorMask;
+}
+
+// Restoring a backup can keep the day number while replacing the wallet
+// and unlocks. Allow only changes the garage can actually make on this day.
+// Replay purchases in memory with the same prices, without writing anything.
+export function sameRun(start,now){
+ if(start===now)return true;
+ if(start.day!==now.day||!keepsProgress(start,now)||
+    (start.day!==MAX_DAY&&now.bestV2!==start.bestV2))return false;
+ let expected=start;
+ for(const key of ['load','antenna','decoy']){
+  for(let i=start[key]+1;i<=now[key];i++)expected=order(expected,key,i);
+  if(expected[key]!==now[key])return false;
+ }
+ for(const key of ['pit','zoom','guide']){
+  if(now[key]&&!start[key])expected=order(expected,key,0);
+  if(expected[key]!==now[key])return false;
+ }
+ for(const i of now.owned)if(!start.owned.includes(i))expected=order(expected,'kit',i);
+ for(let i=1;i<colors.length;i++){
+  if(hasColor(now.colorMask,i)&&!hasColor(start.colorMask,i))expected=order(expected,'color',i);
+ }
+ return expected.cash===now.cash&&expected.colorMask===now.colorMask&&
+  expected.owned.join()===now.owned.join();
+}
+
+export function settleDay(prev,day,score,start){
  // A restored record is not the save which started this round.
- if(prev.day<day)return {data:prev,credit:0,restored:true};
+ const replaced=start&&(prev.day===day?!sameRun(start,prev):!keepsProgress(start,prev));
+ if(prev.day<day||replaced)return {data:prev,credit:0,restored:true};
  const repeated=prev.day>day,atLimit=day===MAX_DAY;
  // The compact format cannot advance past MAX_DAY. Keep this final
  // challenge replayable for personal bests without repeated payouts.

@@ -174,3 +174,26 @@ test('home links can wrap before the game path with no extra text in the copied 
  assert.equal(link.textContent+slug.textContent,'\n'+url);
  panel.dispose();
 });
+
+test('text stays shareable if the image encoder does not finish, without sending twice',async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const b=browser(),panel=b.show();
+ t.mock.timers.tick(8000);
+ assert.equal(panel.send.disabled,false);
+ let done;
+ b.nav.share=data=>{b.sent.push(data);return new Promise(resolve=>{done=resolve})};
+ const share=panel.send.click();
+ b.finish();
+ assert.equal(panel.send.disabled,true);
+ assert.deepEqual(b.sent,[{text:shareMessage(url,result).text}]);
+ done();await share;
+ assert.equal(panel.send.disabled,false);panel.dispose();
+});
+
+test('an unavailable native text and image share falls back to copying the full post',async()=>{
+ const b=browser();b.nav.canShare=()=>false;
+ b.nav.share=async()=>{throw new TypeError('Unsupported share data')};
+ const panel=b.show();b.finish();await panel.send.click();
+ assert.deepEqual(b.copied,[shareMessage(url,result).text]);
+ panel.dispose();
+});
