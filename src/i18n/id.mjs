@@ -3,6 +3,7 @@ export default {
   "ad": "Iklan",
   "restored": "Data yang dipulihkan tetap aman. Hasil ini tidak disimpan.",
   "dayLimit": "Hari terakhir. Kamu masih bisa memecahkan rekor tanpa mengubah saldo.",
+  "overview": "Porch Pirate Trap adalah game 3D gratis untuk satu pemain di peramban. Awasi paket lewat kamera dan pilih saat yang tepat untuk mengaktifkan jebakan.",
   "language": "Bahasa",
   "close": "Tutup",
   "shareGame": "Bagikan gim",
@@ -269,7 +270,7 @@ export default {
     "Hanya gambar yang bisa dibagikan. Salin teks dahulu.",
     "Menu berbagi gagal dibuka."
   ],
-  "thumbnail": "Gambar pratinjau Porch Pirate",
+  "thumbnail": "Gambar pratinjau Porch Pirate Trap",
   "swarm": "Kecoak hitam mengerumuni sosok yang disamarkan dengan mosaik",
   "photo": "{period} · {item} saat dipicu dan skor hari ini",
   "noPhoto": "Teras dan laporan hari ini",

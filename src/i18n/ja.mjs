@@ -3,6 +3,7 @@ export default {
   "ad": "広告",
   "restored": "復元された記録を保護するため、この結果は保存しませんでした。",
   "dayLimit": "日数の上限です。自己ベストだけを更新し、所持ポイントは変わりません。",
+  "overview": "置き配トラップ〜Porch Pirate Trap〜は、玄関カメラで荷物を見張り、箱の仕掛けを作動させるタイミングを競う、1人用の無料3Dブラウザゲームです。",
   "language": "言語",
   "close": "閉じる",
   "shareGame": "ゲームをシェア",
@@ -269,7 +270,7 @@ export default {
     "この端末は画像だけを渡せます。先に投稿文をコピーしてください。",
     "共有先を開けませんでした。"
   ],
-  "thumbnail": "置き配トラップ | Porch Pirate のサムネイル",
+  "thumbnail": "置き配トラップ〜Porch Pirate Trap〜 のサムネイル",
   "swarm": "モザイクをかけた人物に群がる黒いゴキブリ",
   "photo": "{period}に{item}が炸裂した場面と今日の得点",
   "noPhoto": "今日の玄関と監視レポート",

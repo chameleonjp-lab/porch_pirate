@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {shareMessage,shareHome,shareReport} from '../src/ui/share.mjs';
 
 const url='https://chameleonjp-lab.github.io/porch_pirate/';
-const tags='#置き配トラップ\n#PorchPirate';
+const tags='#置き配トラップ\n#PouchPirateTrap';
 const shot={period:'夜',kit:3,image:{id:'last-picture'}};
 const result={...shot,day:17,score:'5,432',rank:'A'};
 const fixture=filename=>readFile(new URL('../'+filename,import.meta.url));
@@ -24,9 +24,10 @@ test('home and report use the two exact tags once, strip incidental URL data and
 });
 
 test('plain URL has a canonical URL, large card, and the same existing 1200×630 JPEG for both services',async()=>{
+ const url='https://chameleonjp.com/porch_pirate/';
  const html=String(await fixture('index.html')),jpg=await fixture('assets/art/share-frame.jpg');
  assert.ok(html.includes('<link rel="canonical" href="'+url+'">'));
- for(const [key,value] of Object.entries({'og:url':url,'twitter:card':'summary_large_image','og:image':url+'assets/art/share-frame.jpg','twitter:image':url+'assets/art/share-frame.jpg','twitter:title':'置き配トラップ | Porch Pirate','og:image:width':'1200','og:image:height':'630'})){
+ for(const [key,value] of Object.entries({'og:url':url,'twitter:card':'summary_large_image','og:image':url+'assets/art/share-frame.jpg?v=2','twitter:image':url+'assets/art/share-frame.jpg?v=2','twitter:title':'置き配トラップ〜Porch Pirate Trap〜','og:image:width':'1200','og:image:height':'630'})){
   assert.equal(html.split('"'+key+'"').length,2);
   assert.ok(html.includes('"'+key+'" content="'+value+'"'));
  }
@@ -57,24 +58,27 @@ function controls(panel){
  return {image,caption,send,save,copy,x,status};
 }
 
-test('report shares the actual card once per tap, including the last shot, with copy and revocation on close',async()=>{
- const b=browser(),panel=b.show(),{image,send,save,copy,x}=controls(panel);
- assert.equal(send.disabled,true);assert.equal(x.hidden,true);
- assert.deepEqual(b.encode(),[1200,630,'image/jpeg',.9]);
+test('one result action shares a prepared file and text without putting post copy or links in the report',async()=>{
+ const b=browser(),panel=b.show(),{area,send}=panel;
+ assert.deepEqual(area.children.map(el=>el.tag),['img','small']);
+ assert.equal(send.textContent,'結果をシェア');
+ assert.equal(send.disabled,true);assert.deepEqual(b.encode(),[1200,630,'image/jpeg',.9]);
  assert.deepEqual(b.images,[shot.image]);assert.ok(b.painted.includes('5,432 pt'));
  b.finish();
- assert.equal(image.src,save.href);assert.equal(send.disabled,false);assert.equal(x.hidden,true);
- await Promise.all([send.click(),send.click(),copy.click()]);
- assert.equal(b.sent.length,1);
- const [{text,files}]=b.sent;assert.equal(files.length,1);
- assert.equal(text,shareMessage(url,result).text);assert.deepEqual(b.copied,[text]);
+ const [image,status]=area.children;
+ assert.equal(send.disabled,false);assert.ok(image.src.startsWith('blob:'));
+ await Promise.all([send.click(),send.click()]);
+ assert.equal(b.sent.length,1);assert.equal(b.copied.length,0);
+ const [{text,files}]=b.sent;
+ assert.equal(text,shareMessage(url,result).text);
+ assert.ok(text.startsWith('置き配トラップ〜Porch Pirate Trap〜'));
  assert.equal(files[0].name,'porch-day-17.jpg');assert.equal(files[0].type,'image/jpeg');
- assert.equal(await files[0].text(),await b.blob.text());
- assert.equal(await (await fetch(image.src)).text(),await files[0].text());
+ assert.equal(await files[0].text(),'scoreboard');assert.equal(status.textContent,'');
+ assert.equal(await (await fetch(image.src)).text(),'scoreboard');
  panel.dispose();panel.dispose();await assert.rejects(fetch(image.src));
 });
 test('no burst still produces a real day score card with an empty porch and no fictional hit',async()=>{
- const b=browser(),p=b.show(null),c=controls(p);
+ const b=browser(),p=b.show(null),c=p;
  b.finish();await c.send.click();
  assert.deepEqual(b.images,[{id:'porch'}]);assert.ok(b.painted.includes('監視レポート'));
  assert.equal(b.sent[0].files.length,1);assert.doesNotMatch(b.sent[0].text,/の箱/);
@@ -88,40 +92,42 @@ test('home share fetches the canonical thumbnail only on demand and attaches its
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(urls.length,1);assert.ok(urls[0].endsWith('/assets/art/share-frame.jpg'));
  await c.send.click();
- const [{files,text}]=b.sent;assert.equal(files[0].name,'porch-pirate.jpg');
+ const [{files,text}]=b.sent;assert.equal(files[0].name,'porch-pirate-trap.jpg');
  assert.deepEqual(Buffer.from(await files[0].arrayBuffer()),jpg);
  assert.equal(text,shareMessage(url).text);assert.equal(c.x.hidden,false);
  assert.equal(c.x.href,shareMessage(url).x);p.dispose();
 });
-test('no attachment API or image-only targets give explicit alternatives, never silently send text alone',async()=>{
- for(const supports of [true,false]){
-  const b=browser();b.nav.canShare=payload=>supports&&!payload.text;
-  const p=b.show(),c=controls(p);b.finish();
-  assert.equal(c.save.hidden,false);assert.equal(c.x.hidden,supports);assert.equal(c.send.hidden,!supports);
-  assert.match(c.x.textContent,/手動/);assert.ok(decodeURIComponent(c.x.href).includes(tags));
-  if(supports){await c.send.click();assert.equal(b.sent[0].files.length,1);assert.equal(b.sent[0].text,undefined);assert.match(c.status.textContent,/コピー/)}
-  else assert.match(c.status.textContent,/自動添付できません/);
-  await c.copy.click();assert.equal(b.copied[0],shareMessage(url,result).text);
-  p.dispose();
+test('file-only, text-only and clipboard fallbacks need no extra result controls',async()=>{
+ for(const mode of ['file','text','clipboard']){
+  const b=browser();b.nav.canShare=payload=>mode==='file'&&!payload.text;
+  if(mode==='clipboard')delete b.nav.share;
+  const panel=b.show();b.finish();await panel.send.click();
+  if(mode==='file')assert.ok(b.sent[0].files[0]&&!b.sent[0].text);
+  if(mode==='text')assert.deepEqual(b.sent,[{text:shareMessage(url,result).text}]);
+  if(mode==='clipboard')assert.deepEqual(b.copied,[shareMessage(url,result).text]);
+  assert.equal(panel.area.children.length,2);
+  assert.doesNotMatch(panel.area.children[1].textContent,/https:|#Pouch|投稿文をコピー$/);
+  panel.dispose();
  }
 });
-test('cancellation stays in the report, failure offers manual save and a retry still sends the file',async()=>{
- const b=browser(),p=b.show(),c=controls(p);b.finish();
- b.nav.share=async()=>{throw new DOMException('cancel','AbortError')};await c.send.click();
- assert.equal(c.x.hidden,true);assert.equal(c.send.disabled,false);
- b.nav.share=async()=>{throw Error('blocked')};await c.send.click();
- assert.equal(c.x.hidden,false);assert.match(c.status.textContent,/添付/);
- b.nav.share=async data=>b.sent.push(data);await c.send.click();assert.equal(b.sent[0].files.length,1);
- p.dispose();
+test('cancellation and failure keep the same button ready for another attempt',async()=>{
+ const b=browser(),p=b.show();b.finish();
+ const status=p.area.children[1];
+ b.nav.share=async()=>{throw new DOMException('cancel','AbortError')};await p.send.click();
+ assert.equal(status.textContent,'');assert.equal(p.send.disabled,false);
+ b.nav.share=async()=>{throw Error('blocked')};await p.send.click();
+ assert.match(status.textContent,/開けません/);
+ b.nav.share=async data=>b.sent.push(data);await p.send.click();assert.equal(b.sent[0].files.length,1);
+ p.dispose();await p.send.click();assert.equal(b.sent.length,1);
 });
-test('failed and late encodes cannot attach an incorrect image or reuse another report',()=>{
+test('failed and late encodes cannot attach a stale image or expose a raw URL',async()=>{
  for(const value of [null,new Blob(),new Blob(['gate'],{type:'text/html'})]){
-  const b=browser(),p=b.show(),c=controls(p);b.finish(value);
-  assert.equal(c.image.hidden,true);assert.equal(c.send.hidden,true);assert.equal(c.save.hidden,true);
-  assert.equal(c.x.hidden,false);assert.match(c.x.textContent,/だけ/);p.dispose();
+  const b=browser(),p=b.show();b.finish(value);
+  assert.equal(p.area.children[0].hidden,true);
+  await p.send.click();assert.deepEqual(b.sent,[{text:shareMessage(url,result).text}]);p.dispose();
  }
- const b=browser(),p=b.show(),c=controls(p);p.dispose();b.finish();
- assert.equal(c.save.href,undefined);assert.equal(c.send.disabled,true);
+ const b=browser(),p=b.show();p.dispose();b.finish();
+ assert.equal(p.area.children[0].src,undefined);assert.equal(p.send.disabled,true);
 });
 test('closing home share cancels the request and ignores any late response',async t=>{
  let signal;
@@ -144,17 +150,19 @@ test('home and result share the active public site even if the cached canonical 
   const b=browser();
   b.doc.location=new URL(origin+'/porch_pirate/index.html?secret=1#test');
   b.doc.querySelector=()=>({href:canonical});
-  for(const panel of [shareHome(b.doc),b.show()]){
-   const c=controls(panel);
-   assert.equal(new URL(c.x.href).searchParams.get('url'),expected);
-   await c.copy.click();
-   assert.ok(b.copied.at(-1).endsWith('\n'+expected));
-   panel.dispose();
-  }
+  const home=shareHome(b.doc),c=controls(home);
+  assert.equal(new URL(c.x.href).searchParams.get('url'),expected);
+  await c.copy.click();assert.ok(b.copied.at(-1).endsWith('\n'+expected));
+  home.dispose();
+  const panel=b.show();b.finish();await panel.send.click();
+  assert.ok(b.sent[0].text.endsWith('\n'+expected));
+  assert.equal(b.sent[0].text.split('https://').length,2);
+  panel.dispose();
  }
 });
-test('report links can wrap before the game path with no extra text in the copied URL',()=>{
- const b=browser(),panel=b.show(),{caption}=controls(panel);
+test('home links can wrap before the game path with no extra text in the copied URL',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response(new Blob()));
+ const b=browser(),panel=shareHome(b.doc),{caption}=controls(panel);
  const link=caption.children.at(-1);
  const [opportunity,slug]=link.children;
  assert.equal(opportunity.tag,'wbr');

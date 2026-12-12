@@ -3,6 +3,7 @@ export default {
   "ad": "Reklam",
   "restored": "Geri yüklenen kayıt korundu. Bu sonuç kaydedilmedi.",
   "dayLimit": "Son güne ulaştın. Rekorunu geliştirebilirsin, ancak bakiyen değişmez.",
+  "overview": "Porch Pirate Trap ücretsiz, tek kişilik bir 3D tarayıcı oyunudur. Paketi kapı kamerasından izle ve tuzağı ne zaman çalıştıracağına karar ver.",
   "language": "Dil",
   "close": "Kapat",
   "shareGame": "Oyunu paylaş",
@@ -269,7 +270,7 @@ export default {
     "Yalnızca görsel paylaşılabilir. Önce metni kopyala.",
     "Paylaşım menüsü açılamadı."
   ],
-  "thumbnail": "Porch Pirate kapak görseli",
+  "thumbnail": "Porch Pirate Trap kapak görseli",
   "swarm": "Mozaikle gizlenmiş birinin üzerinde gezinen siyah hamam böcekleri",
   "photo": "{period} · {item} kullanıldığı an ve günün puanı",
   "noPhoto": "Bugünkü kapı önü ve nöbet raporu",

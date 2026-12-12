@@ -3,6 +3,7 @@ export default {
   "ad": "Ad",
   "restored": "Your restored save was kept. This result was not saved.",
   "dayLimit": "Day limit reached. You can improve your best, but your balance stays the same.",
+  "overview": "Porch Pirate Trap is a free single-player 3D browser game. Watch the porch camera and choose when to trigger the package.",
   "language": "Language",
   "close": "Close",
   "shareGame": "Share game",
@@ -269,7 +270,7 @@ export default {
     "Only the image can be shared. Copy the text first.",
     "Couldn’t open the share sheet."
   ],
-  "thumbnail": "Porch Pirate thumbnail",
+  "thumbnail": "Porch Pirate Trap thumbnail",
   "swarm": "Black cockroaches swarm a pixelated figure",
   "photo": "{period} · {item} triggered and today’s score",
   "noPhoto": "Today’s porch and report",

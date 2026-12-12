@@ -25,6 +25,7 @@ test('all game and review pages stay inside the project and link to real files',
   for(const page of pages) {
     const html = await read(page);
     for(const [,tag,ref] of html.matchAll(/<(\w+)\b[^>]*?\s(?:href|src)=["']([^"']+)["']/g)) {
+      if(tag==='link' && ref==='https://chameleonjp.com/porch_pirate/')continue;
       if(ref.startsWith('#') || (tag==='a' && ref.startsWith('https://')))continue;
       await resolveFile(page,ref);
     }

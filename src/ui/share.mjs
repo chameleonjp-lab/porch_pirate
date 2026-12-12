@@ -1,4 +1,4 @@
-import {L,locale,fmt,keepUnits,dayLabel,periodLabel,achievement} from '../i18n/index.mjs';
+import {L,locale,gameTitle,fmt,keepUnits,dayLabel,periodLabel,achievement} from '../i18n/index.mjs';
 import {DEVIL,DEVIL_RANK,devilTime} from '../game/devil.mjs';
 import {gameURL} from './public-url.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
@@ -97,7 +97,7 @@ export function scoreCard(canvas,picture,logo,day,score,rank){
  fade.addColorStop(0,bg);fade.addColorStop(1,bg+'00');
  g.fillStyle=fade;g.fillRect(554,0,140,630);
  if(logo?.naturalWidth)g.drawImage(logo,68,10,426,286);
- else {g.fillStyle='white';g.font='900 62px sans-serif';g.fillText(locale==='ja'?'置き配トラップ':'Porch Pirate',42,186)}
+ else {g.fillStyle='white';g.font='900 58px sans-serif';g.fillText(gameTitle(),42,186,472)}
  g.fillStyle='#e0eeff';g.font='bold 40px system-ui,sans-serif';
  g.fillText(dayLabel(day)+(picture.period?'  /  '+periodLabel(picture.period):''),60,339,480);
  g.fillStyle=devil?'#ff6475':'#ffcf4a';g.font='900 80px system-ui,sans-serif';
@@ -116,12 +116,12 @@ export function filePayload(nav,file,text){
  return null;
 }
 
-const tags='#置き配トラップ\n#PorchPirate';
+const tags='#置き配トラップ\n#PouchPirateTrap';
 
 // Use a clean game URL, never the location of a preview, query or session.
 export function shareMessage(link,result=null){
  const {day,score,rank,period,kit}=result??{};
- const title=locale==='ja'?'置き配トラップ | Porch Pirate':'Porch Pirate';
+ const title=gameTitle();
  const grade=fmt(L.rankText,{rank});
  const subtitle=result?'\n'+dayLabel(day)+'　'+score+' pt'+(locale==='ja'?'（'+grade+'）':' · '+grade)+
   (period&&KITS[kit]?'\n'+fmt(L.boxText,{period:periodLabel(period),item:L.kits[kit]}):''):'';
@@ -132,12 +132,13 @@ export function shareMessage(link,result=null){
 
 // The file must be ready before the click. In particular, awaiting a JPEG
 // encoder or a fetch in that click can lose the sharing gesture on phones.
-function sharePanel(doc,result,description,name){
+export function shareHome(doc){
+ const name='porch-pirate-trap.jpg';
  const nav=doc.defaultView.navigator;
- const message=shareMessage(gameURL(doc),result);
+ const message=shareMessage(gameURL(doc));
  const item=(tag,text)=>{const e=doc.createElement(tag);if(text)e.textContent=text;return e};
  const area=item('div');area.className='share-result';
- const image=item('img');image.alt=description;image.width=1200;image.height=630;
+ const image=item('img');image.alt=L.thumbnail;image.width=1200;image.height=630;
  const caption=item('div',keepUnits(message.body));caption.className='post-text';caption.tabIndex=0;
  // A narrow landscape card may need a new line before the game slug.
  // A soft break makes no change to the selected text or clipboard URL.
@@ -148,9 +149,9 @@ function sharePanel(doc,result,description,name){
  const controls=item('div');controls.className='share-controls';
  const status=item('small',L.sharing[0]);status.setAttribute('role','status');
  const copy=item('button',L.sharing[1]);
- const send=item('button',result?L.sharing[2]:L.sharing[3]);send.className='send-photo';send.disabled=true;
- const x=item('a',result?L.sharing[4]:L.sharing[5]);
- x.hidden=!!result;x.href=message.x;x.target='_blank';x.rel='noopener noreferrer';x.className='share-intent';
+ const send=item('button',L.sharing[3]);send.className='send-photo';send.disabled=true;
+ const x=item('a',L.sharing[5]);
+ x.hidden=false;x.href=message.x;x.target='_blank';x.rel='noopener noreferrer';x.className='share-intent';
  const save=item('a',L.sharing[6]);save.download=name;save.target='_blank';save.rel='noopener';save.hidden=true;
  controls.append(send,save,copy,x);
  area.append(image,caption,controls,status);
@@ -195,7 +196,6 @@ function sharePanel(doc,result,description,name){
    status.textContent=L.sharing[12]+' '+manual;
    return;
   }
-  // A result never silently redirects to a text-only web intent.
   const prompt=payload.text?L.sharing[13]:
    L.sharing[14];
   status.textContent=prompt;
@@ -215,31 +215,68 @@ function sharePanel(doc,result,description,name){
  }
  function loadThumbnail(){
   abort=new AbortController();
-  fetch(new URL('../../assets/art/share-frame.jpg',import.meta.url),{signal:abort.signal})
+  fetch(new URL('../../assets/art/share-frame.jpg?v=2',import.meta.url),{signal:abort.signal})
    .then(response=>{if(!response.ok)throw Error('thumbnail');return response.blob()})
    .then(ready,fail);
  }
- return {area,dispose,ready,fail,loadThumbnail};
+ loadThumbnail();
+ return {area,dispose};
 }
-export function shareHome(doc){
- const panel=sharePanel(doc,null,L.thumbnail,'porch-pirate.jpg');
- panel.loadThumbnail();
- return panel;
-}
+
+// The report never mounts the home caption, URL or manual sharing controls.
+// Encode ahead of the tap so a phone can share immediately with user activation.
 export function shareReport(ui,photo,day,score,rank){
  const doc=ui.scene.ownerDocument;
  if(!doc)return null;
  const result={day,score,rank,period:photo?.period,kit:photo?.kit};
  const alt=rank===DEVIL_RANK?[L.kits[DEVIL],L.devilTitle,score+' pt',fmt(L.rankText,{rank}),photo?L.swarm:''].join(' '):
   photo?fmt(L.photo,{period:periodLabel(photo.period),item:L.kits[photo.kit]}):L.noPhoto;
- const panel=sharePanel(doc,result,alt,'porch-day-'+day+'.jpg');
- // Misses and pit-only days still have a score. Use the real empty porch
- // rather than attributing a hit to someone who was never splashed.
+ const message=shareMessage(gameURL(doc),result);
+ const nav=doc.defaultView.navigator;
+ const area=doc.createElement('div');area.className='share-result';
+ const image=doc.createElement('img');image.alt=alt;image.width=1200;image.height=630;image.hidden=true;
+ const status=doc.createElement('small');status.setAttribute('role','status');
+ area.append(image,status);
+ const send=doc.createElement('button');send.className='send-photo';
+ send.textContent=L.sharing[2];send.disabled=true;
+ let current=true,objectURL,payload;
+ const dispose=()=>{
+  if(!current)return;
+  current=false;payload=null;
+  if(objectURL)URL.revokeObjectURL(objectURL);
+  area.remove();
+ };
+ send.addEventListener('click',async()=>{
+  if(!current||send.disabled)return;
+  send.disabled=true;status.textContent='';
+  try{
+   if(nav.share)await nav.share(payload??{text:message.text});
+   else{
+    await nav.clipboard.writeText(message.text);
+    if(current)status.textContent=L.sharing[7];
+   }
+  }catch(error){
+   if(current&&error?.name!=='AbortError')status.textContent=L.sharing[15];
+  }finally{if(current)send.disabled=false}
+ });
+ function ready(blob){
+  if(!current)return;
+  send.disabled=false;
+  if(!blob?.size||!['image/jpeg','image/png'].includes(blob.type))return;
+  try{
+   objectURL=URL.createObjectURL(blob);
+   image.src=objectURL;image.hidden=false;
+  }catch{/* A preview is optional. */}
+  try{
+   const name='porch-day-'+day+(blob.type==='image/png'?'.png':'.jpg');
+   payload=filePayload(nav,new File([blob],name,{type:blob.type}),message.text);
+  }catch{/* Text sharing still works on browsers without File. */}
+ }
  const picture=photo??{image:ui.scene.querySelector('canvas.background')};
  const card=doc.createElement('canvas'),logo=doc.querySelector('#start-title img');
  try{
   if(!scoreCard(card,picture,logo,day,score,rank))throw Error('card');
-  card.toBlob(panel.ready,'image/jpeg',.9);
- }catch{panel.fail()}
- return panel;
+  card.toBlob(ready,'image/jpeg',.9);
+ }catch{ready(null)}
+ return {area,send,dispose};
 }

@@ -3,6 +3,7 @@ export default {
   "ad": "Werbung",
   "restored": "Dein wiederhergestellter Spielstand bleibt erhalten. Dieses Ergebnis wurde nicht gespeichert.",
   "dayLimit": "Letzter Tag. Du kannst deinen Rekord verbessern. Dein Guthaben bleibt gleich.",
+  "overview": "Porch Pirate Trap ist ein kostenloses 3D-Browserspiel für eine Person. Beobachte das Paket über die Kamera und löse die Falle im richtigen Moment aus.",
   "language": "Sprache",
   "close": "Schließen",
   "shareGame": "Spiel teilen",
@@ -269,7 +270,7 @@ export default {
     "Nur das Bild lässt sich teilen. Kopiere zuerst den Text.",
     "Das Teilen-Menü konnte nicht geöffnet werden."
   ],
-  "thumbnail": "Vorschaubild von Porch Pirate",
+  "thumbnail": "Vorschaubild von Porch Pirate Trap",
   "swarm": "Schwarze Kakerlaken bedecken eine verpixelte Person",
   "photo": "{period} · Ausgelöstes Paket ({item}) und Tagesergebnis",
   "noPhoto": "Heutiger Hauseingang und Tagesbericht",

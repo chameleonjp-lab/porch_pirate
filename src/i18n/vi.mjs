@@ -3,6 +3,7 @@ export default {
   "ad": "Quảng cáo",
   "restored": "Đã giữ lại dữ liệu vừa khôi phục và không lưu kết quả này.",
   "dayLimit": "Đã đến ngày cuối. Bạn vẫn có thể phá kỷ lục, nhưng số điểm hiện có sẽ không đổi.",
+  "overview": "Porch Pirate Trap là trò chơi 3D miễn phí dành cho một người trên trình duyệt. Quan sát kiện hàng qua camera và chọn lúc kích hoạt bẫy.",
   "language": "Ngôn ngữ",
   "close": "Đóng",
   "shareGame": "Chia sẻ trò chơi",
@@ -269,7 +270,7 @@ export default {
     "Chỉ chia sẻ được ảnh. Hãy sao chép nội dung trước.",
     "Không mở được bảng chia sẻ."
   ],
-  "thumbnail": "Ảnh thu nhỏ của Porch Pirate",
+  "thumbnail": "Ảnh thu nhỏ của Porch Pirate Trap",
   "swarm": "Gián đen bu kín một người đã được che mờ bằng các ô vuông",
   "photo": "{period} · Khoảnh khắc kích hoạt {item} và điểm hôm nay",
   "noPhoto": "Hiên nhà và báo cáo hôm nay",

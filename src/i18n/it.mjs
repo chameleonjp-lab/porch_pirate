@@ -3,6 +3,7 @@ export default {
   "ad": "Pubblicità",
   "restored": "Il salvataggio ripristinato è stato mantenuto. Questo risultato non è stato salvato.",
   "dayLimit": "Ultimo giorno. Puoi migliorare il record senza modificare il saldo.",
+  "overview": "Porch Pirate Trap è un gioco 3D gratuito per browser, per un solo giocatore. Osserva il pacco dalla telecamera e scegli quando far scattare la trappola.",
   "language": "Lingua",
   "close": "Chiudi",
   "shareGame": "Condividi il gioco",
@@ -269,7 +270,7 @@ export default {
     "Puoi condividere solo l’immagine. Copia prima il testo.",
     "Impossibile aprire il menu di condivisione."
   ],
-  "thumbnail": "Anteprima di Porch Pirate",
+  "thumbnail": "Anteprima di Porch Pirate Trap",
   "swarm": "Uno sciame di scarafaggi neri avvolge una figura oscurata da un mosaico",
   "photo": "{period} · {item} in azione e punteggio di oggi",
   "noPhoto": "Ingresso e rapporto di oggi",

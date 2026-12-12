@@ -88,9 +88,9 @@ test('the bilingual logo appears on the home and thumbnail, and the optional fil
  const {readFile}=await import('node:fs/promises');
  const get=path=>readFile(new URL('../'+path,import.meta.url));
  const [home,logo,thumb,movie,screen]=await Promise.all(['index.html','assets/art/wordmark.svg','assets/art/share-frame.jpg','review/reactions.mp4','review/reactions.html'].map(get));
- assert.match(String(home),/og:title" content="置き配トラップ \| Porch Pirate"/);
+ assert.match(String(home),/og:title" content="置き配トラップ〜Porch Pirate Trap〜"/);
  assert.match(String(home),/twitter:image.*share-frame\.jpg/);
- assert.match(String(logo),/Porch Pirate/);assert.match(String(logo),/viewBox="0 0 580 390"/);
+ assert.match(String(logo),/Porch Pirate Trap/);assert.match(String(logo),/viewBox="0 0 580 390"/);
  assert.ok(thumb.length>10000);assert.equal(thumb.readUInt16BE(0),0xffd8);
  assert.doesNotMatch(String(home),/reactions\.mp4/);
  assert.match(String(screen),/reactions\.mp4/);assert.equal(movie.toString('ascii',4,8),'ftyp');
