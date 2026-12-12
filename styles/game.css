@@ -695,3 +695,7 @@ dialog:has(.playSteps){scroll-padding-bottom:5.4rem}
 .playSteps p:lang(ko),.playMore p:lang(ko){word-break:keep-all;overflow-wrap:break-word}
 .sheet :is(.playSteps,.playMore) p:lang(th){line-height:1.85}
 .playSteps p:lang(ja),.playMore p:lang(ja){word-break:auto-phrase}
+.triggerBonuses{margin-bottom:1rem;padding:.85rem 1rem;background:#132a3d;border-radius:12px}
+.triggerBonuses h3{margin:0 0 .38rem;font-size:1rem;line-height:1.55}
+.triggerBonuses .detail{padding:.36rem 0;line-height:1.45}
+.sheet .triggerBonuses p{margin:.3rem 0 0;color:#ccdeea;font-size:.94rem;line-height:1.55}

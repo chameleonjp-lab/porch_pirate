@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {actorAt,atEdge,daySpec,rank,nextGrade,preciseAim,TYPES,outcome} from '../src/game/core.mjs';
+import {actorAt,lowSignal,daySpec,rank,nextGrade,preciseAim,TYPES,outcome} from '../src/game/core.mjs';
 import {renderFanfare,musicRate} from '../src/audio/fanfare.mjs';
 import {createGameAudio} from '../src/audio/game-audio.mjs';
 
@@ -36,11 +36,11 @@ test('next target and report agree exactly at all cutoffs',()=>{
  }
 });
 
-test('strong early and edge deductions are exclusive with the precision bonus',()=>{
+test('early, precise and late sprinter shots keep their respective multipliers',()=>{
  const end=actorAt('sprinter',0,3).end;
- for(const [t,mult] of [[2.56,.55],[6.5,1.32],[end-.001,.6]]){
+ for(const [t,mult] of [[2.56,.55],[6.5,1.32],[end-.001,1.12]]){
   const a=actorAt('sprinter',t,3,0,3),r=outcome(a,0,{seed:13});
-  assert.equal(preciseAim(a),mult===1.32);assert.equal(atEdge(a),mult===.6);
+  assert.equal(preciseAim(a),mult===1.32);assert.equal(lowSignal(a),mult===1.12);
   assert.deepEqual(r.bonuses.map(b=>b.x),[mult]);
   assert.equal(r.score,Math.max(0,Math.round(r.base*mult)-r.penalty));
  }

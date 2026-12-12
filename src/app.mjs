@@ -20,7 +20,8 @@ import {drawTake} from './audio/reactions.mjs';
 import {playStory,sceneSound,landingSound,createGameAudio,movementCues,reactionSound,repeatImpact,spokenLine} from './audio/game-audio.mjs';
 import {samplePose} from './animation/pickup.mjs';
 import {createColorPop} from './render/color-pop.mjs';
-import {PIT_COST,LOAD_COST,loadBonus,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,kitIds,paintColor,TYPES,DECOYS,ANTENNA,daySpec,outcome,rank,nextGrade,order,LABEL} from './game/core.mjs';
+import {PIT_COST,LOAD_COST,loadBonus,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,kitIds,paintColor,TYPES,DECOYS,ANTENNA,daySpec,outcome,rank,nextGrade,order,LABEL,timingRates} from './game/core.mjs';
+const percent=x=>'+'+Math.round((x-1)*100)+'%';
 // Keep the game clock and input handlers usable independently of the renderer.
 export function mountGame(makeScene,recordStart=countDayStart){
 const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','paintPick','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
@@ -154,7 +155,10 @@ function openRules(){
   step.append(title('h3',words.tabs[i]),paragraph(words.guide[i]));
   steps.append(step);
  }
- const body=[steps];
+ const bonuses=document.createElement('section');bonuses.className='triggerBonuses';
+ bonuses.append(title('h3',L.triggerBonus),row(L.events[5],percent(timingRates.low),'plus'),
+  row(L.events[4],percent(timingRates.closed),'plus'),paragraph(L.bothApply));
+ const body=[steps,bonuses];
  for(let i=3;i<=5;i++){
   const section=document.createElement('details');section.className='playMore';
   section.append(title('summary',words.tabs[i]));
@@ -219,7 +223,7 @@ function openShop(message=''){
    [L.marker,3600,'guide',0,L.markerInfo,data.guide],
    [L.zoom,3200,'zoom',0,L.zoomInfo,data.zoom]
   ]],
-  [L.labels,DECOYS.slice(1).map((x,n)=>[L.decoys[n],x[1],'decoy',n+1,L.decoyInfo,data.decoy>=n+1])]
+  [L.labels,DECOYS.slice(1).map(([,price,rate],n)=>[L.decoys[n],price,'decoy',n+1,fmt(L.decoyInfo,{n:rate}),data.decoy>=n+1])]
  ];
  sets.forEach(([title,rows])=>{
   const group=document.createElement('div');group.className='storeGroup';
@@ -232,7 +236,7 @@ function openShop(message=''){
    }
    const small=document.createElement('small');small.textContent=keepUnits(sub);l.append(small);
    const upgrade=kind==='antenna'||kind==='load';
-   const b=button(owned?(upgrade?L.max:L.unlocked):n(cost)+' pt',()=>{
+   const b=button(owned?(upgrade?L.max:kind==='decoy'&&i===data.decoy?L.active:L.unlocked):n(cost)+' pt',()=>{
     if(modalType!=='shop'||phase!=='home')return;
     let paid=false;
     data=progress.update(prev=>{
@@ -394,7 +398,7 @@ function summary(){
   const d=document.createElement('details');d.className='items';const k=document.createElement('summary');k.textContent=periodLabel(day.events[r.event].period)+'　'+resultLabel(r.title)+' ／ '+n(r.score)+'\u00a0pt';d.append(k);
   if(r.miss)d.append(paragraph(L.miss));
   for(const p of r.parts.filter(p=>p.value>0))d.append(row(partName(p.key),'+'+n(p.value),'plus'));
-  for(const b of r.bonuses)d.append(row(resultLabel(b.label),'×'+b.x,b.x>1?'plus':'loss'));
+  for(const b of r.bonuses)d.append(row(resultLabel(b.label),b.x>1?percent(b.x):'×'+b.x,b.x>1?'plus':'loss'));
   for(const p of r.parts.filter(p=>p.value<0))d.append(row(L.cleanup+'　'+partName(p.key),points(p.value),'loss'));
   body.push(d)
  }
@@ -474,6 +478,11 @@ function showPause(){
  setModal('pause','PORCH PIRATE TRAP',displayLost?L.lost:L.paused,[row(L.score,ui.score.textContent+' pt'),row(L.signal,ui.signalText.textContent),paragraph(note)],actions);
 }
 function setSpeed(){if(!['play','recap'].includes(phase)||paused)return;speed=!speed;paintUI(actorsNow())}
+function paintSignal(a){
+ const value=a?.signal??0;
+ ui.signal.value=value;
+ ui.signalText.textContent=!a?'—':value===0?L.phases[3]:value+'% · '+a.distance.toFixed(1)+' / '+a.limit+' m';
+}
 function paintUI(as){
  const playing=phase==='play', underway=['play','resolve','recap'].includes(phase), a=as[active], ev=day.events[eventIdx];
  document.body.classList.toggle('acting',phase==='resolve'&&!!talk);document.body.classList.toggle('report',phase==='summary');document.body.classList.toggle('watching',underway);ui.controls.hidden=!underway;ui.recapNote.hidden=phase!=='recap'||paused;
@@ -481,8 +490,7 @@ function paintUI(as){
  ui.phaseBadge.textContent=phase==='home'?L.phases[0]:phase==='recap'?L.phases[1]:phase==='resolve'?(talk?L.phases[2]:L.phases[3]):phase==='summary'?L.phases[4]:!as.length?L.phases[5]:a?.zone==='D'?L.phases[6]:L.phases[7];
  ui.pause.disabled=!underway;ui.speed.disabled=!underway;ui.speed.textContent=speed?L.fast:L.normal;ui.speed.setAttribute('aria-pressed',String(speed));ui.zoom.hidden=!data.zoom;ui.zoom.setAttribute('aria-pressed',String(zoomOn));ui.zoom.textContent=zoomOn?L.unzoom:L.zoom;
 
- const prev=as.length? a?.signal??0:0;
- ui.signal.value=prev;ui.signalText.textContent=underway&&a?(prev===0?L.phases[3]:a.distance.toFixed(1)+' / '+a.limit+' m'):'—';
+ paintSignal(underway?a:null);
  const can=playing&&!paused&&shotAction(a,selected,spent[active])!=='none';
  const follow=phase==='resolve'&&canBurst(talk,acting)&&!paused;
  document.body.classList.toggle('combo',!!follow);
@@ -576,14 +584,14 @@ function frame(ms){
  if(!paused&&talk&&spray&&talk.kit!==DEVIL&&!isKnockout(talk)&&!isScene(talk))colorPop.draw(spray,acting-(talk.burstAt??0),focus?.lensZoom??zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
  else colorPop.clear();
  if(talk&&!paused)photo.afterFrame(ui,as[active],talk,acting,zoomOn,focus,motionPreference.matches,day.events[eventIdx].period);
- // Update action boundaries in the same frame as the simulation. The
- // distance readout can be throttled, availability cannot.
+ // The signal and the score must agree even at double speed. Refresh just
+ // the meter between ordinary UI updates when the visible percent changes.
  if(phase!=='home'&&phase!=='summary'&&!paused){
   const a=as[active],follow=phase==='resolve'&&canBurst(talk,acting);
   const cue=[phase,eventIdx,a?.active,a?.zone,phase==='play'&&data.pit&&!pitUsed&&canPit(a),follow].join('/');
   if(cue!==lastCue||ms-uiStateThrottle>=49){
    paintUI(as);lastCue=cue;uiStateThrottle=ms;
-  }
+  }else if(phase==='play'&&a&&a.signal!==ui.signal.value)paintSignal(a);
   if(follow){
    const remaining=(windowEnd(talk)-acting)/(windowEnd(talk)-windowStart(talk));
    ui.trigger.style.setProperty?.('--remaining',String(remaining));

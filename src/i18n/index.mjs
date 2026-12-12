@@ -50,6 +50,8 @@ export const achievement=rank=>fmt(L.title,{title:rank===GHOST_RANK?L.ghostTitle
 // Translate at the presentation boundary without changing saved results.
 export function resultLabel(name){
  if(name===ja.devilTitle)return L.devilTitle;
+ const delivery=ja.decoys.indexOf(name);
+ if(delivery>=0)return L.decoys[delivery];
  return name.split(' ＋ ').map(part=>{
   const kit=ja.kits.indexOf(part);
   return kit>=0?L.kits[kit]:L.events[ja.events.indexOf(part)]??part;
