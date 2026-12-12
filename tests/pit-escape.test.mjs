@@ -153,3 +153,50 @@ test('a discarded carton stays beyond the far rim of a paired pit',()=>{
   }
  }
 });
+
+test('a late ghost cue never teleports the waking actor to the exit, even at fractional frame times',()=>{
+ for(const id of ['sprinter','duo','boss','motorbike'])for(const level of [1,9]){
+  const [a,p]=drop(id,level,true);
+  for(const at of [.79,1.48,windowEnd(p)-.01]){
+   const b=burstInPit(p,9,at),{lead,climb}=b.exit;
+   let prev=pose(a,b,lead-.01);
+   for(const dt of [0,1e-10,.01,.02,climb*.02]){
+    const v=pose(a,b,lead+dt);
+    const move=Math.hypot(...v.hips.map((x,i)=>x-prev.hips[i]));
+    assert.ok(move<.19,[id,level,at,dt,move].join('/'));
+    assert.ok(v.hips[1]<p.pitCenter[1]+.58-p.depth);
+    prev=v;
+   }
+  }
+ }
+});
+
+test('the escaping partner turns continuously while the other person stays down',()=>{
+ for(const id of ['duo','boss','car_team'])for(const level of [1,9])for(const kit of [5,6]){
+  const [a,p]=drop(id,level,true);
+  const b=burstInPit(p,kit,windowEnd(p)-.01);
+  const out=b.exit.peerLead+b.exit.peerSpan;
+  let last;
+  for(let tick=-2;tick<=34;tick++){
+   const t=out+tick/60,carrier=pose(a,b,t);
+   const v=pose(a,{...b,carrier,partnerDispatch:carrier.dispatch},t,true);
+   if(last)for(let i=0;i<2;i++){
+    const move=Math.hypot(...v.hands[i].map((x,j)=>x-last.hands[i][j]));
+    assert.ok(move<.165,[id,level,kit,tick,i,move].join('/'));
+   }
+   last=v;
+  }
+ }
+});
+
+test('a discarded parcel clears the rider, the exit and the parked vehicle',()=>{
+ for(const id of ['scooter','motorbike','cruiser'])for(const last of [false,true]){
+  const [a,p]=drop(id,9,last),{board}=samplePose(a);
+  for(const b of [p,burstInPit(p,0,.79),burstInPit(p,3,windowEnd(p)-.01)]){
+   const f=launch(a,b),[x,,z]=tossed(f,f.at+f.flight+.65).center;
+   assert.ok(!insidePit(p.pitCenter,x,z));
+   assert.ok(Math.hypot(x-board.x,z-board.z)>1.1,id);
+   assert.ok(Math.abs(z-p.pitCenter[2])>1.36);
+  }
+ }
+});

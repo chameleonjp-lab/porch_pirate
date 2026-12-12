@@ -140,7 +140,11 @@ function chase(p,a,plan,t,reduced,peer){
  const end=pit?exitSpot({...plan,pitCenter:pit},peer).clear:null;
  const x=end?end[0]:q.hips[0]-.45*fall*(1-wake),z=end?end[2]:Math.min(q.hips[2],2.5);
  const spot={x,z,side:1,ground:porchFloor(x,z),origin:opening,pair:!ghost&&!!TYPES[a.id].car,outside:!!pit};
- if(end&&t>cue.wake+(ghost?0:.25*plan.exit.climb)){
+ // A haunted scene holds the wake frame for the whole climb. Converting
+ // that frame back to seconds since the burst can add a fraction of a tick.
+ // Keep the prone source pose until the scene clock has really advanced.
+ const stoodUp=ghost?t-cue.wake>1e-8:t>cue.wake+.25*(plan.exit?.climb??0);
+ if(end&&stoodUp){
   const board=q.board;
   q=travelPose(x,z,Math.PI,0,true);
   q.board=board;q.parcel.visible=false;q.steer=0;

@@ -139,7 +139,9 @@ function witness(a,plan,t,carrier,reduced){
  const Z=z-along-radius*Math.sin(corner);
  const turn=smooth((t-from+.08)/.43),heading=Math.PI-side*corner;
  const startYaw=Math.atan2(carrier.hips[0]-x,carrier.hips[2]-z);
- const yaw=startYaw+angle(startYaw,heading)*turn;
+ // Start a pit escape facing the street. Bend along the kerb without
+ // recomputing a shortest turn from the tumbling companion on each frame.
+ const yaw=pit?Math.PI-side*corner*turn:startYaw+angle(startYaw,heading)*turn;
  const q=travelPose(X,Z,yaw,u+1.03);
  const pace=smooth(u/.33),flinch=smooth((t-.12)/.27)*(1-turn);
  for(let i=0;i<2;i++){

@@ -70,3 +70,23 @@ test('climb and turn contain no one-frame launches or arm flips on the actual ri
   }
  }
 });
+
+test('the knees stay tucked and the leading boot clears the lip before the trailing boot',()=>{
+ for(const [id,peer] of [['sprinter',false],['duo',true],['duo',false],['scooter',false]]){
+  for(const level of [1,5,9]){
+   const {pose,edge}=scenario(id,level,0,peer);
+   const [first,last]=peer?['l','r']:['r','l'];
+   pose(.45);
+   assert.ok(pt('Shin_r').distanceTo(pt('Shin_l'))<.82);
+   pose(.66);
+   assert.ok(pt('Foot_'+first).y>edge[1]+.05);
+   assert.ok(pt('Foot_'+last).y<edge[1]-.08);
+   for(const t of [.86,.93,1]){
+    pose(t);
+    const left=pt('Foot_l'),right=pt('Foot_r');
+    assert.ok(Math.min(left.y,right.y)>edge[1]+.055);
+    assert.ok(Math.min(left.y,right.y)<edge[1]+.093);
+   }
+  }
+ }
+});
