@@ -22,10 +22,9 @@ export function renderPage(html,configured){
 </head><body><a href="${target}">置き配トラップ〜Porch Pirate Trap〜</a></body></html>`;
 }
 
-if(import.meta.main){
+export async function buildPages(configured,output=new URL('../dist/',import.meta.url)){
  const root=new URL('../',import.meta.url);
- const output=new URL('dist/',root);
- const html=renderPage(await readFile(new URL('index.html',root),'utf8'),process.argv[2]);
+ const html=renderPage(await readFile(new URL('index.html',root),'utf8'),configured);
  // Only build in a fresh directory. Never include tests or development tools.
  await mkdir(output);
  for(const path of ['assets','src','styles','vendor']){
@@ -33,3 +32,5 @@ if(import.meta.main){
  }
  await writeFile(new URL('index.html',output),html);
 }
+
+if(import.meta.main)await buildPages(process.argv[2]);

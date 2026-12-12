@@ -17,7 +17,7 @@ import {samplePose,partnerPose} from '../animation/pickup.mjs';
 const clamp=(x,limit)=>Math.min(limit,Math.max(-limit,x));
 // Transform the paint, ground, and figure as one optical image. The caption
 // stays at screen resolution. Re-evaluate geometry on orientation changes.
-export function closeup(ui,a,plan,time,zoom,reduced,review=false){
+export function closeup(ui,a,plan,time,zoom,reduced){
  const label=ui.reaction;
  const style=ui.scene.style;
  style.removeProperty?.('--plate');
@@ -28,7 +28,7 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
  let follow=0,sizeBefore=1;
  if(driving){
   const width=ui.scene.clientWidth||1,height=ui.scene.clientHeight||1;
-  sizeBefore=sensorSize(width,height,zoom,review);
+  sizeBefore=sensorSize(width,height,zoom);
   const x=project([VIEW.lane[0]+carTravel(a),1,VIEW.lane[2]],zoom)?.x??.5;
   follow=-Math.min(Math.max(0,(sizeBefore-width)*.5),Math.max(0,(x-.5)*sizeBefore-width*.29));
  }
@@ -39,7 +39,7 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
   const w=ui.scene.clientWidth||1,h=ui.scene.clientHeight||1;
   const hip=samplePose(a.local>a.end?{...a,local:a.end}:a).hips;
   if(hip[2]<-1.6){
-   sizeBefore=sensorSize(w,h,zoom,review);
+   sizeBefore=sensorSize(w,h,zoom);
    const x=(project(hip,zoom).x-.5)*sizeBefore;
    follow=-Math.sign(x)*Math.max(0,Math.abs(x)-w*.29);
   }
@@ -60,7 +60,7 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
   label.hidden=!a?.taunt;
   let view;
   if(a?.id==='duo'&&!plan&&a.local>1.86&&a.local<6.76){
-   const w=ui.scene.clientWidth,h=ui.scene.clientHeight,size=sensorSize(w,h,zoom,review);
+   const w=ui.scene.clientWidth,h=ui.scene.clientHeight,size=sensorSize(w,h,zoom);
    const slide=smooth((a.local-1.86)/1.07)*(1-smooth((a.local-5.48)/1.28));
    const dy=slide*Math.min(Math.max(0,.5-h/(2*size)),Math.max(0,.44-h/(2*size)+(zoom?.124:0)));
    if(dy){
@@ -85,7 +85,7 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
  const {width:w,height:h}=ui.scene.getBoundingClientRect();
  // Width and height of the untransformed feed, independent of prior zoom.
  const width=ui.scene.clientWidth||w,height=ui.scene.clientHeight||h;
- const size=sensorSize(width,height,zoom,review);
+ const size=sensorSize(width,height,zoom);
  const p=act(samplePose(a),a,plan,time,reduced);
  const arrest=isScene(plan),devil=plan.kit===DEVIL,ko=isKnockout(plan),cabin=a.inCar&&!arrest&&!devil&&!ko;
  const subject=cabin?[VIEW.lane[0]+carTravel(a)-.38,1.46,VIEW.lane[2]]:p.head;
@@ -152,7 +152,7 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
  if(!head||!f)return;
  const slope=smooth((time-.075)/.61)*(arrest||devil||ko?1:1-smooth((time-plan.duration+.68)/.68));
  const factor=reduced?0:slope;
- const fit=cabin?Math.min(.65*height,.21*width):Math.min((review?.465:.51)*height,.90*width);
+ const fit=cabin?Math.min(.65*height,.21*width):Math.min(.51*height,.90*width);
  const lens=zoom?1.35:2.035;
  let enlargement=Math.min(4.55,fit*f.depth*lens/size/1.52);
  // Pull back briefly to include the dropping box on narrow screens, then
@@ -217,7 +217,7 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
   enlargement=lerp(enlargement,Math.min(enlargement,fit),together);
  }
  const scale=1+factor*Math.max(0,enlargement-1);
- const targetY=review?.51:height<500?.53:.458;
+ const targetY=height<500?.53:.458;
  // With reduced motion, keep the lens fixed and pan only far enough
  // to keep the face and carton inside a narrow crop.
  const desiredX=reduced&&(ko||arrest)?-Math.sign(f.x-.5)*Math.max(0,Math.abs(f.x-.5)*size-width*.13):
@@ -274,7 +274,7 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
  const y=height/2+dy+(speaker.y-.5)*size*scale;
  const half=label.offsetWidth/2||100;
  label.style.left=Math.min(width-half-7,Math.max(half+7,x))+'px';
- const space=review?9:height<500?16:58;
+ const space=height<500?16:58;
  const top=space+(label.offsetHeight||39);
  label.style.top=Math.max(top,Math.min(height*.69,y-13-.21*size*scale/(lens*speaker.depth)))+'px';
  label.dataset.inside=String(a.inCar);

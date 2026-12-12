@@ -173,3 +173,25 @@ test('a ghost passenger reply ends on its last frame, with no duplicate wake-up 
   assert.notEqual(caption(b,reply.end+.01),reply.text);
  }
 });
+
+test('accomplice contact points follow the very same frame as the visible second burst',async()=>{
+ const {impactContext}=await import('../src/game/play-rules.mjs');
+ const {SECOND_BURST}=await import('../src/game/paint-contact.mjs');
+ for(const id of cars)for(const reduced of [true,false]){
+  const a=create(id,TYPES[id].grab+1.84);
+  const event={actors:[id],crew:true,delay:0};
+  const normal=performanceFor(a,{kit:3});
+  const pit=performanceFor(a,{kit:4});
+  pit.pitCenter=[-3.25,.047,1.1,1.72,1.29];
+  for(const b of [normal,burstInPit(pit,3,1.48)]){
+   const hit=impactContext(a,0,event,a.local,{},3,b,reduced);
+   const t=(b.burstAt??0)+SECOND_BURST;
+   const other=act(partnerPose(a),a,b,t,reduced,true);
+   assert.deepEqual(hit.secondPartner.head,other.head);
+   for(const dt of [.12,.37,1.16]){
+    const peer=act(partnerPose(a),a,b,(b.burstAt??0)+dt,reduced,true);
+    assert.deepEqual(hit.movingPose(dt).partner.hands,peer.hands);
+   }
+  }
+ }
+});

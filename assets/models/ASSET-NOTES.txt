@@ -43,4 +43,3 @@ https://github.com/TeamForbiddenLLC/warfork-free-soundpacks/tree/8005f47869cbac2
 tools/devil-reel.py renders the horror shots with the game rig. The
 soundtrack is arranged and mixed in tools/devil-audio.py, which extracts
 assets/sound/terror-m.wav and terror-f.wav from the lossless film master.
-review/devil.mp4 adds the actual share card and result theme for review.

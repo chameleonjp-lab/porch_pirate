@@ -145,3 +145,23 @@ test('each current reaction resolves only to an existing non-silent local take',
   }
  }
 });
+
+test('every reachable loadout survives a reload and a concurrent garage purchase',async()=>{
+ const {sameRun}=await import('../src/save/progress.mjs');
+ const start={...initial(),day:20,cash:1000000,bestV2:12345,best:456,load:9,antenna:4,decoy:2,guide:true};
+ for(const pit of [true,false]){
+  const seen=new Set();
+  for(let mask=0;mask<256;mask++){
+   let d=pit?order(start,'pit',0):start;
+   for(const [i,id] of [1,2,3,5,6,7,8,9].entries())if(mask&(1<<i))d=order(d,'kit',id);
+   const stored=pack(d);
+   assert.ok(readableSave(JSON.parse(stored)));
+   const copy=fromJSON(stored);
+   assert.deepEqual(copy,d);
+   assert.ok(sameRun(start,copy));
+   assert.ok(!sameRun(start,{...copy,cash:copy.cash+1}));
+   seen.add(stored);
+  }
+  assert.equal(seen.size,128);
+ }
+});

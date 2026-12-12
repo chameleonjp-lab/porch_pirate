@@ -620,3 +620,35 @@ test('a ghost after a pit announces the fixed score and charges once even on dou
  assert.ok(step(80,()=>get('dialog').open));
  assert.equal(fromJSON(raw).cash,3000);assert.equal(fromJSON(raw).day,2);
 });
+
+test('a pit and ghost with insufficient funds preserve best score and enable the next day',async()=>{
+ await prepareRecoveryTest();
+ raw=JSON.stringify({v:3,day:1,cash:13000,owned:[0,7,8,9],pit:true,sound:false,bestV2:9777});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ choose('kit',9);get('begin').click();
+ assert.ok(step(13,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(4,()=>!get('trigger').disabled));get('trigger').click();get('trigger').click();
+ const notice=get('announce').textContent;
+ assert.equal(get('score').textContent,'-20,000');
+ assert.ok(step(80,()=>get('dialog').open));
+ const final=fromJSON(raw);
+ assert.equal(final.cash,0);assert.equal(final.bestV2,9777);assert.equal(final.day,2);
+ assert.equal(get('dialogBody').children[0].dataset.ghost,'true');
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.equal(get('begin').disabled,false);
+ assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
+});
+
+test('rules show arrival days, purchase order, prices and the exception for fixed scores',async()=>{
+ await auditHome({owned:[0]});
+ get('rules').click();
+ const text=get('dialogBody').children.map(p=>p.textContent).join('\n').replaceAll('\u00a0',' ');
+ modalButton('閉じる').click();
+ for(const [day,vehicle] of [[4,'キックボード'],[7,'バイク'],[10,'車'],[12,'大型バイク'],[15,'ジョガー'],[20,'オープンカー']]){
+  assert.ok(text.includes('Day '+day+'に'+vehicle),vehicle);
+ }
+ assert.match(text,/7か所/);
+ assert.match(text,/固定得点/);
+ assert.match(text,/愛の手 \(50,000 pt\)/);
+ assert.ok(text.includes('呼んでみた (120,000 pt) → 終わったね (130,000 pt) → ずっと一緒 (150,000 pt)'));
+});

@@ -52,7 +52,7 @@ export function impactContext(actor,slot,event,time,day,kit=0,plan=null,reduced=
    return {
     pose:act(samplePose(b,slot),b,plan,start+age,reduced),
     passer:pedestrian&&bystanderPose(pedestrian),
-    partner:partner&&act(partnerPose(b),b,plan,start+age-.07,reduced,true)
+    partner:partner&&act(partnerPose(b),b,plan,start+age,reduced,true)
    };
   };
   if(kit===3){
