@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "+{n}% al activar la caja. Solo cuenta la mejor etiqueta.",
   "triggerBonus": "Bonos al activar",
-  "bothApply": "Puedes ganar ambos a la vez.",
+  "bothApply": "Ambos juntos dan +{n}%. No se aplica a puntuaciones fijas.",
   "max": "Nivel máx.",
   "unlocked": "Desbloqueado",
   "check": "Revisa tu saldo y los últimos desbloqueos.",

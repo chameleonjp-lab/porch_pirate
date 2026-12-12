@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "触发箱子时加分{n}%。仅最高级标签生效。",
   "triggerBonus": "触发奖励",
-  "bothApply": "同时满足两个条件，可获得两项奖励。",
+  "bothApply": "同时满足可加{n}%。固定分数除外。",
   "max": "已满级",
   "unlocked": "已解锁",
   "check": "请查看最新的积分余额和解锁情况。",

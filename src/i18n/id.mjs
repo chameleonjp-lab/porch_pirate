@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "+{n}% saat kotak diaktifkan. Hanya label terbaik yang berlaku.",
   "triggerBonus": "Bonus saat diaktifkan",
-  "bothApply": "Kedua bonus bisa didapat sekaligus.",
+  "bothApply": "Keduanya memberi +{n}%. Skor tetap tidak berubah.",
   "max": "Level maks.",
   "unlocked": "Terbuka",
   "check": "Periksa saldo dan perlengkapan yang sudah dibuka.",

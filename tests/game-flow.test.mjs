@@ -645,8 +645,9 @@ test('rules open with three readable actions, with equipment details folded away
  get('rules').click();
  const [steps,bonuses,...details]=get('dialogBody').children;
  assert.equal(bonuses.children[0].textContent,'発動ボーナス');
+ assert.match(bonuses.children[3].textContent,/＋28\.8%.*固定得点/);
  assert.deepEqual(bonuses.children.slice(1,3).map(r=>r.children.map(c=>c.textContent)),
-  [['電波残り10%未満','+12%'],['車のドアが閉じた後','+15%']]);
+  [['電波の残りが10%未満','+12%'],['車のドアが閉じた後','+15%']]);
  assert.equal(steps.tag,'ol');
  assert.deepEqual(steps.children.map(e=>e.children[0].textContent),['玄関を見張る','箱を作動させる','結果を見る']);
  assert.ok(steps.children.every(e=>e.children[1].textContent.length<65));
@@ -676,7 +677,7 @@ test('the displayed signal matches the tapped frame and the report itemizes matc
  assert.equal(r.score,Math.round(r.base*1.15*1.12*1.12));
  assert.ok(step(70,()=>get('dialog').open));
  const rows=get('dialogBody').children.find(e=>e.tag==='details').children.slice(1);
- for(const [name,value] of [['電波残り10%未満','+12%'],['車のドアが閉じた後','+15%'],['特急配送ラベル','+12%']]){
+ for(const [name,value] of [['電波の残りが10%未満','+12%'],['車のドアが閉じた後','+15%'],['特急配送ラベル','+12%']]){
   assert.deepEqual(rows.filter(row=>row.children[0]?.textContent===name).map(row=>row.children[1].textContent),[value]);
  }
  modalButton('次の日の準備へ').click();

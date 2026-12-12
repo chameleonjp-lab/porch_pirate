@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "+{n} % en activant le colis. Seule la meilleure étiquette compte.",
   "triggerBonus": "Bonus au déclenchement",
-  "bothApply": "Les deux bonus peuvent se cumuler.",
+  "bothApply": "Les deux ensemble donnent +{n} %, sauf pour les scores fixes.",
   "max": "Niv. max.",
   "unlocked": "Débloqué",
   "check": "Vérifie ton solde et ton matériel débloqué.",

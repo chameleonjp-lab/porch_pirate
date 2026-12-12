@@ -135,6 +135,12 @@ export function preciseAim(a){
 export const timingRates={early:.55,precise:1.32,closed:1.15,low:1.12};
 // Use the same integer as the meter. Zero is already out of range.
 export const lowSignal=a=>!!a?.active&&a.signal>0&&a.signal<10;
+// All rates are whole percentages. Multiply their integer factors first so
+// a half point (e.g. 890 × 115 / 100) cannot round down to the previous point.
+function applyRates(base,bonuses){
+ const total=bonuses.reduce((v,b)=>v*Math.round(b.x*100),base);
+ return Math.round(total/100**bonuses.length);
+}
 export function outcome(a,kit=0,e={},day={}){
  if(!a?.active||a.stage==='escape'||kit===PIT&&!canPit(a))return miss('範囲外');
  if(kit===GHOST){
@@ -213,12 +219,12 @@ export function outcome(a,kit=0,e={},day={}){
   const tag=DECOYS[a.decoy];
   if(tag?.[2])bonuses.push({label:tag[0],x:(100+tag[2])/100,delivery:true});
  }
- if(low)bonuses.push({label:'電波残り10%未満',x:timingRates.low});
+ if(low)bonuses.push({label:'電波の残りが10%未満',x:timingRates.low});
  const base=parts.reduce((s,p)=>s+Math.max(0,p.value),0);
  const penalty=parts.reduce((s,p)=>s-Math.min(0,p.value),0);
- const score=Math.max(0,Math.round(base*bonuses.reduce((n,b)=>n*b.x,1))-penalty);
+ const score=Math.max(0,applyRates(base,bonuses)-penalty);
  return {score,base,penalty,parts,bonuses,fail:false,spray,
-  title:pit?'落とし穴！':precise?'絶好のタイミング！':a.enclosed?'車内で発動':early?'早すぎた！':low?'電波残り10%未満':KITS[kit].name};
+  title:pit?'落とし穴！':precise?'絶好のタイミング！':a.enclosed?'車内で発動':early?'早すぎた！':low?'電波の残りが10%未満':KITS[kit].name};
 }
 export const miss=(title)=>({title,score:0,base:0,penalty:0,parts:[],bonuses:[],fail:false,miss:true});
 export const grades=[
@@ -243,7 +249,7 @@ export function pitCombo(pit,box){
  const parts=[...pit.parts,...hits,{key:'combo',value:450,cells:1}];
  const base=parts.reduce((sum,p)=>sum+Math.max(0,p.value),0);
  const penalty=parts.reduce((sum,p)=>sum-Math.min(0,p.value),0);
- const score=pit.score+Math.round(boxBase*(delivery[0]?.x??1))+450-box.penalty;
+ const score=pit.score+applyRates(boxBase,delivery)+450-box.penalty;
  return {...pit,parts,base,penalty,bonuses:[...pit.bonuses,...delivery],score:Math.max(0,score),title:'落とし穴 ＋ '+KITS[box.spray.kit].name};
 }
 export const initial=()=>({v:3,day:1,cash:0,best:0,bestV2:0,colorMask:0,paint:0,owned:[0],load:1,pit:false,antenna:0,decoy:0,zoom:false,guide:false,sound:true});

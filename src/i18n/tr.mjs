@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "Kutuyu tetikleyince +%{n}. Yalnızca en iyi etiket geçerlidir.",
   "triggerBonus": "Tetikleme bonusları",
-  "bothApply": "İki bonusu birden kazanabilirsin.",
+  "bothApply": "İkisi birlikte +%{n} kazandırır. Sabit puanlar değişmez.",
   "max": "Son seviye",
   "unlocked": "Açık",
   "check": "Güncel bakiyeni ve açtığın ekipmanları kontrol et.",

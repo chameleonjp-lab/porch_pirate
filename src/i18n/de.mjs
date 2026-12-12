@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "+{n} % beim Auslösen der Kiste. Nur das beste Etikett zählt.",
   "triggerBonus": "Bonus beim Auslösen",
-  "bothApply": "Beide Boni sind gleichzeitig möglich.",
+  "bothApply": "Beide zusammen bringen +{n} %. Feste Punktzahlen bleiben gleich.",
   "max": "Max. Stufe",
   "unlocked": "Freigeschaltet",
   "check": "Prüfe dein aktuelles Guthaben und deine Freischaltungen.",

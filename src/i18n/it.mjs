@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "+{n}% quando attivi la scatola. Conta solo l’etichetta migliore.",
   "triggerBonus": "Bonus di attivazione",
-  "bothApply": "Puoi ottenere entrambi i bonus insieme.",
+  "bothApply": "Insieme valgono +{n}%. Sono esclusi i punteggi fissi.",
   "max": "Livello max",
   "unlocked": "Sbloccato",
   "check": "Controlla il saldo e gli articoli sbloccati.",

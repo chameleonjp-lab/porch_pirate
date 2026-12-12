@@ -5,7 +5,7 @@ import {vehicleState} from '../src/render/scene.mjs';
 import {GHOST,GHOST_SCORE} from '../src/game/patrol.mjs';
 import {DEVIL,DEVIL_SCORE} from '../src/game/devil.mjs';
 
-const low='電波残り10%未満',door='車のドアが閉じた後';
+const low='電波の残りが10%未満',door='車のドアが閉じた後';
 const rates=(r,label)=>r.bonuses.filter(b=>b.label===label).map(b=>b.x);
 
 test('the visible signal alone sets the 1–9% window, with no penalty in its final 5%',()=>{
@@ -49,7 +49,7 @@ test('door bonus follows the rendered rear door and stacks with low signal once'
    assert.equal(vehicleState(a).opening<1e-10,dt>=0);
    assert.deepEqual(rates(r,door),dt>=0?[1.15]:[]);
    assert.deepEqual(rates(r,low),level===3?[1.12]:[]);
-   assert.equal(r.score,Math.round(r.base*(dt>=0?1.15:1)*(level===3?1.12:1)));
+   assert.equal(r.score,Math.round(r.base*(dt>=0?115:100)*(level===3?112:100)/10000));
   }
  }
 });
@@ -75,4 +75,25 @@ test('only the top label rewards the box, never the fall, the flat 450 or cleanu
   assert.ok(early.penalty>0);
   assert.equal(early.score,Math.max(0,Math.round(early.base*(.55*x))-early.penalty));
  }
+});
+
+test('half points from the 15% door bonus round upward, even with a binary float just below .5',()=>{
+ const r=outcome(actorAt('car_team',7.58,4),2);
+ assert.equal(r.base,890);
+ assert.equal(r.score,1024);
+});
+
+test('every language maps the new signal, closed door and purchased label in report order',async()=>{
+ const {languages,setLanguage,resultLabel,fmt,n}=await import('../src/i18n/index.mjs');
+ try{
+  for(const [code,,pack] of languages){
+   setLanguage(code);
+   const r=outcome(actorAt('car_team',7.58,3,2),2);
+   assert.deepEqual(r.bonuses.map(b=>resultLabel(b.label)),[pack.events[4],pack.decoys[1],pack.events[5]],code);
+   assert.ok(pack.events[5].includes('10'),code);
+   assert.ok(fmt(pack.bothApply,{n:n(28.8)}).includes(n(28.8)),code);
+   for(const x of [6,12])assert.ok(fmt(pack.decoyInfo,{n:x}).includes(String(x)));
+   assert.equal(r.score,Math.round(r.base*115*112*112/1000000));
+  }
+ }finally{setLanguage('ja')}
 });

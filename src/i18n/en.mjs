@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "Trigger the box for +{n}%. Only the best label applies.",
   "triggerBonus": "Trigger bonuses",
-  "bothApply": "You can earn both on one trigger.",
+  "bothApply": "Both together give +{n}%. Fixed scores are excluded.",
   "max": "Max level",
   "unlocked": "Unlocked",
   "check": "Check your latest balance and unlocks.",

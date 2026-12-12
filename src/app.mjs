@@ -155,9 +155,10 @@ function openRules(){
   step.append(title('h3',words.tabs[i]),paragraph(words.guide[i]));
   steps.append(step);
  }
+ const combined=n(Math.round((timingRates.low*timingRates.closed-1)*1000)/10);
  const bonuses=document.createElement('section');bonuses.className='triggerBonuses';
  bonuses.append(title('h3',L.triggerBonus),row(L.events[5],percent(timingRates.low),'plus'),
-  row(L.events[4],percent(timingRates.closed),'plus'),paragraph(L.bothApply));
+  row(L.events[4],percent(timingRates.closed),'plus'),paragraph(fmt(L.bothApply,{n:combined})));
  const body=[steps,bonuses];
  for(let i=3;i<=5;i++){
   const section=document.createElement('details');section.className='playMore';

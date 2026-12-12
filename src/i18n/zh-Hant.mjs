@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "啟動箱子時加分{n}%。只有最高等級的標籤生效。",
   "triggerBonus": "觸發獎勵",
-  "bothApply": "同時滿足兩個條件，即可獲得兩項獎勵。",
+  "bothApply": "同時達成可加{n}%。固定分數除外。",
   "max": "已滿級",
   "unlocked": "已解鎖",
   "check": "請查看最新的持有點數和解鎖狀態。",

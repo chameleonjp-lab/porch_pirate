@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "+{n}% khi kích hoạt hộp. Chỉ nhãn cao nhất có hiệu lực.",
   "triggerBonus": "Thưởng khi kích hoạt",
-  "bothApply": "Bạn có thể nhận cả hai cùng lúc.",
+  "bothApply": "Đạt cả hai được +{n}%. Không áp dụng cho điểm cố định.",
   "max": "Tối đa",
   "unlocked": "Đã mở",
   "check": "Kiểm tra lại số dư và các món đã mở khóa.",

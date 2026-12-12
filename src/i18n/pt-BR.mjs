@@ -113,7 +113,7 @@ export default {
   ],
   "decoyInfo": "+{n}% ao ativar a caixa. Só vale a melhor etiqueta.",
   "triggerBonus": "Bônus ao ativar",
-  "bothApply": "É possível ganhar os dois de uma vez.",
+  "bothApply": "Os dois juntos dão +{n}%. Não vale para pontuações fixas.",
   "max": "Nível máx.",
   "unlocked": "Liberado",
   "check": "Confira o saldo e os itens desbloqueados mais recentes.",
