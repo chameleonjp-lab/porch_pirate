@@ -36,13 +36,18 @@ export function mountResultAd(container,labels){
  frame.width=String(width);frame.height=String(height);frame.title=labels.ad;
  frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
  frame.referrerPolicy='strict-origin';
+ let observer,timeout;
  const dispose=()=>{
+  observer?.disconnect();
+  win.clearTimeout?.(timeout);
   win.removeEventListener('message',onMessage);
   doc.removeEventListener('visibilitychange',show);
   area.remove();
  };
  function onMessage(e){
-  if(e.source===frame.contentWindow&&e.data==='porch:ad-unavailable')dispose();
+  if(!e.source||e.source!==frame.contentWindow)return;
+  if(e.data==='porch:ad-unavailable')dispose();
+  if(e.data==='porch:ad-ready')win.clearTimeout?.(timeout);
  }
  function show(){
   if(doc.hidden)return;
@@ -52,12 +57,35 @@ export function mountResultAd(container,labels){
   // Measure the safe area, including the dialog's scrollbar. Never clip
   // a creative or replace it with a different ad on rotation.
   if(area.clientWidth<width){dispose();return}
+  if(win.ResizeObserver){
+   observer=new win.ResizeObserver(()=>{if(area.clientWidth<width)dispose()});
+   observer.observe(area);
+  }
   dismiss.addEventListener('click',dispose);
   win.addEventListener('message',onMessage);
-  frame.srcdoc='<!doctype html><meta charset="utf-8">'+
-   '<style>html,body{margin:0;padding:0;line-height:0;text-align:center}</style>'+
-   '<script>addEventListener("error",function(e){if(e.target.tagName==="SCRIPT")parent.postMessage("porch:ad-unavailable","https://chameleonjp.com")},true)</script>'+
-   tag;
+  // The frame has an opaque origin. It reports only whether content
+  // appeared, without exposing either document to the other.
+  timeout=win.setTimeout?.(dispose,8000);
+  frame.srcdoc=`<!doctype html><meta charset="utf-8">
+   <style>html,body{margin:0;padding:0;line-height:0;text-align:center}</style>
+   <body><script>
+    (function(){
+     const report=state=>parent.postMessage("porch:ad-"+state,"https://chameleonjp.com");
+     addEventListener("error",event=>{
+      if(event.target.tagName==="SCRIPT"&&event.target===document.querySelector("script[src]"))report("unavailable");
+     },true);
+     const check=setInterval(()=>{
+      for(const element of document.body.querySelectorAll("*")){
+       const box=element.getBoundingClientRect();
+       if(box.width>=40&&box.height>=20){
+        clearInterval(check);
+        report("ready");
+        break;
+       }
+      }
+     },250);
+    })();
+   </script>`+tag;
   area.append(frame);
  }
  if(doc.hidden)doc.addEventListener('visibilitychange',show);

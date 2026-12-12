@@ -1,4 +1,3 @@
-import {mountResultAd} from './ui/result-ad.mjs';
 import {countDayStart} from './play-start.mjs';
 import {L,n,locale,fmt,keepUnits,dayLabel,periodLabel,achievement,resultLabel,languages,setLanguage,localize} from './i18n/index.mjs';
 import {DEVIL,DEVIL_DAY,DEVIL_RANK,dailyScore,devilAvailable} from './game/devil.mjs';
@@ -23,7 +22,12 @@ const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit',
 let displayLost=false;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
-const photo=dayPhoto();let sharing=null,disposeAd;
+const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd;
+// Load only the local helper in advance. A blocked or late import must
+// never prevent startup, delay scoring or move an already visible result.
+if(window.location?.origin==='https://chameleonjp.com'){
+ import('./ui/result-ad.mjs').then(module=>{mountResultAd=module.mountResultAd}).catch(()=>{});
+}
 let acting=0,streetLead=0,pitUsed=false;
 let talk=null,foley=[],spray=null,visualClock=0;
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -388,7 +392,7 @@ function showReport(body,grade,stay){
   (devil?' / '+L.special:' · '+n(shown)+' pt · '+fmt(L.rankText,{rank:grade}));
  paintUI([]);setModal('summary',summaryLabel,devil?achievement():L.report,body,actions);
  if(!devil){
-  try{disposeAd=mountResultAd(ui.dialogBody,L)}catch{/* The result must remain usable. */}
+  try{disposeAd=mountResultAd?.(ui.dialogBody,L)}catch{/* The result must remain usable. */}
   ui.dialog.scrollTop=0;
  }
  if(data.sound)sounds.fanfare(grade);

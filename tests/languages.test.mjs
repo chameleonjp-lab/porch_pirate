@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {languages,L,initialLanguage,setLanguage,locale,fmt,resultLabel,periodLabel,keepUnits} from '../src/i18n/index.mjs';
+import {languages,L,initialLanguage,setLanguage,localize,locale,fmt,resultLabel,periodLabel,keepUnits} from '../src/i18n/index.mjs';
 import {KITS,LABEL,LOCATIONS,periods,actorAt,kitIds} from '../src/game/core.mjs';
 import {DEVIL,DEVIL_RANK,DEVIL_TITLE} from '../src/game/devil.mjs';
 import {caption,performanceFor} from '../src/animation/performance.mjs';
@@ -85,4 +85,18 @@ test('local day names and adjacent units stay together without altering other wo
  }
  assert.equal(keepUnits('第 12 天 · ур. 4 · − 10 000 pt'),'第 12 天 · ур. 4 · − 10 000 pt');
  assert.equal(keepUnits('holiday 12'),'holiday 12');
+});
+
+test('Other games opens the new Lab with only the selected language',()=>{
+ const lab={href:'https://chameleonjp.com/chameleonjp_lab/'};
+ const label={dataset:{label:'otherGames'}},title={setAttribute(){},querySelector:()=>({})};
+ const doc={documentElement:{},getElementById:id=>id==='otherGames'?lab:title,
+  querySelectorAll:sel=>sel==='[data-label]'?[label]:[]};
+ try{
+  for(const [code,,pack] of languages){
+   setLanguage(code);localize(doc);
+   assert.equal(label.textContent,pack.otherGames);
+   assert.equal(lab.href,'https://chameleonjp.com/chameleonjp_lab/?lang='+code);
+  }
+ }finally{setLanguage('ja')}
 });

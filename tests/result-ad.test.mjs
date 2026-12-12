@@ -54,3 +54,41 @@ test('the lab link follows garage and help and the ad is not in startup HTML',as
  assert.doesNotMatch(html,/adm\.shinobi\.jp/);
  assert.match(html,/porch:boot/);
 });
+
+test('the ad module is optional when the browser blocks it',async()=>{
+ const app=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
+ assert.doesNotMatch(app,/from\s*['"]\.\/ui\/result-ad\.mjs['"]/);
+ assert.match(app,/import\(['"]\.\/ui\/result-ad\.mjs['"]\)/);
+});
+
+test('removing a narrow or empty slot cancels its observers and timers',()=>{
+ const win=environment('iPhone',390,844,true);
+ let resize,expire;
+ win.ResizeObserver=class{
+  constructor(fn){resize=fn}
+  observe(){}
+  disconnect(){resize=null}
+ };
+ win.setTimeout=fn=>{expire=fn;return 1};
+ win.clearTimeout=()=>{expire=null};
+ const doc=Object.assign(new EventTarget(),{defaultView:win,createElement(tag){
+  return Object.assign(new EventTarget(),{tag,clientWidth:320,children:[],contentWindow:{},
+   append(...items){this.children.push(...items)},remove(){this.removed=true},
+   setAttribute(attr,v){this[attr]=v}});
+ }});
+ const container={ownerDocument:doc,prepend(e){this.ad=e}};
+ const mount=()=>mountResultAd(container,languages[0][2]);
+ mount();
+ const frame=container.ad.children[2];
+ const ready=source=>win.dispatchEvent(Object.assign(new Event('message'),{source,data:'porch:ad-ready'}));
+ ready({});assert.ok(expire);
+ ready(frame.contentWindow);assert.equal(expire,null);
+ resize();assert.ok(!container.ad.removed);
+ container.ad.clientWidth=290;resize();
+ assert.ok(container.ad.removed);assert.equal(resize,null);
+ mount();ready(frame.contentWindow);expire();
+ assert.ok(container.ad.removed);assert.equal(resize,null);
+ doc.hidden=true;delete container.ad;
+ mount()();doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+ assert.equal(container.ad,undefined);
+});
