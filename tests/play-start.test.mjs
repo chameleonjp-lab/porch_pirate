@@ -57,3 +57,71 @@ test('negative handoff acknowledgement keeps the same start until recovery',asyn
  env.dispatchEvent(new Event('online'));await tick();
  assert.equal(calls.length,2);assert.deepEqual(calls[1],calls[0]);
 });
+
+test('cold reopen hands the original IDB-only start to the durable collector once',async()=>{
+  const journal=new Map(), attempted=[];
+  const backup={
+    async list(){return [...journal.values()]},
+    async save(row){if(!journal.has(row.id))journal.set(row.id,row);return true},
+    async remove(row){if(journal.get(row.id)===row)journal.delete(row.id)}
+  };
+  const before=Date.parse('2026-12-12T14:59:59.000Z');
+  const after=before+2000;
+  const fixed='ba667d93-b41a-4b17-8dbd-a2838608f513';
+  const make=(time)=>Object.assign(makeEnv(origin+'/porch_pirate/'),{
+    crypto:{randomUUID:()=>fixed}, Date:{now:()=>time},
+    localStorage:{getItem(){throw Error('storage denied')},setItem(){throw Error('storage denied')}}
+  });
+  const first=make(before);
+  makeStartCounter(first,async()=>{throw Error('shared module offline')},backup)();
+  await tick();
+  assert.deepEqual([...journal.values()],[{id:fixed,startedAt:before}]);
+
+  const second=make(after);let ack=false;
+  const send=()=>assert.fail('IDB-only receipt must use the durable handoff');
+  send.durable=async (name,receipt)=>{attempted.push([name,receipt]);return ack};
+  makeStartCounter(second,async()=>({recordPlayStart:send}),backup);
+  await tick();
+  assert.equal(journal.size,1);
+  ack=true;
+  second.dispatchEvent(new Event('online'));await tick();
+  second.dispatchEvent(new Event('online'));await tick();
+  assert.deepEqual(attempted,[
+    ['porch_pirate',{id:fixed,startedAt:before}],
+    ['porch_pirate',{id:fixed,startedAt:before}]
+  ]);
+  assert.equal(journal.size,0);
+});
+
+test('a new start during an in-flight durable handoff is not lost behind the older snapshot',async()=>{
+  const journal=new Map(), handed=[];
+  const backup={
+    async list(){return [...journal.values()]},
+    async save(row){journal.set(row.id,row);return true},
+    async remove(row){if(journal.get(row.id)?.startedAt===row.startedAt)journal.delete(row.id)}
+  };
+  const env=makeEnv(origin+'/porch_pirate/');
+  env.localStorage={getItem(){throw Error('storage denied')}};
+  const base=Date.parse('2026-12-12T14:59:59Z');
+  let clock=base;
+  env.Date={now:()=>clock};
+  let release;
+  const delayed=new Promise(resolve=>{release=resolve});
+  const send=()=>false;
+  send.durable=async (name,row)=>{
+    handed.push([name,row]);
+    if(handed.length===1) await delayed;
+    return true;
+  };
+  const start=makeStartCounter(env,async()=>({recordPlayStart:send}),backup);
+  await tick();start();await tick();
+  assert.equal(handed.length,1);
+  const first=handed[0][1];
+  clock+=2000;start();await tick();
+  const second=[...journal.values()].find(row=>row.id!==first.id);
+  assert.equal(second?.startedAt,base+2000);
+  assert.deepEqual(handed,[['porch_pirate',first]]);
+  release();await tick();await tick();
+  assert.deepEqual(handed,[['porch_pirate',first],['porch_pirate',second]]);
+  assert.equal(journal.size,0);
+});
