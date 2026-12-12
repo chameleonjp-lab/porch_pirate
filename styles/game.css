@@ -398,6 +398,7 @@ dialog:has(.paintChoices) .dialog-actions{grid-template-columns:1fr;position:sti
  .dialog-actions .paintConfirm{grid-column:auto}
 }
 .sheet .cleanupWarning,.cleanupBill{padding:12px 14px;border-radius:9px;color:#ffcdc3;background:#441f29;border:1px solid #ff8b784f;margin-bottom:14px}
+.cleanupBill{margin:14px 0 0}
 .cleanupBill .detail{border:none;padding-top:0;font-size:1.08rem;font-weight:850}
 .cleanupBill p{margin:0;color:#ffc4bb;line-height:1.55;font-weight:700}
 .cleanupBill p:last-child{color:#efdcdf;font-size:.875rem;font-weight:500;margin-top:5px}
@@ -565,6 +566,7 @@ body:not(.watching) .camera{min-width:0}
 .report #dialogTitle.sr{margin:0;padding:0}
 .report #dialogBody{margin-top:12px}
 .report .dialog-actions,.report .share-result{grid-template-columns:minmax(0,1fr)}
+.report #dialogBody>.dialog-actions{margin:14px 0 18px}
 .report .dialog-actions .send-photo{min-height:48px}
 .report .dialog-actions .canLevelUp{
  border-color:var(--gold);
