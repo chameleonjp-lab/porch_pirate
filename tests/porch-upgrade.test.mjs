@@ -28,7 +28,7 @@ test('wallet migrations and permanent upgrades keep records and never charge twi
  assert.deepEqual(migrated.owned,[0]);assert.equal(migrated.pit,false);
  assert.deepEqual(fromJSON(JSON.stringify(migrated)),migrated);
  let d={...initial(),bestV2:5607,cash:180000};
- for(const [key,id,cost] of [['kit',1,1250],['kit',2,1700],['kit',3,4250],['pit',0,PIT_COST],['guide',0,3600],['zoom',0,3200],['antenna',1,4200],['decoy',1,3000]]){
+ for(const [key,id,cost] of [['kit',1,1250],['kit',2,1700],['kit',3,4250],['pit',0,PIT_COST],['guide',0,3600],['zoom',0,3200],['antenna',1,1300],['decoy',1,3000]]){
   const poor={...d,cash:cost-1};
   assert.equal(order(poor,key,id),poor);
   const paid=order(d,key,id);assert.equal(paid.cash,d.cash-cost);assert.equal(paid.bestV2,d.bestV2);

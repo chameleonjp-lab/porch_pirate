@@ -37,7 +37,7 @@ export const rangeFor=level=>signalRanges[level-1];
 export const reachesCabin=limit=>limit>=signalRanges[3];
 // Name, price and total bonus percent for the one label on the box.
 export const DECOYS=[['Chameleon.JP 段ボール',0,0],['優先配送ラベル',3000,6],['特急配送ラベル',6500,12]];
-export const ANTENNA=[0,4200,8000,14000,22000];
+export const ANTENNA=[0,1300,2400,4200,6600];
 const S='sprinter',C='car_team',Q='cautious',K='scooter',M='motorbike',F='impostor',P='scout',B='boss';
 // Each new vehicle first arrives in the morning, then joins the rotation.
 const schedule=[
