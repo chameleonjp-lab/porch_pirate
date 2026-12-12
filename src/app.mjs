@@ -167,9 +167,9 @@ function openRules(){
   section.append(title('summary',words.tabs[i]));
   if(i<5)section.append(paragraph(words.guide[i]));
   else for(const id of kitIds){
+   if(KITS[id].secret)continue;
    const item=document.createElement('section');
-   item.append(title('h4',L.kits[id]));
-   if(!KITS[id].secret)item.append(paragraph(words.info[id]));
+   item.append(title('h4',L.kits[id]),paragraph(words.info[id]));
    section.append(item);
   }
   body.push(section);
@@ -222,8 +222,8 @@ function openShop(message=''){
     const k=KITS[i],locked=i===DEVIL&&!devilAvailable(data.day);
     return [L.kits[i],k.price,'kit',i,k.secret?null:words.info[i],data.owned.includes(i),locked];
    }),
-   [L.kits[4],PIT_COST,'pit',0,words.info[4]+(lv>1?' '+fmt(L.extra,{n:pitExtra(lv).toFixed(1)}):''),data.pit]
-  ]],
+   [L.kits[PIT],PIT_COST,'pit',0,words.info[PIT]+(lv>1?' '+fmt(L.extra,{n:pitExtra(lv).toFixed(1)}):''),data.pit]
+  ].sort(([,priceA],[,priceB])=>priceA-priceB)],
   [L.camera,[
    [L.marker,3600,'guide',0,L.markerInfo,data.guide],
    [L.zoom,3200,'zoom',0,L.zoomInfo,data.zoom]

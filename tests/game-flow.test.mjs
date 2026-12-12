@@ -656,11 +656,9 @@ test('rules open with three readable actions, with equipment details folded away
  assert.equal(details.length,3);
  assert.ok(details.every(e=>e.tag==='details'&&!e.open));
  assert.match(details[0].children[1].textContent,/ゲージ/);
- assert.equal(details[2].children.length,10);
- for(const item of details[2].children.slice(1,5))assert.ok(item.children[1].textContent);
- const secrets=details[2].children.slice(5);
- assert.deepEqual(secrets.map(item=>item.children.map(child=>child.textContent)),
-  [['悪魔'],['愛の手'],['呼んでみた'],['終わったね'],['ずっと一緒']]);
+ const regular=details[2].children.slice(1);
+ assert.deepEqual(regular.map(item=>item.children[0].textContent),['インク','色の粉','爆竹','2段インク暴発']);
+ for(const item of regular)assert.ok(item.children[1].textContent);
  modalButton('閉じる').click();
 });
 
@@ -686,7 +684,7 @@ test('the displayed signal matches the tapped frame and the report itemizes matc
  modalButton('次の日の準備へ').click();
 });
 
-test('guide, garage and home keep secrets title-only across all 15 languages',async()=>{
+test('all 15 languages omit secrets from rules and show only titles in price-sorted garage offers',async()=>{
  const {languages,setLanguage,keepUnits,n}=await import('../src/i18n/index.mjs');
  const {KITS}=await import('../src/game/core.mjs');
  const ids=[5,6,7,8,9],children=()=>get('dialogBody').children;
@@ -696,11 +694,8 @@ test('guide, garage and home keep secrets title-only across all 15 languages',as
    await auditHome({day:12,owned:[0,1,2,3,...ids],cash:900000});
    get('rules').click();
    const items=children().at(-1).children.slice(1);
-   assert.equal(items.length,9);
-   for(const [index,id] of ids.entries()){
-    const item=items[index+4];
-    assert.deepEqual(item.children.map(c=>[c.tag,c.textContent]),[['h4',pack.kits[id]]],code+'/'+id);
-   }
+   assert.deepEqual(items.map(item=>item.children[0].textContent),pack.kits.slice(0,4),code);
+   assert.ok(items.every(item=>item.children[1].textContent),code);
    modalButton(keepUnits(pack.close)).click();
    for(const id of ids){
     choose('kit',id);
@@ -717,7 +712,9 @@ test('guide, garage and home keep secrets title-only across all 15 languages',as
     const group=children().find(g=>g.children[0]?.textContent===pack.unlock);
     const offers=group.children.slice(1);
     assert.ok(offers[0].children[0].children.some(c=>c.tag==='small'&&c.textContent));
-    assert.ok(offers.at(-1).children[0].children.some(c=>c.tag==='small'&&c.textContent));
+    const order=[0,1,2,4,3,6,5,7,...(state.day===1?[]:[8,9])];
+    assert.deepEqual(offers.map(r=>r.children[0].textContent),order.map(id=>keepUnits(pack.kits[id])),code);
+    assert.ok(offers[3].children[0].children.some(c=>c.tag==='small'&&c.textContent));
     for(const id of ids){
      const title=keepUnits(pack.kits[id]),offer=offers.find(r=>r.children[0].textContent===title);
      if(state.day===1&&id>=8){assert.equal(offer,undefined);continue}
@@ -738,4 +735,34 @@ test('guide, garage and home keep secrets title-only across all 15 languages',as
    }
   }
  }finally{setLanguage('ja')}
+});
+
+test('price-sorted rows still buy the right item once and keep their position as new offers appear',async()=>{
+ const {KITS,PIT,PIT_COST}=await import('../src/game/core.mjs');
+ const {L,n}=await import('../src/i18n/index.mjs');
+ const ids=[1,2,PIT,3,6,5,7,8,9];
+ const price=id=>id===PIT?PIT_COST:KITS[id].price;
+ let balance=ids.reduce((sum,id)=>sum+price(id),0);
+ await auditHome({day:12,owned:[0],cash:balance});
+ get('openShop').click();
+ const rows=()=>get('dialogBody').children.find(g=>g.children[0]?.textContent===L.unlock).children.slice(1);
+ for(const [i,id] of ids.entries()){
+  const offers=rows();
+  const [name,buy]=offers[i+1].children;
+  assert.equal(name.textContent,L.kits[id]);
+  assert.equal(buy.attr['aria-label'],L.kits[id]+'　'+n(price(id))+' pt');
+  assert.equal(buy.disabled,false);
+  buy.click();buy.click();await Promise.resolve();
+  const save=fromJSON(raw);
+  balance-=price(id);
+  assert.equal(save.cash,balance);
+  if(id===PIT)assert.equal(save.pit,true);
+  else assert.equal(get('kit').value,String(id));
+  const [same,owned]=rows()[i+1].children;
+  assert.equal(same.textContent,L.kits[id]);
+  assert.equal(owned.textContent,L.unlocked);
+  assert.equal(owned.disabled,true);
+ }
+ assert.equal(balance,0);
+ modalButton('閉じる').click();
 });
