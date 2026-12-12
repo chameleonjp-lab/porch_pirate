@@ -138,11 +138,17 @@ test('all four hooded jackets carry a lined, draped mesh on the chest',()=>{
   const {position,color}=hood.geometry.attributes;
   assert.equal(position.count,color.count);
   assert.ok(Math.max(...color.array)>1&&Math.min(...color.array)<.4);
+  hood.geometry.computeBoundingBox();
+  const {min,max}=hood.geometry.boundingBox;
+  assert.ok(max.x-min.x>.30&&max.x-min.x<.35,id+' shoulder width');
+  assert.ok(max.y-min.y>.30&&max.y-min.y<.345,id+' hood height');
+  assert.ok(min.z>-.165&&min.z<-.135,id+' back profile');
+  // Compare the last 4 cm of each hem to the wider folded fabric above.
   const widths=[0,0];
   for(let i=0;i<position.count;i++){
    const y=position.getY(i);
    if(position.getZ(i)>-.04)continue;
-   const band=y<-.085?0:1;
+   const band=y<min.y+.04?0:1;
    widths[band]=Math.max(widths[band],Math.abs(position.getX(i)));
   }
   assert.ok(widths[0]>.02&&widths[0]<widths[1]*.75);

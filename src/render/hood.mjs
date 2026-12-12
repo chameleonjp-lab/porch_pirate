@@ -54,6 +54,12 @@ export function foldedHood(id,cloth){
    if(p.y<0)p.y*=length;
    p.z+=p.z<0?p.z*(depth-1)-fold*15*ripple:
     id==='cautious'?T.MathUtils.smoothstep(p.z,110,220)*Math.max(0,192-p.y)*.26:0;
+   // Trim the loose fabric around the shoulder line. Leave the neck
+   // seam and the front facing (including the drawcord anchors) in place.
+   const loose=T.MathUtils.smoothstep(v,.08,.36)*(1-T.MathUtils.smoothstep(p.z,60,205));
+   p.x*=1-.15*loose;
+   p.y+=(158-p.y)*loose*(.14+.10*back);
+   if(p.z<0)p.z*=1-.15*loose;
    points.push(p.x*.001,p.y*.001,p.z*.001);
    const brightness=shade.getPoint(v).x*(1+fold*ripple*.25+.03*Math.sin(15*i+7*j));
    colors.push(brightness,brightness,brightness);
