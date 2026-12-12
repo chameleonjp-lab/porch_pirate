@@ -1,7 +1,7 @@
 export default {
   "tabs": "Sorveglia l’ingresso|Attiva il pacco|Guarda il risultato|Fossa|Garage|Trappole|Polizia|Al tappeto!",
   "guide": "Guarda l’ingresso dalla telecamera al mattino, a mezzogiorno e di notte.|Quando il ladro prende il pacco, tocca «Usa» finché c’è segnale.|Guadagni punti se colpisci il ladro. Li perdi se sporchi la casa, il giardino, la tua auto o i passanti.|In giardino puoi toccare «Apri!» una volta al giorno. Dopo la caduta puoi ancora attivare il pacco finché vedi la barra.|Sblocca le trappole e aumenta la portata del segnale. Se potenzi il kit, anche la fossa diventa più profonda.",
-  "info": "Dal pacco schizza inchiostro.|Si diffonde una nube di polvere colorata.|Un forte botto sparge coriandoli ovunque.|Partono due getti d’inchiostro.|Una volta al giorno si apre una fossa in giardino.|Dal pacco escono scarafaggi. Il punteggio del giorno si fissa a −10.000 pt.|Spunta un guantone da boxe con le stelle filanti.|Si alza del fumo nero e arriva un agente in moto.|Una scossa blocca il ladro. Arrivano due volanti della polizia.|Un fantasma segue il ladro. Il punteggio del giorno si fissa a −20.000 pt.",
+  "info": "Dal pacco schizza inchiostro.|Si diffonde una nube di polvere colorata.|Un forte botto sparge coriandoli ovunque.|Partono due getti d’inchiostro.|Una volta al giorno si apre una fossa in giardino.",
   "pitFall": "Ha ceduto il terreno!|Dov’è finita la terra?!|Quanto è profonda?!",
   "pitHit": "Inchiostro anche qui?!|Non vedo il bordo!|Che eco quaggiù!|Un altro spruzzo!|È scoppiato il pacco!",
   "pitAfter": "Mi scivolano le mani!|Ho la polvere negli occhi!|Mi fischiano le orecchie!|Ti prego, la terza no!|Io questo pacco lo butto!",

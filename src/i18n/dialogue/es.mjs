@@ -1,7 +1,7 @@
 export default {
   "tabs": "Vigila el porche|Activa la caja|Mira el resultado|Foso|Garaje|Trampas|Policía|¡Fuera de combate!",
   "guide": "Vigila la entrada con la cámara por la mañana, al mediodía y por la noche.|Cuando el ladrón tome la caja, pulsa «Activar» mientras haya señal.|Acierta al ladrón y suma puntos. Pierdes puntos si manchas tu casa, el jardín, tu coche o a los peatones.|En el jardín, puedes pulsar «¡Abrir foso!» una vez al día. Tras la caída, puedes activar la caja mientras se vea la barra.|Desbloquea trampas y amplía el alcance de la señal. Al mejorar el equipo, el foso también se hace más profundo.",
-  "info": "La tinta salpica en todas direcciones.|Se extiende una nube de polvo de color.|Suena un petardazo y sale confeti.|Salen dos chorros de tinta.|Se abre un foso en el jardín una vez al día.|Salen cucarachas en tropel. La puntuación del día queda en −10 000 pt.|Sale disparado un guante con serpentinas.|Sale humo negro y llega un policía en moto.|Una descarga inmoviliza al ladrón. Llegan dos coches de policía.|Un fantasma sigue al ladrón. La puntuación del día queda en −20 000 pt.",
+  "info": "La tinta salpica en todas direcciones.|Se extiende una nube de polvo de color.|Suena un petardazo y sale confeti.|Salen dos chorros de tinta.|Se abre un foso en el jardín una vez al día.",
   "pitFall": "¡Se ha hundido el suelo!|¿Y el suelo? ¡¿Dónde está?!|¡¿Hasta dónde voy a caer?!",
   "pitHit": "¡¿Tinta hasta aquí abajo?!|¡No veo el borde!|¡Aquí hay eco!|¡Otro chorro!|¡Ha estallado la caja!",
   "pitAfter": "¡Me resbalan las manos!|¡Tengo polvo en los ojos!|¡Me pitan los oídos!|¡Una tercera vez no, por favor!|¡Paso de esta caja!",

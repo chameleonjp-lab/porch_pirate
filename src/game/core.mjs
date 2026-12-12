@@ -16,11 +16,11 @@ export const KITS={
  1:{name:'色の粉',price:1250,color:'#ff75ba',style:'色の付いた煙が広がり、ゆっくり沈む。近くを巻き込みやすい。'},
  2:{name:'爆竹',price:1700,color:'#ffbc54',style:'音と紙吹雪で驚かせる。色は付かず、清掃減点なし。'},
  3:{name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
- [LOVE]:{name:'愛の手',price:50000,color:'#ff3658',style:'箱からグローブが飛び出してノックアウト！ 大量のテープが体に絡みます。敷地に落ちた分の清掃費は通常の約半額です。'},
- [PATROL]:{name:'呼んでみた',price:120000,color:'#243552',style:'箱が爆発して黒煙が上がり、米国の白バイ隊員がサイレンを鳴らして駆けつけます。'},
- [SQUAD]:{name:'終わったね',price:130000,color:'#3965db',style:'感電のあとに逃げ出すと、パトカー2台と警官4人が到着。確保して連行します。'},
- [GHOST]:{name:'ずっと一緒',price:150000,color:'#83f3df',style:'気絶から覚めても幽霊がついてくる。その日の得点は −20,000 pt 固定。'},
- [DEVIL]:{name:'悪魔',price:100000,color:'#0a090d',style:'大量の黒いゴキブリと悲鳴。発動するとその日の得点は −10,000 pt 固定。'},
+ [LOVE]:{name:'愛の手',price:50000,color:'#ff3658',secret:true},
+ [PATROL]:{name:'呼んでみた',price:120000,color:'#243552',secret:true},
+ [SQUAD]:{name:'終わったね',price:130000,color:'#3965db',secret:true},
+ [GHOST]:{name:'ずっと一緒',price:150000,color:'#83f3df',secret:true},
+ [DEVIL]:{name:'悪魔',price:100000,color:'#0a090d',secret:true},
 };
 export const kitIds=Object.keys(KITS).map(Number);
 export function paintColor(d,kit){

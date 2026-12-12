@@ -1,7 +1,7 @@
 export default {
   "tabs": "Canh hiên nhà|Kích hoạt hộp|Xem kết quả|Hố bẫy|Gara|Các loại bẫy|Cảnh sát|Đo ván!",
   "guide": "Xem camera trước cửa vào buổi sáng, trưa và tối.|Khi kẻ trộm nhấc hộp lên, chạm “Dùng” khi còn tín hiệu.|Bẫy trúng kẻ trộm thì được điểm. Làm bẩn nhà, sân, xe của mình hoặc người qua đường thì bị trừ điểm.|Bạn có thể chạm nút “Mở hố!” ở sân trước mỗi ngày một lần. Sau khi kẻ trộm rơi xuống, bạn vẫn có thể kích hoạt hộp khi thanh trên màn hình vẫn còn hiện.|Bạn có thể mở khóa thêm bẫy và tăng tầm phát tín hiệu. Nâng cấp trang bị cũng giúp hố sâu hơn.",
-  "info": "Mực bắn tung tóe.|Bột màu bay mù mịt.|Pháo nổ đùng, hoa giấy tung bay.|Mực phun hai lần.|Hố mở ra ở sân trước mỗi ngày một lần.|Gián ùa ra. Điểm cả ngày được ấn định ở −10,000 pt.|Găng đấm bốc bật ra cùng những dải giấy màu.|Khói đen bốc lên, cảnh sát đi mô tô đến.|Kẻ trộm bị điện giật, đứng im tại chỗ. Hai xe cảnh sát chạy tới.|Ma bám theo kẻ trộm. Điểm cả ngày được ấn định ở −20,000 pt.",
+  "info": "Mực bắn tung tóe.|Bột màu bay mù mịt.|Pháo nổ đùng, hoa giấy tung bay.|Mực phun hai lần.|Hố mở ra ở sân trước mỗi ngày một lần.",
   "pitFall": "Đất sụt rồi!|Đất dưới chân đâu rồi?!|Sâu đến đâu thế này?!",
   "pitHit": "Mực bắn xuống tận đây?!|Không thấy miệng hố!|Dưới này vang quá!|Lại phun nữa!|Hộp bật tung rồi!",
   "pitAfter": "Tay trơn quá!|Bột vào mắt rồi!|Ù cả tai!|Đừng có lần ba nhé!|Vứt quách cái hộp này đi!",

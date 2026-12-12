@@ -1,7 +1,7 @@
 export default {
   "tabs": "Kapı önünü izle|Kutuyu patlat|Sonuca bak|Çukur|Garaj|Tuzaklar|Polis|Nakavt!",
   "guide": "Sabah, öğle ve gece kapı önünü kameradan izle.|Hırsız kutuyu alınca sinyal kesilmeden “Kullan”a dokun.|Hırsızı vurunca puan kazanırsın. Evini, bahçeni, arabanı veya yoldan geçenleri kirletirsen puan kaybedersin.|Ön bahçede günde bir kez “Düşür!” düğmesine dokunabilirsin. Hırsız düştükten sonra gösterge ekrandayken kutuyu hâlâ patlatabilirsin.|Yeni tuzaklar aç ve sinyal menzilini artır. Ekipmanı geliştirdikçe çukur da derinleşir.",
-  "info": "Etrafa mürekkep sıçrar.|Renkli bir toz bulutu yayılır.|Güçlü bir patlama sesiyle etrafa konfeti saçılır.|Mürekkep 2 kez fışkırır.|Ön bahçede günde bir kez çukur açılır.|Kutudan hamam böcekleri fırlar. Günün puanı −10.000 pt olarak sabitlenir.|Kutudan kâğıt şeritlerle birlikte bir boks eldiveni fırlar.|Kara duman yükselir ve motorlu bir polis gelir.|Elektrik çarpan hırsız kıpırdayamaz. 2 polis arabası gelir.|Bir hayalet hırsızın peşine takılır. Günün puanı −20.000 pt olarak sabitlenir.",
+  "info": "Etrafa mürekkep sıçrar.|Renkli bir toz bulutu yayılır.|Güçlü bir patlama sesiyle etrafa konfeti saçılır.|Mürekkep 2 kez fışkırır.|Ön bahçede günde bir kez çukur açılır.",
   "pitFall": "Yer çöktü!|Bastığım yer nerede?!|Ne kadar derin bu?!",
   "pitHit": "Burada da mı mürekkep?!|Çukurun ağzı görünmüyor!|Burada yankı yapıyor!|Yine fışkırdı!|Kutu patladı!",
   "pitAfter": "Ellerim kayıyor!|Gözüme toz kaçtı!|Kulaklarım çınlıyor!|Üçüncü kez olmasın lütfen!|Atıyorum şu kutuyu!",
