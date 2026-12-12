@@ -21,8 +21,11 @@ export function subjectCrop(actor,plan,age,zoom,focus,reduced){
  const devil=plan.kit===DEVIL;
  const anchor=plan.kit===SQUAD?[pose.hips[0],.8,pose.hips[2]]:plan.kit===GHOST?pose.head:isScene(plan)&&pose.dispatch?[pose.dispatch.x+.59*pose.dispatch.side,pose.dispatch.ground+.65,pose.dispatch.z]:isKnockout(plan)?pose.head.map((x,i)=>x*.55+pose.hips[i]*.45):devil?pose.head.map((x,i)=>x*.77+pose.hips[i]*.23):actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
   pose.head.map((x,i)=>x*.68+pose.hips[i]*.32);
- const center=project(anchor,zoom),scale=focus?.scale??1;
- const size=Math.min(1,(plan.kit===GHOST?2.25:plan.kit===SQUAD?5.3:isScene(plan)?4.32:isKnockout(plan)?1.49:devil?1.19:actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
+ // Frame the mouth, never a hidden subject below the photographed yard.
+ const pit=plan.pitCenter;
+ const below=pit&&anchor[1]<pit[1];
+ const center=project(below?pit.slice(0,3):anchor,zoom),scale=focus?.scale??1;
+ const size=Math.min(1,(below?(pit[3]?4.36:2.98):plan.kit===GHOST?2.25:plan.kit===SQUAD?5.3:isScene(plan)?4.32:isKnockout(plan)?1.49:devil?1.19:actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
  const clamp=v=>Math.max(0,Math.min(1-size,v-size/2));
  return {size,x:clamp(.5+(center.x-.5)*scale+(focus?.dx??0)),y:clamp(.5+(center.y-.5)*scale+(focus?.dy??0))};
 }

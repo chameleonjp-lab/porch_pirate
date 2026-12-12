@@ -59,7 +59,7 @@ export function pitSchedule(plan){
   plan.duration=out+2.28;
   if(pair)say('pitClimb',variant%2?4:5,lead,lead+.86,variant%2?'companion':'thief');
   if(tier===2)say('pitClimb',2,lead+.88,out-1);
-  say('pitClimb',[0,1,3][tier],Math.max(lead+.88,out-1),out-.03);
+  say('pitClimb',[0,1,3][tier],Math.max(lead+.88,out-1),out-climb*.09);
   say('pitOut',pair?3+variant%3:tier,out,out+.83,pair?'companion':'thief');
   if(!rider||k===4)say('pitRun',variant%6,out+.86,out+1.91);
   else{

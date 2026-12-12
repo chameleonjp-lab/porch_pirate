@@ -601,6 +601,7 @@ test('garage reveals only the next special and a haunted day is debited exactly 
  assert.equal(seal.dataset.ghost,'true');
  assert.equal(seal.children[0].textContent,'-SSS');
  assert.equal(seal.children[2].textContent,'-20,000 pt');
+ assert.ok(get('dialogBody').children.every(e=>!e.textContent?.includes('固定')));
  const fold=get('dialogBody').children.find(e=>e.className==='share-result').children[0];
  assert.equal(fold.tag,'details');assert.ok(!fold.open);
  assert.equal(fold.children[0].textContent,'シェア画像を見る');
@@ -608,7 +609,7 @@ test('garage reveals only the next special and a haunted day is debited exactly 
  assert.equal(fromJSON(raw).cash,10000);assert.equal(fromJSON(raw).day,2);
 });
 
-test('a ghost after a pit announces the fixed score and charges once even on double tap',async()=>{
+test('a ghost after a pit announces the score without rules and charges once even on double tap',async()=>{
  await prepareRecoveryTest();
  raw=JSON.stringify({v:3,day:1,owned:[0,7,8,9],pit:true,cash:23000,sound:false});
  window.dispatchEvent(new Event('storage'));await Promise.resolve();
@@ -616,7 +617,7 @@ test('a ghost after a pit announces the fixed score and charges once even on dou
  assert.ok(step(12,()=>!get('pit').disabled));get('pit').click();
  assert.ok(step(3,()=>!get('trigger').disabled));get('trigger').click();get('trigger').click();
  assert.match(get('announce').textContent,/20,000/);
- assert.doesNotMatch(get('announce').textContent,/450/);
+ assert.doesNotMatch(get('announce').textContent,/450|固定/);
  assert.ok(step(80,()=>get('dialog').open));
  assert.equal(fromJSON(raw).cash,3000);assert.equal(fromJSON(raw).day,2);
 });

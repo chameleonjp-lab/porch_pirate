@@ -90,7 +90,15 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  const size=sensorSize(width,height,zoom);
  const p=act(samplePose(a),a,plan,time,reduced);
  const arrest=isScene(plan),devil=plan.kit===DEVIL,ko=isKnockout(plan),cabin=a.inCar&&!arrest&&!devil&&!ko;
- const subject=cabin?[VIEW.lane[0]+carTravel(a)-.38,1.46,VIEW.lane[2]]:p.head;
+ // A submerged face speaks from the opening. Ease back to the real head
+ // as it clears the edge. Neither the camera nor the caption tracks the floor.
+ const pit=plan.pitCenter;
+ function visibleHead(head,peer=false){
+  if(!pit||head[1]>=pit[1]+.20)return head;
+  const side=pit[3]?(peer?.574:-.574):0;
+  return mix([pit[0]+side,pit[1]+.06,pit[2]],head,smooth((head[1]-pit[1])/.20));
+ }
+ const subject=cabin?[VIEW.lane[0]+carTravel(a)-.38,1.46,VIEW.lane[2]]:visibleHead(p.head);
  const age=sceneAge(plan,time-(plan.burstAt??0));
  const awaitDriver=plan.kit===GHOST&&!a.inCar&&['ride','backseat','chase'].includes(plan.ghostRoute)?
   smooth((age-5.1)/1.16)*(1-smooth((age-8.43)/1.56)):0;
@@ -204,7 +212,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  function friendHead(){
   if(friend)return friend;
   const peer=act(partnerPose(a),a,{...plan,partnerDispatch:p.dispatch,carrier:p},time,reduced,true);
-  const world=peer.head.slice();
+  const world=visibleHead(peer.head,true).slice();
   if(cabin)world[0]+=carTravel(a);
   friend=project(world,zoom)??head;
   return friend;
@@ -221,13 +229,13 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  if(plan.pitCenter){
   const {lead,out}=plan.exit;
   const display=1-smooth((time-out-.04)/1.12);
-  const climb=smooth((time-lead+.32)/.62);
-  const top=project(plan.pitCenter.slice(0,3),zoom);
-  const span=plan.pitCenter[3]?4.46:2.93;
-  const limit=Math.min(width*.93/span,height*.78/(plan.depth+1.84))*lens*top.depth/size;
-  enlargement=lerp(enlargement,Math.min(enlargement,limit),display);
+  const climb=smooth((time-lead)/plan.exit.climb);
+  const top=project(pit.slice(0,3),zoom);
+  const span=pit[3]?4.46:3.12;
+  const framing=Math.min(width*.86/span,height*.70/3.15)*lens*top.depth/size;
+  enlargement=lerp(enlargement,Math.min(2.35,framing),display);
   f.x=lerp(f.x,lerp(top.x,head.x,climb*.32),display);
-  f.y=lerp(f.y,lerp(top.y,head.y,.37),display);
+  f.y=lerp(f.y,lerp(top.y,head.y,climb*.44),display);
  }
  const scale=1+factor*Math.max(0,enlargement-1);
  const targetY=height<500?.53:.458;

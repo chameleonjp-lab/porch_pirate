@@ -342,7 +342,7 @@ function followUp(){
  }
  repeatImpact(sounds,talk,talk.fx);
  const total=outcomes.at(-1);
- warn(total.ghost?L.hauntedNote:fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
+ warn(total.ghost?L.kits[GHOST]+' '+n(total.score)+' pt':fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
 }
 function fire(kit=selected){
  if(phase==='resolve'&&kit===selected)return followUp();
@@ -370,8 +370,8 @@ function summary(){
   const body=[stamp];
   sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
   if(sharing)body.push(sharing.area);
-  body.push(paragraph(grade===GHOST_RANK?L.hauntedNote:L.fixedNote),
-   row(L.change,n(credit)+' pt','loss'),row(L.balance,n(data.cash)+' pt'),
+  if(grade===DEVIL_RANK)body.push(paragraph(L.fixedNote));
+  body.push(row(L.change,n(credit)+' pt','loss'),row(L.balance,n(data.cash)+' pt'),
    row(L.best,n(data.bestV2)+' pt'));
   if(notice)body.push(paragraph(notice));
   else if(repeated)body.push(paragraph(L.settled));

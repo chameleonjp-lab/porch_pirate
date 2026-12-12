@@ -165,9 +165,7 @@ export function makeScene(root,onDisplayChange){
   // Only setup() clears it for a new visitor.
   if(params.plan?.pit){
    const plan=params.plan;
-   const away=plan.exit?.out??Infinity;
-   const reveal=smooth((params.actTime-.18)/.52)*(1-smooth((params.actTime-away+.64)/.66));
-   pit.update(plan.pitCenter??spray.at,params.actTime,plan.duration,plan.depth,reveal);
+   pit.update(plan.pitCenter??spray.at,params.actTime,plan.duration,plan.depth);
   }
   if(bike)bike.root.visible=false;
   if(cruiser)cruiser.root.visible=false;
@@ -296,12 +294,15 @@ export function makeScene(root,onDisplayChange){
  // insects on the far side of a sleeve do not show through the mosaic.
  function devilLayers(copy){
   if(!subject||!swarm?.root.visible)return false;
-  const hidden=world.children.filter(o=>o.visible&&!o.isLight&&o!==subject&&o!==swarm.root);
+  const hidden=world.children.filter(o=>o.visible&&!o.isLight&&o!==subject&&o!==swarm.root&&o!==pit.hole);
   const opaque=new Set();
   try{
    subject.visible=swarm.root.visible=false;
    render.render(world,cam);copy('set',canvas);
    for(const o of hidden)o.visible=false;
+   // Keep the invisible ground in both passes without copying the rim
+   // into the silhouette or revealing a hidden person behind the mosaic.
+   for(const o of pit.hole.children)if(o!==pit.ground)o.visible=false;
    subject.visible=true;
    render.render(world,cam);copy('silhouette',canvas);
    subject.traverseVisible(o=>{
@@ -313,6 +314,7 @@ export function makeScene(root,onDisplayChange){
   }finally{
    for(const material of opaque)material.colorWrite=true;
    for(const o of hidden)o.visible=true;
+   for(const o of pit.hole.children)o.visible=true;
    subject.visible=swarm.root.visible=true;
    render.render(world,cam);
   }

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {GHOST,GHOST_RANK,GHOST_SCORE} from '../src/game/patrol.mjs';
+import {languages,setLanguage,L,n} from '../src/i18n/index.mjs';
 import {shareMessage,shareHome,shareReport} from '../src/ui/share.mjs';
 
 const url='https://chameleonjp.com/porch_pirate/';
@@ -196,4 +198,25 @@ test('an unavailable native text and image share falls back to copying the full 
  const panel=b.show();b.finish();await panel.send.click();
  assert.deepEqual(b.copied,[shareMessage(url,result).text]);
  panel.dispose();
+});
+
+test('ghost reports share the real score and title without a rules notice in any locale',async()=>{
+ try{
+  for(const [lang] of languages){
+   setLanguage(lang);
+   const b=browser(),score=n(GHOST_SCORE),photo={...shot,kit:GHOST};
+   const panel=shareReport({scene:{ownerDocument:b.doc}},photo,17,score,GHOST_RANK);
+   try{
+    b.finish();await panel.send.click();
+    const alt=panel.area.children[0].children[1].alt;
+    const msg=shareMessage(url,{...photo,score,day:17,rank:GHOST_RANK});
+    const post=new URL(msg.x).searchParams.get('text');
+    for(const content of [b.sent[0].text,post,alt,b.painted.join('\n')]){
+     assert.ok(content.includes(L.ghostTitle),lang);
+     assert.equal(content.split(score+' pt').length,2,lang);
+     assert.ok(!content.includes(L.hauntedNote),lang);
+    }
+   }finally{panel.dispose()}
+  }
+ }finally{setLanguage('ja')}
 });

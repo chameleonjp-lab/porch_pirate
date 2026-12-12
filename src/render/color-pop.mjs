@@ -1,5 +1,4 @@
-import {insidePit} from './excavation.mjs';
-import {CAM,project} from './doorcam.mjs';
+import {project} from './doorcam.mjs';
 import {flightPoint} from '../game/paint-contact.mjs';
 const step=t=>Math.max(0,Math.min(1,t));
 const tint=(color,amount)=>'#'+[1,3,5].map(n=>{
@@ -28,11 +27,10 @@ export function createColorPop(root){
     for(const j of [0,1,2])point[j]=spray.at[j]+.28*(point[j]-spray.at[j]);
     point[0]+=travel;
    }
+   // Particles run above the WebGL layer. Simulate every hit below the
+   // opening but draw only what actually emerges through the ground.
    const hole=spray.hole;
-   if(hole&&point[1]<hole[1]&&!insidePit(hole,point[0],point[2])){
-    const t=(hole[1]-point[1])/(CAM.from[1]-point[1]);
-    if(!insidePit(hole,point[0]+(CAM.from[0]-point[0])*t,point[2]+(CAM.from[2]-point[2])*t))continue;
-   }
+   if(hole&&point[1]<hole[1])continue;
    const p=project(point,zoom);if(!p||p.depth<.5)continue;
    const x=p.x*W,y=p.y*W,scale=focal/p.depth,r=Math.max(.86,scale*f.size);
    if(x<-W*.3||y<-W*.3||x>W*1.3||y>W*1.3)continue;
@@ -57,7 +55,8 @@ export function createColorPop(root){
      g.closePath();g.fill();
     }else g.fillRect(-r,-.5*r,2.6*r,r);
    }else{
-    const q=project(flightPoint(f,Math.max(0,age-.029)),zoom)||p;
+    const previous=flightPoint(f,Math.max(0,age-.029));
+    const q=hole&&previous[1]<hole[1]?p:project(previous,zoom)||p;
     const dx=x-q.x*W,dy=y-q.y*W;
     g.rotate(Math.atan2(dy,dx));
     const width=r*(1.23-.42*step(age*2.6))*(.9+.31*Math.cos(f.spin*4));
