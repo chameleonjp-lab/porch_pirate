@@ -37,9 +37,14 @@ test('defer hidden result, isolate frame, dismiss it and ignore unrelated messag
  const {ad}=container,[label,close,frame]=ad.children;
  assert.equal(label.textContent,'広告');assert.equal(frame.width,'320');
  assert.equal(frame.height,'50');assert.equal(frame.title,'広告');
- assert.ok(!frame.sandbox.includes('allow-same-origin'));
- assert.equal(frame.srcdoc.match(/adm\.shinobi\.jp/g).length,1);
- const error=source=>win.dispatchEvent(Object.assign(new Event('message'),{source,data:'porch:ad-unavailable'}));
+ assert.ok(frame.sandbox.includes('allow-same-origin'));
+ assert.equal(frame.srcdoc,undefined);
+ assert.ok(frame.src.startsWith('data:text/html;charset=utf-8,'));
+ const wrapper=decodeURIComponent(frame.src.split(',')[1]);
+ assert.ok(wrapper.includes('<base href="https://chameleonjp.com/">'));
+ assert.equal(wrapper.match(/adm\.shinobi\.jp/g).length,1);
+ const error=(source,origin='null')=>win.dispatchEvent(Object.assign(new Event('message'),{source,origin,data:'porch:ad-unavailable'}));
+ error(frame.contentWindow,'https://chameleonjp.com');assert.ok(!ad.removed);
  error({});assert.ok(!ad.removed);error(frame.contentWindow);assert.ok(ad.removed);
  dispose();delete container.ad;
  mountResultAd(container,languages[0][2]);
@@ -81,7 +86,7 @@ test('removing a narrow or empty slot cancels its observers and timers',()=>{
  const mount=()=>mountResultAd(container,languages[0][2]);
  mount();
  const frame=container.ad.children[2];
- const ready=source=>win.dispatchEvent(Object.assign(new Event('message'),{source,data:'porch:ad-ready'}));
+ const ready=source=>win.dispatchEvent(Object.assign(new Event('message'),{source,origin:'null',data:'porch:ad-ready'}));
  ready({});assert.ok(expire);
  ready(frame.contentWindow);assert.equal(expire,null);
  resize();assert.ok(!container.ad.removed);

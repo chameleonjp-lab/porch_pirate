@@ -507,3 +507,31 @@ test('earning the missing point lights the frame without a trial purchase or sav
  assert.equal(modalButton('ガレージでLvアップ').className,'canLevelUp');
  modalButton('次の日の準備へ').click();
 });
+
+test('Day 1 report places the controls between the photo and the next porch, and cleanup last',async()=>{
+ for(const fire of [true,false]){
+  await auditHome({day:1,owned:[0],cash:0});
+  get('begin').click();
+  if(fire){
+   for(const period of ['朝','昼','夜']){
+    assert.ok(step(25,()=>get('visit').textContent===period&&!get('trigger').disabled));
+    get('trigger').click();
+   }
+  }
+  assert.ok(step(75,()=>get('dialog').open));
+  checkReportActions();
+  const body=get('dialogBody').children;
+  assert.equal(body[0].className,'share-result');
+  assert.equal(body[1],get('dialogActions'));
+  assert.equal(body[2].textContent,'次の玄関は「海辺の家」です。');
+  assert.equal(body.filter(e=>e.className==='cleanupBill').length,Number(fire));
+  if(fire){
+   const bill=body.at(-1);
+   assert.equal(bill.className,'cleanupBill');
+   assert.equal(bill.children[0].children[0].textContent,'今日の清掃費');
+   assert.match(bill.children[0].children[1].textContent,/^−[\d,]+点$/);
+   assert.match(bill.children.at(-1).textContent,/得点に反映済み/);
+  }
+  modalButton('次の日の準備へ').click();
+ }
+});

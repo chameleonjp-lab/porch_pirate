@@ -1,13 +1,25 @@
 import {cp,mkdir,readFile,writeFile} from 'node:fs/promises';
-import {sites,project} from '../src/ui/public-url.mjs';
+import {gameURL} from '../src/ui/public-url.mjs';
 
 export function renderPage(html,configured){
  // GitHub may report http while a certificate is being provisioned.
  const url=String(configured).replace(/^http:/,'https:').replace(/\/?$/,'/');
- if(!sites.some(site=>url===site+project))throw Error('Unexpected Pages URL: '+url);
- const original=sites[1]+project;
- if(html.split(original).length!==8)throw Error('Check canonical, Open Graph X and JSON-LD metadata');
- return html.replaceAll(original,url);
+ const target=gameURL();
+ if(html.split(target).length!==8)throw Error('Check canonical, Open Graph X and JSON-LD metadata');
+ if(url===target)return html;
+ if(url!=='https://chameleonjp-lab.github.io/porch_pirate/')throw Error('Unexpected Pages URL: '+url);
+ // A legacy bookmark is an entry point only. Never start the game or
+ // touch records on that origin. Carry only the optional language tag.
+ const head=html.split('<link rel="stylesheet"')[0];
+ if(head===html||head.includes('<body'))throw Error('Check legacy entry point');
+ return head+`<script>
+ const target=new URL('${target}');
+ const lang=new URLSearchParams(location.search).get('lang');
+ if(lang&&/^[a-zA-Z_-]{2,12}$/.test(lang))target.searchParams.set('lang',lang);
+ location.replace(target.href);
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=${target}"></noscript>
+</head><body><a href="${target}">置き配トラップ〜Porch Pirate Trap〜</a></body></html>`;
 }
 
 if(import.meta.main){

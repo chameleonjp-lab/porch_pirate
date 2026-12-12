@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {shareMessage,shareHome,shareReport} from '../src/ui/share.mjs';
 
-const url='https://chameleonjp-lab.github.io/porch_pirate/';
+const url='https://chameleonjp.com/porch_pirate/';
 const tags='#置き配トラップ\n#PouchPirateTrap';
 const shot={period:'夜',kit:3,image:{id:'last-picture'}};
 const result={...shot,day:17,score:'5,432',rank:'A'};
@@ -141,26 +141,26 @@ test('closing home share cancels the request and ignores any late response',asyn
  await new Promise(resolve=>setImmediate(resolve));assert.equal(c.image.src,undefined);
 });
 
-test('home and result share the active public site even if the cached canonical still points elsewhere',async t=>{
- const next='https://chameleonjp.com/porch_pirate/';
+test('home and result share only chameleonjp.com even with stale metadata',async t=>{
+ const old='https://chameleonjp-lab.github.io/porch_pirate/';
  const jpg=await fixture('assets/art/share-frame.jpg');
  t.mock.method(globalThis,'fetch',async()=>new Response(jpg,{headers:{'Content-Type':'image/jpeg'}}));
- for(const [origin,canonical,expected] of [
-  ['https://chameleonjp.com',url,next],
-  ['https://chameleonjp-lab.github.io',next,url],
-  ['https://chameleonjp.com.example',url,url],
-  ['https://preview.example',next,next],
-  ['https://preview.example','https://unrelated.example/',url],
+ for(const [origin,canonical] of [
+  ['https://chameleonjp.com',old],
+  ['https://chameleonjp-lab.github.io',old],
+  ['https://chameleonjp.com.example',old],
+  ['https://preview.example',url],
+  ['https://preview.example','https://unrelated.example/'],
  ]){
   const b=browser();
   b.doc.location=new URL(origin+'/porch_pirate/index.html?secret=1#test');
   b.doc.querySelector=()=>({href:canonical});
   const home=shareHome(b.doc),c=controls(home);
-  assert.equal(new URL(c.x.href).searchParams.get('url'),expected);
-  await c.copy.click();assert.ok(b.copied.at(-1).endsWith('\n'+expected));
+  assert.equal(new URL(c.x.href).searchParams.get('url'),url);
+  await c.copy.click();assert.ok(b.copied.at(-1).endsWith('\n'+url));
   home.dispose();
   const panel=b.show();b.finish();await panel.send.click();
-  assert.ok(b.sent[0].text.endsWith('\n'+expected));
+  assert.ok(b.sent[0].text.endsWith('\n'+url));
   assert.equal(b.sent[0].text.split('https://').length,2);
   panel.dispose();
  }

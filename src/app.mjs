@@ -44,6 +44,8 @@ function paragraph(text){const p=document.createElement('p');p.textContent=keepU
 function setModal(type,label,title,body,actions){
  const scroll=ui.dialog.open&&type==='shop'&&modalType===type?ui.dialog.scrollTop:0;
  $('rulesOverview').hidden=type!=='rules';
+ // Other dialogs use the same controls as a footer after the report.
+ if(ui.dialogActions.parentElement===ui.dialogBody)ui.dialogBody.after(ui.dialogActions);
  modalType=type;ui.dialogEyebrow.textContent=label;ui.dialogTitle.textContent=title;ui.dialogBody.replaceChildren(...body);ui.dialogActions.replaceChildren(...actions);
  // Start a long report at its heading. WebKit can scroll to a focused
  // next-day button after showModal, even after scrollTop is reset.
@@ -361,15 +363,8 @@ function summary(){
  const body=[row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
  if(!notice)body.unshift(paragraph(fmt(L.next,{place:L.locations[daySpec(data.day).location]})+(debut?' '+fmt(L.debut,{vehicle:debut}):'')));
  sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
- const loss=cleanup(outcomes);
- if(loss.total){
-  const bill=document.createElement('section');bill.className='cleanupBill';
-  bill.append(row(L.bill,'−'+points(loss.total),'loss'));
-  for(const text of loss.amounts)bill.append(paragraph(text));
-  bill.append(paragraph(L.deducted));
-  body.unshift(bill);
- }
- if(sharing)body.splice(loss.total?1:0,0,sharing.area);
+ body.unshift(ui.dialogActions);
+ if(sharing)body.unshift(sharing.area);
  if(!repeated&&day.n===DEVIL_DAY-1&&data.day===DEVIL_DAY)body.unshift(paragraph(L.cleared));
  if(notice)body.unshift(paragraph(notice));
  else if(repeated)body.push(paragraph(L.collected));
@@ -382,6 +377,14 @@ function summary(){
   for(const b of r.bonuses)d.append(row(resultLabel(b.label),'×'+b.x,b.x>1?'plus':'loss'));
   for(const p of r.parts.filter(p=>p.value<0))d.append(row(L.cleanup+'　'+partName(p.key),points(p.value),'loss'));
   body.push(d)
+ }
+ const loss=cleanup(outcomes);
+ if(loss.total){
+  const bill=document.createElement('section');bill.className='cleanupBill';
+  bill.append(row(L.bill,'−'+points(loss.total),'loss'));
+  for(const text of loss.amounts)bill.append(paragraph(text));
+  bill.append(paragraph(L.deducted));
+  body.push(bill);
  }
  showReport(body,grade);
 }
