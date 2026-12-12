@@ -100,3 +100,17 @@ test('Other games opens the new Lab with only the selected language',()=>{
   }
  }finally{setLanguage('ja')}
 });
+
+test('the guide stores descriptions only for the four ordinary boxes and the pit',async()=>{
+ const {dialogueFor}=await import('../src/i18n/dialogue.mjs');
+ const secrets=kitIds.filter(id=>KITS[id].secret);
+ assert.deepEqual(secrets,[5,6,7,8,9]);
+ for(const id of secrets)assert.equal(KITS[id].style,undefined);
+ for(const [code,,pack] of languages){
+  const {info}=dialogueFor(code);
+  assert.equal(info.length,5,code);
+  assert.ok(info.every(line=>line.trim()),code);
+  for(const id of secrets)assert.equal(info[id],undefined);
+  if(code==='es')assert.equal(pack.kits[7],'Hice una llamada');
+ }
+});

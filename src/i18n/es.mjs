@@ -47,7 +47,7 @@ export default {
     "Foso",
     "Demonio",
     "Golpe de amor",
-    "Llamé a la policía",
+    "Hice una llamada",
     "Se acabó",
     "Siempre juntos"
   ],
