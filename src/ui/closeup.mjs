@@ -1,7 +1,7 @@
 import {sentence} from '../audio/story.mjs';
 import {post} from '../animation/officer-step.mjs';
 import {officerPose} from '../animation/patrol.mjs';
-import {companionReply} from '../audio/partner.mjs';
+import {companionReply,replyWindow} from '../audio/partner.mjs';
 import {TYPES} from '../game/cast.mjs';
 import {arrestRoute,escortPath} from '../animation/encounters.mjs';
 import {isScene,PATROL,SQUAD,GHOST} from '../game/patrol.mjs';
@@ -110,13 +110,13 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
   }
   if(p.ghostCarX!=null){
    const car=smooth((age-7.72)/1.54);
-   const trail=p.spiritSeat&&!p.spiritSeat.sitting?.36*p.spiritSeat.weight:0;
+   const trail=p.spiritSeat&&!p.spiritSeat.sitting?.62*plan.direction*p.spiritSeat.weight:0;
    const aim=p.runningAfter?lerp(p.head[0],p.ghostCarX,.38):p.ghostCarX-trail;
    center[0]=lerp(center[0],aim,car);
    center[2]=lerp(center[2],-2.61,car*.66);
    center[1]=lerp(center[1],.91,car);
   }
-  center[0]=Math.min(.41,Math.max(-7.51,center[0]));
+  center[0]=Math.min(1.88,Math.max(-8.98,center[0]));
  }
  if(arrest&&plan.kit===SQUAD&&p.dispatch){
   const anchor=p.dispatch,progress=smooth((age-4.64)/1.64);
@@ -140,6 +140,15 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
   center[1]-=.098*showFriend;
  }
  const head=project(subject,zoom),f=project(center,zoom);
+ const patrolHead=plan.kit===PATROL&&age>3.72&&p.dispatch?
+  project(officerPose(p.dispatch,age,reduced).head,zoom):null;
+ // Follow the actual dismount, even when the motorcycle arrived on the
+ // opposite side. Start easing before the order, keep both faces in view.
+ if(patrolHead&&head&&f){
+  const show=smooth((age-3.72)/.78)*(1-smooth((age-6.16)/.84));
+  f.x=lerp(f.x,(patrolHead.x+head.x)/2,show);
+  f.y=lerp(f.y,(patrolHead.y+head.y)/2,show*.61);
+ }
  if(!head||!f)return;
  const slope=smooth((time-.075)/.61)*(arrest||devil||ko?1:1-smooth((time-plan.duration+.68)/.68));
  const factor=reduced?0:slope;
@@ -183,6 +192,30 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
    f.y=lerp(f.y,landing.y,.21*followBox);
   }
  }
+ if(patrolHead){
+  const span=Math.abs(patrolHead.x-head.x);
+  enlargement=Math.min(enlargement,width*.79/(size*Math.max(.001,span)));
+ }
+ // Ease in before the companion speaks. A late trigger, a narrow screen,
+ // or a pit can put the two faces farther apart than a single close-up.
+ let friend;
+ function friendHead(){
+  if(friend)return friend;
+  const peer=act(partnerPose(a),a,{...plan,partnerDispatch:p.dispatch,carrier:p},time,reduced,true);
+  const world=peer.head.slice();
+  if(cabin)world[0]+=carTravel(a);
+  friend=project(world,zoom)??head;
+  return friend;
+ }
+ const exchange=paired&&replyWindow(plan);
+ const together=exchange&&(ko||plan.kit<=4)?
+  smooth((age-exchange[0]+.46)/.46)*(1-smooth((age-exchange[1])/.58)):0;
+ if(together){
+  const span=Math.abs(head.x-friendHead().x);
+  const rise=Math.abs(head.y-friend.y);
+  const fit=Math.min(width*.78/(size*Math.max(.001,span)),height*.57/(size*Math.max(.001,rise)));
+  enlargement=lerp(enlargement,Math.min(enlargement,fit),together);
+ }
  const scale=1+factor*Math.max(0,enlargement-1);
  const targetY=review?.51:height<500?.53:.458;
  // With reduced motion, keep the lens fixed and pan only far enough
@@ -190,6 +223,17 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
  const desiredX=reduced&&(ko||arrest)?-Math.sign(f.x-.5)*Math.max(0,Math.abs(f.x-.5)*size-width*.13):
   follow*(1-factor)-size*(f.x-.5)*scale*factor;
  let dx=lane&&!arrest?desiredX:clamp(desiredX,Math.max(0,(size*scale-width)*.5));
+ if((arrest&&plan.kit===GHOST)||devil){
+  // A late trigger can put a rider near the edge before zoom-in finishes.
+  // Track the face while speaking, then let it leave with the vehicle.
+  const keep=devil?1-smooth((age-1.8)/.6):1-smooth((age-(plan.script?.find(c=>c.group===plan.ghostRoute)?.end??12))/.61);
+  const offset=(head.x-.5)*size*scale;
+  dx=lerp(dx,clamp(dx+offset,width*.395)-offset,keep);
+ }
+ if(together){
+  const point=(friend.x-.5)*size*scale;
+  dx=lerp(dx,clamp(dx+point,width*.397)-point,together);
+ }
  if(ko){
   // The reaction of the driver is secondary to contact in a tight crop.
   const xs=[head,project(p.chest,zoom),...(age<=loveTime.photo?[project(p.parcel.center,zoom)]:[])].map(point=>(point.x-.5)*size*scale);
@@ -197,7 +241,12 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
   const allowed=Math.min(limit-Math.max(...xs),Math.max(-limit-Math.min(...xs),dx));
   dx=allowed;
  }
- const dy=clamp(((targetY-.5)*height-size*(f.y-.5)*scale)*factor,Math.max(0,(size*scale-height)*.5));
+ let dy=clamp(((targetY-.5)*height-size*(f.y-.5)*scale)*factor,Math.max(0,(size*scale-height)*.5));
+ if(together){
+  const point=(friend.y-.5)*size*scale;
+  const aim=clamp(dy+point,height*.275)-point;
+  dy=lerp(dy,clamp(aim,Math.max(0,(size*scale-height)*.5)),together);
+ }
  backdrop(dx,dy,size,width,scale);
  const lensTransform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
  // Only magnify the background paint layers. Render the model through a
@@ -210,17 +259,12 @@ export function closeup(ui,a,plan,time,zoom,reduced,review=false){
  const reply=paired&&(line?.who==='companion'?line.text:!line&&companionReply(plan,time));
  let speaker=head;
  if(officer){
-  if(plan.kit===PATROL)speaker=project(officerPose(p.dispatch,age,reduced).head,zoom)??head;
+  if(plan.kit===PATROL)speaker=patrolHead??head;
   else{
    const [x,z]=post(arrestRoute(p.dispatch),0,0);
    speaker=project([x,1.72,z],zoom)??head;
   }
- }else if(reply){
-  const peer=act(partnerPose(a),a,{...plan,partnerDispatch:p.dispatch,carrier:p},time,reduced,true);
-  const world=peer.head.slice();
-  if(a.inCar&&!arrest&&!devil&&!ko)world[0]+=carTravel(a);
-  speaker=project(world,zoom)??head;
- }
+ }else if(reply)speaker=friendHead();
  const text=reply||caption(plan,time);
  label.dataset.tone=officer?'police':reply?'companion':line?.who==='thief'?'thief':'';
  label.hidden=!text;

@@ -31,16 +31,20 @@ function onWheels(a,b,t,dir){
  const old=q.board,yaw0=b.yaw;
  const u=Math.max(0,t),radius=1.26;
  const speed= b.motor?5.82:4.38;
- const dist=speed*(u<1.02?u*u/2.04:u-.51);
- const z0=Math.max(-2.72,b.z);
+ // Start at the actual resting point, including a late stop in the road.
+ const ramp=2.78;
+ const dist=speed*(u<ramp?u*u/(2*ramp):u-ramp/2);
+ const z0=b.z;
  const toBend=Math.max(0,z0+1.53);
  const scale=Math.min(radius,Math.max(.24,z0+2.83));
  const phase=Math.min(Math.PI*.5,Math.max(0,dist-toBend)/scale);
  const end=dist-toBend-phase*scale;
  const x=b.x+dir*(scale*(1-Math.cos(phase))+Math.max(0,end));
  const z=z0-Math.min(toBend,dist)-scale*Math.sin(phase);
- const heading=dir*(Math.PI-phase);
- const yaw=yaw0+angle(yaw0,heading)*smooth(u/.8);
+ // Unwrap the starting heading once. Re-selecting the shortest turn at
+ // every tick flips the handlebars during a reverse departure.
+ const initial=yaw0+angle(yaw0,dir*Math.PI);
+ const yaw=lerp(yaw0,initial-dir*phase,smooth(u/.8));
  const delta=yaw-old.yaw,floor=porchFloor(x,z);
  for(const v of new Set(points(q))){
   const dx=v[0]-old.x,dz=v[2]-old.z;

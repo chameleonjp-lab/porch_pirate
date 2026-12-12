@@ -163,7 +163,8 @@ export function releaseBox(q,start,a,plan,t){
  const local=t-(plan.burstAt??0),release=plan.release-(plan.burstAt??0);
  const box=q.parcel;
  if(a.inCar){
-  const [x,,z]=seatOrigin(a,local,false);
+  const [origin,,z]=seatOrigin(a,local,false);
+  const x=q.ghostCarX==null?origin:q.ghostCarX-.60;
   const drop=smooth((local-(plan.kit===LOVE?.93:.25))/.63);
   box.center=[x+.397,lerp(.796,.547,drop),z+.143+.05*drop];
   box.yaw=Math.PI/2;box.roll=-.35*drop;box.tilt=.22*drop;
@@ -244,10 +245,9 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
   const awake=seated?floorPose(a,t,false):raw(start,outside,stage,(plan.burstAt??0)+8.68,reduced,false);
   const beforeRide=a.inCar?leaveCar(a,plan,Math.min(t,7.55),false,reduced):null;
   q=ghostPassenger(a,plan,t,beforeRide,awake,q,blend);
-  if(!a.inCar||plan.ghostRoute!=='chase')return q;
-  q.parcel.visible=true;q.keepCabinBox=true;
-  q.parcel.center=[q.ghostCarX-.19,.54,lane+.34];
-  return q;
+  // A box already on the floor keeps its local position and orientation,
+  // even if the person gets out and the car pulls away without them.
+  return a.inCar?releaseBox(q,held,a,plan,time):q;
  }
  if(peer){
   q.parcel.visible=false;

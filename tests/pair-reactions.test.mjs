@@ -139,10 +139,14 @@ test('covered cars direct loose material through a door, and the driver opens th
 });
 
 test('the two men do not replay a matching cry sample in ordinary exchanges',async()=>{
- const {reactionSound}=await import('../src/audio/game-audio.mjs');
+ const {reactionSound,playStory}=await import('../src/audio/game-audio.mjs');
  for(const mode of ['stare','panic','shout','protest']){
   const b=performanceFor(actor('duo',8.6),{kit:0},0,mode),calls=[];
-  reactionSound({play:(name,opts)=>{if(name.startsWith('reaction-'))calls.push([name,opts.pan])}},b,{crew:true},'duo');
+  const sound={play:(name,opts)=>{if(name.startsWith('reaction-'))calls.push([name,opts.pan])}};
+  reactionSound(sound,b,{crew:true},'duo');
+  for(let t=0;t<b.duration;t+=.05)playStory(sound,b,{crew:true},t);
+  assert.equal(calls.filter(([,pan])=>pan===.34).length,1);
+  assert.ok(calls.some(([,pan])=>pan!==.34));
   const [other]=calls.find(([,pan])=>pan===.34);
   for(const [name,pan] of calls)if(pan!==.34)assert.notEqual(name,other);
  }

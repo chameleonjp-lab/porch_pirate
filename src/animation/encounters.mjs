@@ -17,6 +17,9 @@ export function encounterCaption(plan,age){
  const t=age-(plan.burstAt??0),{first,last,second}=plan.words;
  const when=plan.kit===SQUAD?.14:plan.kit===GHOST?.32:.22;
  if(t>when&&t<Math.min(second-.2,when+Math.max(1.6,first.mouth.length*.05+.16)))return first.text;
+ // A numbered passenger reply is timed by the story, including its end.
+ // Do not redisplay the same text through the generic wake-up caption.
+ if(plan.script?.some(c=>c.who==='thief'&&c.start===second))return '';
  if(t>second&&t<second+Math.max(1.58,last.mouth.length*.05+.23))return last.text;
  return '';
 }
@@ -160,20 +163,40 @@ function chase(p,a,plan,t,reduced,peer){
  q.expression.open=(ghost?.58:.89)*reach;
  if(t>cue.run-.22){
   const u=Math.max(0,t-cue.run+.22),dir=ghost&&plan.direction?plan.direction:x< -3?1:-1;
-  const r=arrestRoute(peer&&plan.partnerDispatch||spot),distance=2.7*u;
+  const r=arrestRoute(peer&&plan.partnerDispatch||spot);
   const stageX=r.x+(r.pair?(peer?1.15:-1.15):0);
   // Round the curb, then keep the spirit immediately behind the runner.
   // With the getaway car parked in the lane, run along the near
   // sidewalk rather than cutting through the passenger compartment.
   const paired=spot.pair||TYPES[a.id]?.car;
-  const toCurb=Math.max(0,z+(paired?.84:1.96)),along=Math.min(toCurb,distance);
+  const toCurb=Math.max(0,z+(paired?.84:1.96));
+  // At the curb the runner takes a few hesitant steps, looks back
+  // while shouting and then sprints out. Never freeze the running pose.
+  const onFoot=ghost&&['foot','abandon'].includes(plan.ghostRoute);
+  const strideTime=3.28,walk=Math.min(1,u/strideTime);
+  const pace=toCurb+1.46;
+  const go=Math.max(0,u-strideTime);
+  const escape=go<.45?go*go/.90:go-.225;
+  const distance=onFoot?pace*smooth(walk)+4.48*escape:2.7*u;
+  const along=Math.min(toCurb,distance);
   const radius=paired?Math.max(.035,Math.min(.67,z+1.82)):1.04,corner=Math.min(Math.PI*.5,Math.max(0,distance-along)/radius);
   const run=dist=>Math.min(1,Math.max(0,dist));
   const fraction=ghost?0:run(u/(cue.stop-cue.run+.22));
   const X=ghost?x+dir*(radius*(1-Math.cos(corner))+Math.max(0,distance-along-radius*corner)):lerp(x,stageX,fraction);
   const Z=ghost?z-along-radius*Math.sin(corner):lerp(z,r.z,fraction);
   const yaw=ghost?dir*(Math.PI-corner):Math.atan2(stageX-x,r.z-z);
-  const sprint=travelPose(X,Z,yaw,u);
+  let sprint=travelPose(X,Z,yaw,onFoot?go:u);
+  if(onFoot&&go<.47){
+   const steps=travelPose(X,Z,yaw,u,true,{length:pace,u:walk,heading:yaw,pace:.47});
+   const glance=smooth((u-1.28)/.44)*(1-smooth((u-3.01)/.56));
+   const gaze=yaw+dir*1.12*glance;
+   steps.look=[Math.sin(gaze),.08*glance,Math.cos(gaze)];
+   steps.twist+=dir*.27*glance;
+   const arm=dir>0?0:1;
+   steps.hands[arm]=mix(steps.hands[arm],offset(steps.shoulder,yaw,-dir*.33,.16,.20),glance);
+   steps.gestures[arm]=glance;
+   sprint=blend(steps,sprint,smooth(go/.47));
+  }
   blend(q,sprint,smooth(u/.32));q.expression.blink=0;
   if(!ghost&&t>cue.stop-.22){
    const held=surrender(travelPose(stageX,r.z,yaw,0),{...a,inCar:false},{linked:true},t-4.64,reduced);

@@ -430,7 +430,7 @@ function resume(){
  closeModal();sounds.enable(data.sound);if(selected===DEVIL)sounds.prepareTerror();
  if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
  paused=false;paintUI(actorsNow());ui.scene.focus();scheduleFrame();
- if(phase==='resolve'&&talk)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0));
+ if(phase==='resolve'&&talk)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0),true);
  if(phase==='resolve'&&isScene(talk))sceneSound(sounds,talk,talk.fx,acting-(talk.burstAt??0));
  if(phase==='resolve'&&talk?.said&&acting>=talk.delay&&acting-talk.delay<talk.mouth.length*.05/talk.rate)
   spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id,acting-talk.delay);

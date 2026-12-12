@@ -36,6 +36,11 @@ export function movementCues(actor,pose,last,variation=0){
    output.push({name:take(stems[surface],number),...space(at),rate,level});
   }
  }
+ // The route clock resumes only after the reaction. A parked bike
+ // must not sound like it is leaving while the rider is still in the pit.
+ if(isRider(actor.id)&&crossed(6.45)){
+  output.push({name:actor.id==='scooter'?'wheel-away':'bike-away',...space(pose.hips),level:.31,rate:actor.id==='cruiser'?.81:1});
+ }
  if(crossed(b.grab)){
   output.push({name:'cardboard',...space(pose.parcel.center),rate:1.02+.024*Math.sin(variation),level:.047});
  }
@@ -75,21 +80,18 @@ export function sceneSound(sound,line,fx,elapsed=0){
 }
 // Follow the scene clock, including slow motion, pause and pit follow-ups.
 const lastSound=new WeakMap();
-export function playStory(sound,line,fx,elapsed){
+export function playStory(sound,line,fx,elapsed,resume=false){
  if(!line?.effects?.length)return;
  const last=lastSound.get(line)??-.01;
  lastSound.set(line,elapsed);
- for(const {time,name,level,pan,rate} of line.effects){
-  if(last>=time||elapsed<time||elapsed>time+.35)continue;
-  sound.play(name,{...fx,inside:false,depth:3.5,level,pan,rate,offset:Math.max(0,elapsed-time)*rate});
+ for(const {time,name,level,pan,rate,end} of line.effects){
+  if(elapsed<time||elapsed>=end)continue;
+  if(!resume&&(last>=time||elapsed>time+.35))continue;
+  sound.play(name,{...fx,inside:false,depth:3.5,level,pan,rate,offset:Math.max(0,elapsed-time)*rate,until:(end-time)*rate});
  }
 }
 export function reactionSound(sound,line,fx,id=fx.actorId){
  for(const cue of line.effects||[])sound.prepareCue?.(cue.name);
- if(fx.crew&&(isScene(line)||isKnockout(line)||line.kit===DEVIL)){
-  const at=line.kit===SQUAD?2.03:isKnockout(line)?.94:.52;
-  sound.play(id==='duo'?'reaction-m1':'reaction-f1',{...fx,delay:at,level:.45,pan:.38,rate:1.08});
- }
  if(isScene(line))return sceneSound(sound,line,fx);
  if(isKnockout(line)){
   sound.play('cardboard',{...fx,level:.43,rate:1.35});
@@ -114,7 +116,6 @@ export function reactionSound(sound,line,fx,id=fx.actorId){
  if(line.feeling==='angry'&&!line.pit&&line.kit!==3){
   sound.play(voice+'1',{...fx,delay:line.delay-.47,offset:.29,level:.35,rate:rate*1.1});
  }
- if(fx.crew)sound.play(id==='duo'?'reaction-m'+(start===2?3:2):'reaction-f1',{...fx,delay:.29,level:.51,pan:.34,rate:.98});
 }
 export function repeatImpact(sound,line,fx,second=false){
  if(isScene(line)||line.kit===DEVIL||isKnockout(line))return reactionSound(sound,line,fx);
@@ -125,7 +126,12 @@ export function repeatImpact(sound,line,fx,second=false){
  sound.play('reaction-'+line.key[0]+(quick?'2':'3'),{...fx,level:quick?.67:.94,delay:.076,rate:second?1.12:1});
 }
 export function spokenLine(sound,line,fx,id,offset=0){
- if(isScene(line))return sound.play(line.words.last.file,{...fx,depth:3,level:.9,inside:false,offset});
+ if(isScene(line)){
+  const order=line.script?.find(c=>c.who==='police');
+  const until=order?order.start-line.words.second-.045:Infinity;
+  if(offset>=until)return false;
+  return sound.play(line.words.last.file,{...fx,depth:3,level:.9,inside:false,offset,until});
+ }
  if(isKnockout(line)){
   // The contact cue runs on the animation clock, even at low frame rates.
   sound.play('earth',{...fx,rate:1.75,level:.69});
@@ -193,7 +199,7 @@ export function createGameAudio(){
    if(ctx.state==='suspended'||ctx.state==='interrupted')void ctx.resume().catch(()=>{});
   }catch{}
  }
- function play(name,{inside=false,depth=4,delay=0,rate=1,level=1,pan=0,offset=0}={}){
+ function play(name,{inside=false,depth=4,delay=0,rate=1,level=1,pan=0,offset=0,until=Infinity}={}){
   if(!ctx||mute||document.hidden)return false;
   if(name.startsWith('say-'))prepareLine(name.slice(4));
   const custom= /^(order-|car-|bike-|wheel-)/.test(name)||name.startsWith('taunt-')||name.startsWith('cue-')||name.startsWith('scene-')||['dispatch','haunt','zap'].includes(name);
@@ -205,11 +211,13 @@ export function createGameAudio(){
     if(call!==generation||!buffers.has(name))return;
     const late=(ctx.currentTime||0)-when;
     if(late>(custom?1.4:.25))return;
-    play(name,{inside,depth,delay:Math.max(0,-late),rate,level,pan,offset:offset+rate*Math.max(0,late)});
+    play(name,{inside,depth,delay:Math.max(0,-late),rate,level,pan,until,offset:offset+rate*Math.max(0,late)});
    });
    return true;
   }
   if(!buffers.has(name)||ctx.state!=='running'&&!vocal)return false;
+  const duration=Math.min(until,buffers.get(name).duration??Infinity)-offset;
+  if(duration<=0)return false;
   const signal=ctx.createBufferSource(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
   signal.buffer=buffers.get(name);signal.playbackRate.value=rate;
   filter.type='lowpass';filter.frequency.value=inside?780:Math.min(15500,9800/(Math.max(1,depth/4)));
@@ -229,7 +237,14 @@ export function createGameAudio(){
   else gain.connect(master);
   playingSources.add(signal);
   signal.onended=()=>{playingSources.delete(signal);signal.disconnect();filter.disconnect();gain.disconnect();if(stereo)stereo.disconnect()};
-  signal.start(ctx.currentTime+delay,offset);return true;
+  const start=ctx.currentTime+delay;
+  if(Number.isFinite(until)&&until<signal.buffer.duration){
+   const end=start+duration/rate;
+   gain.gain.setValueAtTime?.(gain.gain.value,Math.max(start,end-.025));
+   gain.gain.linearRampToValueAtTime?.(0,end);
+   signal.start(start,offset,duration);
+  }else signal.start(start,offset);
+  return true;
  }
  function fanfare(grade){
   if(!ctx||mute||document.hidden||ctx.state!=='running')return false;

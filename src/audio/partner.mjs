@@ -321,6 +321,7 @@ const more=[
 ];
 answers.forEach((row,k)=>row.push(...more[k]));
 const windows=[[.13,.97],[.13,.97],[.12,1.02],[.83,1.63],[.38,1.22],[.38,1.32],[.97,2.01],[1.94,3.21],[2.03,4.15],[.57,1.82]];
+export const replyWindow=plan=>plan?.answer==null?null:windows[plan.kit];
 export function withCompanion(a,plan){
  if(TYPES[a.id]?.car){
   const pool=[a.id,plan.kit,plan.pit,a.inCar,plan.ghostRoute].join('.');
@@ -334,7 +335,7 @@ export function companionReply(plan,age){
  const t=age-(plan.burstAt??0),k=plan.kit;
  if(t<0&&plan.prior)return companionReply(plan.prior,age);
  const window=windows[k];if(!window||t<window[0]||t>window[1])return '';
- if(k<=4&&age>=plan.delay)return '';
+ if(k<=4&&plan.burstAt==null&&age>=plan.delay)return '';
  const variants=answers[k],language=locale==='ja'?0:1;
  for(let j=0;j<variants.length;j++){
   const text=variants[(plan.answer+j)%variants.length][language];

@@ -103,7 +103,8 @@ export function makeSpirit(){
   if(seat?.weight){
    const v=seat.weight;
    root.position.lerp(new T.Vector3(seat.x,seat.y+.023*Math.sin(t*5),seat.z),v);
-   root.rotation.y+=Math.atan2(Math.sin(.74-root.rotation.y),Math.cos(.74-root.rotation.y))*v;
+   const facing=seat.facing??.74;
+   root.rotation.y+=Math.atan2(Math.sin(facing-root.rotation.y),Math.cos(facing-root.rotation.y))*v;
    root.scale.multiplyScalar(1-(seat.sitting?.19:.08)*v);
   }
   body.rotation.x=.16+reach*.115+.04*Math.sin(t*3);face.rotation.y=.77*Math.sin(theta)+.16*Math.sin(t*2.5);face.rotation.z=.17+.13*Math.cos(2*t);

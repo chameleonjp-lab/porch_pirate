@@ -1,7 +1,7 @@
 import {TYPES} from '../game/cast.mjs';
 import {GHOST} from '../game/patrol.mjs';
 import {VIEW} from '../render/doorcam.mjs';
-import {angle,smooth,mix,lerp,offset} from './stride.mjs';
+import {angle,smooth,mix,offset} from './stride.mjs';
 import {samplePose,partnerPose,movePose} from './pickup.mjs';
 import {travelPose} from './encounters.mjs';
 import {trackedCarX} from './knockout.mjs';
@@ -9,7 +9,9 @@ export const hauntedDrive=plan=>plan?.kit===GHOST&&['ride','chase','backseat'].i
 export const departAt=(a,plan)=>plan.ghostRoute==='chase'?9.12:a.inCar?10.18:12.76;
 const drive=(a,plan,t)=>{
  const u=Math.max(0,t-departAt(a,plan));
- return (a.inCar?trackedCarX(a,t):0)+(plan.direction||1)*5.7*(u<1?u*u*.5:u-.5);
+ // Give the seated passenger time to finish the line before leaving the lens.
+ const ramp=plan.ghostRoute==='chase'?1.21:1.84;
+ return (a.inCar?trackedCarX(a,t):0)+(plan.direction||1)*5.7*(u<ramp?u*u/(2*ramp):u-ramp/2);
 };
 const thresholds=[11.02,4.52];
 export function hauntedDoors(a,plan,t,doors,normal){
@@ -79,7 +81,8 @@ export function ghostPassenger(a,plan,t,before,awake,q,blend){
   const begin=a.inCar?8.99:8.68;
   if(t>begin){
    const u=t-begin,[x,,z]=awake.hips;
-   const distance=3.61*(u<.46?u*u/.92:u-.23);
+   const ramp=1.76;
+   const distance=3.61*(u<ramp?u*u/(2*ramp):u-ramp/2);
    const bend=Math.min(.79,Math.max(.03,z+1.71)),toRoad=Math.max(0,z+.92);
    const turn=Math.min(Math.PI/2,Math.max(0,distance-toRoad)/bend);
    const X=x+dir*(bend*(1-Math.cos(turn))+Math.max(0,distance-toRoad-bend*turn));
@@ -101,12 +104,10 @@ export function ghostPassenger(a,plan,t,before,awake,q,blend){
   const sitting=plan.ghostRoute==='backseat';
   const pull=smooth((t-(a.inCar?8.24:11.35))/.85);
   // An occupied near seat and an offset far seat keep both faces readable.
-  q.spiritSeat={weight:pull,x:carX-(sitting?.994:2.31),y:sitting?1.048:1.24,
+  // During reverse travel the front bumper is the trailing edge. Stay
+  // outside that bumper, and leave the convertible passenger on her seat.
+  q.spiritSeat={weight:pull,x:carX-(sitting?.994:dir*2.88),facing:sitting?.74:dir*1.24,y:sitting?1.048:1.24,
    z:VIEW.lane[2]+(sitting?-.32:.54),sitting};
-  if(a.inCar){
-   q.keepCabinBox=true;q.parcel.visible=true;
-   q.parcel.center=[carX-.23,lerp(.81,.53,smooth((t-.31)/.61)),VIEW.lane[2]+.29];
-  }
  }
  return q;
 }

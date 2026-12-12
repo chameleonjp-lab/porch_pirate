@@ -218,7 +218,7 @@ export function makeScene(root,onDisplayChange){
     if(!carState.driver||duo||arrest){
      const paired=arrest&&params.plan.kit===SQUAD;
      const peerPlan=special(params.plan?.kit)?{...params.plan,carrier:p,partnerDispatch:p.dispatch}:params.plan;
-     const peer=act(partnerPose(a),a,peerPlan,special(params.plan?.kit)||params.plan?.pit?age:age-.07,params.reduced,true);
+     const peer=act(partnerPose(a),a,peerPlan,age,params.reduced,true);
      if(paired)companion=peer;
      if(a.local>=0&&(duo&&!special(params.plan?.kit)||special(params.plan?.kit)&&age===0)){
       movePose(peer,carState.travel);
