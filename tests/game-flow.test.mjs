@@ -33,8 +33,8 @@ const {mountGame}=await import('../src/app.mjs');
 const visits=[],effects=[];
 let currentActor;
 const scene={setup(day){visits.push(day)},frame(actors){currentActor=actors[0]},splash(t,color,slot,report){effects.push(report)}};
-let displayChanged;
-mountGame((root,notify)=>{displayChanged=notify;return scene});
+let displayChanged,starts=0;
+mountGame((root,notify)=>{displayChanged=notify;return scene},()=>{starts++});
 const step=(seconds,until=()=>false)=>{
  for(let i=0;i<Math.round(seconds*60);i++){
   stamp+=1000/60;
@@ -48,7 +48,9 @@ const modalButton=text=>get('dialogActions').children.find(x=>x.textContent===te
 const choose=(id,value)=>{get(id).value=String(value);get(id).dispatchEvent(new Event('change'));};
 
 test('actual game: one double for the crew, visibility pauses timer, no extra awards on reopen',()=>{
- choose('kit',3);get('begin').click();
+ assert.equal(starts,0);
+ choose('kit',3);get('begin').click();get('begin').click();
+ assert.equal(starts,1,'a second tap during play is ignored');
  // Let the first two actors go, then hit the crew in the van.
  assert.ok(step(35,()=>get('visit').textContent==='夜'));
  assert.ok(step(8,()=>!get('trigger').disabled));
@@ -70,6 +72,7 @@ test('actual game: one double for the crew, visibility pauses timer, no extra aw
  // Remaining events time out. Progress awards once and preserves old best.
  assert.ok(step(60,()=>get('dialogTitle').textContent==='監視レポート'));
  assert.equal(writes.length,1);
+ assert.equal(starts,1,'visitors, pause, resume and reporting do not start a new day');
  assert.equal(writes[0].day,11);
  assert.equal(writes[0].best,9876);
  step(6);assert.equal(writes.length,1);
@@ -97,7 +100,9 @@ test('a hit at pickup holds the signal and locks controls for the whole performa
  assert.ok(step(3,()=>get('signalText').textContent!==signal));
 });
 test('pit allows a follow-up once after landing, is used for the day, and resets on the next day',()=>{
+ const before=starts;
  get('controls').click();modalButton('この日を最初から').click();
+ assert.equal(starts,before+1);
  assert.ok(step(14,()=>!get('pit').hidden&&!get('pit').disabled));
  get('pit').click();
  assert.ok(get('pit').hidden&&get('trigger').disabled);
