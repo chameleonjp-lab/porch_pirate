@@ -10,7 +10,7 @@ import {reactionSound,repeatImpact} from '../src/audio/game-audio.mjs';
 import {pack} from '../src/save/save-format.mjs';
 
 test('days and payloads never extend the signal or grant equipment levels',()=>{
- const e=daySpec(2).events[0];
+ const e=daySpec(10).events[0];
  for(const day of [1,2,5,9,37,100000])for(let antenna=0;antenna<5;antenna++){
   const [a]=actorsAt(e,e.delay+8,day,0,antenna);
   assert.equal(a.load,1);

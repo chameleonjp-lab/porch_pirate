@@ -139,7 +139,7 @@ test('physical opening, free fall, one follow-up from below grade and one combo 
  }
 });
 test('pit lip misses the stairs and the SUV, even along the far left exit',()=>{
- const day=daySpec(4);
+ const day=daySpec(10);
  for(const route of [0,1,2,3,4])for(let t=3.8;t<5.11;t+=.07){
   const a=actorAt('sprinter',t,0,0,route);
   if(!canPit(a))continue;

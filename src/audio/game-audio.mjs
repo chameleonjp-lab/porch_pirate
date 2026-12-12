@@ -1,6 +1,7 @@
+import {musicRate,renderFanfare} from './fanfare.mjs';
 import {popTimes,popTrack} from '../game/paint-contact.mjs';
 import {trajectory} from '../animation/discard.mjs';
-import {TYPES} from '../game/core.mjs';
+import {TYPES,isRider} from '../game/cast.mjs';
 import {readings} from './dialogue.mjs';
 import {CAM} from '../render/doorcam.mjs';
 const stems={path:'shoe',deck:'shoe-deck',grass:'shoe-grass'};
@@ -8,7 +9,7 @@ const take=(stem,i)=>stem+(i||'');
 export const footSamples=Object.values(stems).flatMap(stem=>Array.from({length:5},(_,i)=>take(stem,i)));
 export const voices=['m','f'].flatMap(sex=>[1,2,3].map(n=>'reaction-'+sex+n));
 const names=[...voices,'dust','pops','earth','wet','door','cardboard',...footSamples];
-const character={sprinter:1,car_team:.95,cautious:.98,scooter:1.06,impostor:1.03,scout:.96,boss:.89,partner:1.01};
+const character={sprinter:1,car_team:.95,cautious:.98,scooter:1.06,motorbike:.97,impostor:1.03,scout:.96,boss:.89,partner:1.01};
 const space=at=>{
  const x=at[0]-CAM.from[0],z=CAM.from[2]-at[2];
  return {depth:Math.hypot(x,z),pan:Math.max(-.6,Math.min(.6,x/Math.max(2,z)))};
@@ -23,7 +24,7 @@ export function movementCues(actor,pose,last,variation=0){
  if(!actor.inCar){
   for(const step of pose.steps){
    if(!crossed(step.time)||step.time>=Math.max(actor.end,b.dur))continue;
-   if(actor.id==='scooter'&&(step.time<2.14||step.time>=5.71))continue;
+   if(isRider(actor.id)&&(step.time<2.14||step.time>=5.71))continue;
    const {ordinal:n,i,surface,speed,at,weight}=step;
    const seed=n+variation*7+(actor.route??0)*3;
    const number=[0,3,1,4,2][((seed+Math.floor(seed/5))%5+5)%5];
@@ -160,5 +161,19 @@ export function createGameAudio(){
   signal.onended=()=>{playingSources.delete(signal);signal.disconnect();filter.disconnect();gain.disconnect();if(stereo)stereo.disconnect()};
   signal.start(ctx.currentTime+delay,offset);return true;
  }
- return {enable,play,stop,prepareLine};
+ function fanfare(grade){
+  if(!ctx||mute||document.hidden||ctx.state!=='running')return false;
+  try{
+   const name='fanfare-'+grade;
+   if(!buffers.has(name)){
+    const samples=renderFanfare(grade),buffer=ctx.createBuffer(1,samples.length,musicRate);
+    buffer.getChannelData(0).set(samples);buffers.set(name,buffer);
+   }
+   const signal=ctx.createBufferSource();
+   signal.buffer=buffers.get(name);signal.connect(master);
+   signal.onended=()=>{playingSources.delete(signal);signal.disconnect()};
+   signal.start();playingSources.add(signal);return true;
+  }catch{return false}
+ }
+ return {enable,play,stop,prepareLine,fanfare};
 }

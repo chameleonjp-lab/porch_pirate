@@ -26,7 +26,7 @@ Object.defineProperty(globalThis,'performance',{value:{now:()=>stamp},configurab
 globalThis.matchMedia=()=>({matches:false});
 globalThis.requestAnimationFrame=fn=>{const i=seq++;frames.set(i,fn);return i;};
 globalThis.cancelAnimationFrame=i=>frames.delete(i);
-let raw=JSON.stringify({v:3,day:7,cash:36795,owned:[0,3],pit:true,load:4,sound:false,best:9876});
+let raw=JSON.stringify({v:3,day:10,cash:36795,owned:[0,3],pit:true,load:4,sound:false,best:9876});
 globalThis.localStorage={getItem:()=>raw,setItem:(_,v)=>{raw=v;writes.push(fromJSON(v))}};
 // Exercise actual DOM event callbacks and real model clock, with no GPU/network.
 const {mountGame}=await import('../src/app.mjs');
@@ -48,8 +48,8 @@ const choose=(id,value)=>{get(id).value=String(value);get(id).dispatchEvent(new 
 
 test('actual game: one double for the crew, visibility pauses timer, no extra awards on reopen',()=>{
  choose('kit',3);get('begin').click();
- // Day 7 first event: intentionally let the single actor go.
- assert.ok(step(20,()=>get('visit').textContent==='昼'));
+ // Let the first two actors go, then hit the crew in the van.
+ assert.ok(step(35,()=>get('visit').textContent==='夜'));
  assert.ok(step(8,()=>!get('trigger').disabled));
  get('trigger').click();
  assert.equal(get('trigger').textContent,'発動！');
@@ -69,11 +69,11 @@ test('actual game: one double for the crew, visibility pauses timer, no extra aw
  // Remaining events time out. Progress awards once and preserves old best.
  assert.ok(step(60,()=>get('dialogTitle').textContent==='監視レポート'));
  assert.equal(writes.length,1);
- assert.equal(writes[0].day,8);
+ assert.equal(writes[0].day,11);
  assert.equal(writes[0].best,9876);
  step(6);assert.equal(writes.length,1);
  modalButton('次の日の準備へ').click();
- assert.match(get('begin').textContent,/Day 8/);
+ assert.match(get('begin').textContent,/Day 11/);
 });
 test('a hit at pickup holds the signal and locks controls for the whole performance, including a pause',()=>{
  choose('kit',0);get('begin').click();
@@ -117,7 +117,7 @@ test('pit allows a follow-up once after landing, is used for the day, and resets
  assert.ok(step(16,()=>get('visit').textContent==='昼'&&!get('trigger').disabled));
  assert.ok(get('pit').hidden);get('pit').click();assert.equal(get('score').textContent,points);
  assert.ok(step(45,()=>get('dialogTitle').textContent==='監視レポート'&&get('dialog').open));
- assert.equal(writes.at(-1).day,9);
+ assert.equal(writes.at(-1).day,12);
  modalButton('次の日の準備へ').click();get('begin').click();
  assert.equal(get('visit').textContent,'朝');assert.equal(get('pit').hidden,false);
 });
@@ -192,7 +192,7 @@ test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, 
   assert.equal(writes.at(-1).day,day+1);
   modalButton('次の日の準備へ').click();
  }
- assert.equal(rounds,60);assert.equal(seen.size,7);assert.equal(locations.size,4);assert.equal(weather.size,4);
+ assert.equal(rounds,60);assert.equal(seen.size,8);assert.equal(locations.size,4);assert.equal(weather.size,4);
 });
 
 test('an old load completion cannot enable play after a newer scene fails',async()=>{

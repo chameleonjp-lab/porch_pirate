@@ -8,7 +8,7 @@ import {samplePose,bystanderPose,partnerPose} from '../animation/pickup.mjs';
 import {makeVehicle} from './realism.mjs';
 import {roadVehicle,loadGarage} from './traffic.mjs';
 import {locationArt} from './location.mjs';
-import {parcelModel,scooterModel} from './props.mjs';
+import {parcelModel,scooterModel,motorbikeModel} from './props.mjs';
 import {softwareRenderer} from './fallback.mjs';
 import {trajectory,tossed} from '../animation/discard.mjs';
 import {excavation} from './excavation.mjs';
@@ -52,6 +52,7 @@ export function makeScene(root,onDisplayChange){
  const packageBox=parcelModel(),scooter=scooterModel(),pit=excavation();
  world.add(pit.hole);
  world.add(packageBox.root,scooter);
+ let bike;
  const garage={};
  let source,day={},zoom=false,redraw=true,marks=[],lastKey='';
  const avatars=new Map();
@@ -135,6 +136,7 @@ export function makeScene(root,onDisplayChange){
   if(params.plan?.pit&&params.actTime<params.plan.duration){
    pit.update(params.plan.pitCenter??spray.at,params.actTime,params.plan.duration,params.plan.depth);
   }
+  if(bike)bike.root.visible=false;
   const own=garage.suv.car;own.visible=!!day.myCar;
   if(own.visible){
    garage.suv.paint({outside:groups.mycar&&mark.color,hits:groups.mycar,seed:spray?.seed,ms:elapsed,night});
@@ -180,8 +182,13 @@ export function makeScene(root,onDisplayChange){
    }
    if(p.board){
     const {x,z,yaw,floor}=p.board;
-    scooter.visible=true;scooter.position.set(x,floor,z);scooter.rotation.y=yaw;
-    stage.board(scooter.position.toArray(),yaw);
+    if(p.board.motor){
+     if(!bike){bike=motorbikeModel();world.add(bike.root)}
+     bike.root.visible=true;bike.update(p.board);
+    }else{
+     scooter.visible=true;scooter.position.set(x,floor,z);scooter.rotation.y=yaw;
+    }
+    stage.board([x,floor,z],yaw,p.board.motor);
    }
    if(!a.inCar||!vehicleState(a).rearSeat)placeActor(a.id,p,mark?.carrier,!!params.guide&&select===i,sat(age/.115));
    if(empty)showBox(tossed(mark.toss,age),shade);

@@ -144,8 +144,9 @@ export function locationArt(root){
   }
   ctx.fill();ctx.restore();
  }
- function board(v,yaw){
-  for(const k of [-.435,.435])shade(v,.095,.048,.84,Math.sin(yaw)*k,Math.cos(yaw)*k);
+ function board(v,yaw,motor=false){
+  if(motor)shade(v,.56,.23,.63);
+  for(const k of motor?[-.63,.63]:[-.435,.435])shade(v,motor?.16:.095,.048,.84,Math.sin(yaw)*k,Math.cos(yaw)*k);
  }
  function car(v,own){
   shade(v,own?2.10:3.18,own?.98:.305,.92,0,0,.035);

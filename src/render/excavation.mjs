@@ -9,7 +9,7 @@ export const pitExtra=(level=1)=>(level-1)*.2;
 // approach to the steps and the edge of the parking bay intact.
 export function pitOrigin([x,,z],parked,board){
  const lip=RADIUS*1.16;
- if(board)x=Math.min(x,board.x-.72-lip);
+ if(board)x=Math.min(x,board.x-(board.motor?.94:.72)-lip);
  if(parked)x=Math.max(x,OWN_CAR[0]+.96+lip);
  z=Math.min(z,PORCH.stepOne-lip);
  return [x,porchFloor(x,z),z];

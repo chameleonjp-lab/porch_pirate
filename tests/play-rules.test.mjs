@@ -5,10 +5,10 @@ import {actorsAt,expireShots,impactContext,passerAt,shotAction} from '../src/gam
 import {bystanderPose} from '../src/animation/pickup.mjs';
 
 test('crew has one parcel, one usable stamp and two bursts in one evaluation',()=>{
- const day=daySpec(7),event=day.events[1];
+ const day=daySpec(10),event=day.events[0];
  assert.equal(event.crew,true);
- assert.equal(actorsAt(event,event.delay+.18,day.n,1).length,1);
- const [a]=actorsAt(event,event.delay+3.1,day.n,1);
+ assert.equal(actorsAt(event,event.delay+.18,day.n,0).length,1);
+ const [a]=actorsAt(event,event.delay+3.1,day.n,0);
  assert.equal(shotAction(a,3,true),'none');
  assert.equal(shotAction(a,3,false),'score');
  assert.equal(shotAction(a,0,true),'none');

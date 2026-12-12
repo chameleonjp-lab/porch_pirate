@@ -8,7 +8,7 @@ import {samplePose} from '../src/animation/pickup.mjs';
 import {TYPES,actorAt,daySpec,outcome} from '../src/game/core.mjs';
 import {loadGarage,roadVehicle} from '../src/render/traffic.mjs';
 import {vehicleProfiles} from '../src/render/realism.mjs';
-import {parcelModel} from '../src/render/props.mjs';
+import {parcelModel,motorbikeModel} from '../src/render/props.mjs';
 import {createColorPop} from '../src/render/color-pop.mjs';
 import {VIEW} from '../src/render/doorcam.mjs';
 
@@ -128,4 +128,38 @@ test('the latest weather wins even when older background images load later',asyn
   files['evening.webp'].onerror();assert.equal(await warm,false);
   const fresh=stage.setup(day);files['evening.webp'].onload();assert.equal(await fresh,true);
  }finally{Object.assign(globalThis,prev)}
+});
+
+test('all four hooded jackets carry a lined, draped mesh on the chest',()=>{
+ for(const id of ['sprinter','boss','car_team','cautious']){
+  const rig=dress(src,id),hood=rig.root.getObjectByName('Folded hood');
+  assert.equal(hood.parent.parent,rig.bone.Chest);
+  assert.equal(hood.geometry.type,'BufferGeometry');
+  const {position,color}=hood.geometry.attributes;
+  assert.equal(position.count,color.count);
+  assert.ok(Math.max(...color.array)>1&&Math.min(...color.array)<.4);
+  const widths=[0,0];
+  for(let i=0;i<position.count;i++){
+   const y=position.getY(i);
+   if(position.getZ(i)>-.04)continue;
+   const band=y<-.085?0:1;
+   widths[band]=Math.max(widths[band],Math.abs(position.getX(i)));
+  }
+  assert.ok(widths[0]>.02&&widths[0]<widths[1]*.75);
+  for(const time of [1,TYPES[id].grab,4.85]){
+   rig.pose(samplePose(actorAt(id,time)));rig.root.updateMatrixWorld(true);
+   hood.traverse(checkMesh);
+  }
+ }
+});
+test('motorbike wheels turn with travel and remain level when parked',()=>{
+ const bike=motorbikeModel(),pose=t=>samplePose(actorAt('motorbike',t)).board;
+ const wheels=bike.root.children.filter(c=>c.isGroup);
+ assert.equal(wheels.length,2);
+ for(const time of [1,2.5,6.2,7.6]){
+  const b=pose(time);bike.update(b);bike.root.updateMatrixWorld(true);
+  assert.deepEqual(bike.root.position.toArray(),[b.x,b.floor,b.z]);
+  for(const w of wheels)assert.equal(w.rotation.x,b.travel/.27);
+  bike.root.traverse(checkMesh);
+ }
 });

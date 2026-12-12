@@ -10,7 +10,7 @@ import {drawTake} from './audio/reactions.mjs';
 import {landingSound,createGameAudio,movementCues,reactionSound,repeatImpact,spokenLine} from './audio/game-audio.mjs';
 import {samplePose} from './animation/pickup.mjs';
 import {createColorPop} from './render/color-pop.mjs';
-import {PIT_COST,LOAD_COST,loadBonus,LOCATIONS,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,TYPES,DECOYS,ANTENNA,daySpec,outcome,preciseAim,rank,order,LABEL} from './game/core.mjs';
+import {PIT_COST,LOAD_COST,loadBonus,LOCATIONS,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,TYPES,DECOYS,ANTENNA,daySpec,outcome,preciseAim,atEdge,timingRates,grades,rank,nextGrade,order,LABEL} from './game/core.mjs';
 // Keep the game clock and input handlers usable independently of the renderer.
 export function mountGame(makeScene){
 const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
@@ -90,12 +90,13 @@ function openRules(){
  if(phase!=='home'){paused=true;ui.pause.textContent='一時停止'}
  const demo=document.createElement('a');demo.href='./review/reactions.html';demo.textContent='叫び声・悲鳴・怒号を動画で確認する';
  setModal('rules','PLAY GUIDE','遊び方',[
-  paragraph('朝・昼・夜の3回で1日。玄関は住宅街、海辺、山あい、紅葉の和風邸宅の順に毎日変わります。'),
-  paragraph('相手が荷物を持ったら箱を発動できます。水色で発動でき、家の近くでは0.7倍です。黄緑の「今だ！」は1.32倍、橙は圏外寸前で0.74倍。通信は最初の5.5 mから、ガレージで強化すると最長12.7 mまで届きます。通信 Lv 4からは、車のドアが閉まった後を狙えます。'),
+  paragraph('朝・昼・夜の3回で1日。玄関は住宅街、海辺、山あい、紅葉の和風邸宅の順に毎日変わります。Day 3までは徒歩と走りのみ。Day 4でキックボード、Day 7でバイク、Day 10で車が加わります。'),
+  paragraph('相手が荷物を持ったら箱を発動できます。水色で発動でき、家の近くでは'+timingRates.early+'倍です。黄緑の「今だ！」は'+timingRates.precise+'倍、橙は圏外寸前で'+timingRates.edge+'倍。通信は最初の5.5 mから、ガレージで強化すると最長12.7 mまで届きます。通信 Lv 4からは、車のドアが閉まった後を狙えます。'),
   paragraph('箱が炸裂すると、相手は箱を投げ捨てて逃げます。2段インクの場合は2発目の後に投げ、車内では手放しません。'),
   paragraph('顔と服に付いた範囲で加点します。家や庭、自家用車、通行人を汚すと減点。爆竹なら清掃の減点はありません。'),
   paragraph('落とし穴は解放後、前庭で1日1回。落下後、黄色いボタンのゲージがなくなる前に「箱を炸裂！」を押すと、命中点に450点が加わります。清掃の減点もあります。'),
-  paragraph('1日の得点がそのまま所持ポイントに加わります。4,100点でSランクです。ガレージで新しい中身を解放すると、ホームで選べます。装備を強化すると箱の中身が増え、落とし穴も深くなります。強化ボーナスは命中・驚き・落とし穴の点に付きます。距離の点や清掃の減点は変わりません。'),demo
+  paragraph('1日の得点がそのまま所持ポイントに加わります。ランクの最低点は、'+grades.slice(1).map(g=>g.rank+'が'+n(g.min)+'点').join('、')+'です。C未満はFです。'),
+  paragraph('ガレージで新しい中身を解放すると、ホームで選べます。装備を強化すると箱の中身が増え、落とし穴も深くなります。強化ボーナスは命中・驚き・落とし穴の点に付きます。距離の点や清掃の減点は変わりません。'),demo
  ],[button('閉じる',()=>{closeModal();paused=false;scheduleFrame()},true)]);
 }
 function upgradePreview(lv,full){
@@ -253,9 +254,10 @@ function summary(){
  data=progress.update(prev=>{
   result=settleDay(prev,day.n,total);return result.data;
  });
- const {credit,repeated}=result;
- const body=[paragraph('次の玄関は「'+LOCATIONS[daySpec(data.day).location]+'」です。'),row('今日の得点',n(total)+' pt'),row('ランク',rank(total)),row('獲得ポイント','+'+n(credit)+' pt','plus'),row('所持ポイント',n(data.cash)+' pt'),row('自己ベスト',n(data.bestV2)+' pt')];
- sharing=shareReport(ui,photo.take(),day.n,n(total),rank(total));
+ const {credit,repeated}=result,grade=rank(total),next=nextGrade(total);
+ const debut={4:'キックボード',7:'バイク',10:'車'}[data.day];
+ const body=[paragraph('次の玄関は「'+LOCATIONS[daySpec(data.day).location]+'」です。'+(debut?'朝から'+debut+'が登場します。':'')),row('今日の得点',n(total)+' pt'),row(next?'ランク（'+next.rank+'まであと'+n(next.min-total)+'点）':'ランク（最高評価）',grade,'plus'),row('獲得ポイント','+'+n(credit)+' pt','plus'),row('所持ポイント',n(data.cash)+' pt'),row('自己ベスト',n(data.bestV2)+' pt')];
+ sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
  if(sharing)body.unshift(sharing.area);
  if(repeated)body.push(paragraph('この日のポイントは別の画面で受け取り済みです。'));
  else if(credit<total)body.push(paragraph('所持上限の10億ポイントまで加えました。得点と自己ベストはそのまま残ります。'));
@@ -269,6 +271,7 @@ function summary(){
   body.push(d)
  }
  paintUI([]);setModal('summary','DAY '+String(day.n).padStart(2,'0')+' / REPORT','監視レポート',body,[button('次の日の準備へ',()=>{closeModal();setupHome();ui.begin.focus()},true),button('ガレージへ',()=>{closeModal();setupHome();openShop()})]);
+ if(data.sound)sounds.fanfare(grade);
 }
 function displayChanged(available){
  if(displayLost===!available)return;
@@ -319,10 +322,10 @@ function paintUI(as){
  ui.pit.hidden=!data.pit||pitUsed||!playing;
  ui.pit.disabled=ui.pit.hidden||!can||!canPit(a);
  ui.pit.textContent=ui.pit.disabled?'落とし穴':'落とす！';
- ui.trigger.disabled=!can&&!follow;ui.trigger.dataset.edge=String(!!(can&&a.signal<=3&&!preciseAim(a)));
+ ui.trigger.disabled=!can&&!follow;ui.trigger.dataset.edge=String(!!(can&&atEdge(a)));
  ui.trigger.dataset.perfect=String(!!(can&&preciseAim(a)));
  const payload=selected===3?'2段インク':KITS[selected].name;
- ui.trigger.textContent=follow?'箱を炸裂！ ボーナス＋450 pt':can?(preciseAim(a)?'今だ！ ×1.32':ui.trigger.dataset.edge==='true'?'圏外寸前 ×0.74':payload+' 発動'):phase==='resolve'?(talk?(talk.kit===PIT?'落とし穴！':'発動！'):'圏外'):spent[active]?'この荷物は終了':payload+' 待機中';
+ ui.trigger.textContent=follow?'箱を炸裂！ ボーナス＋450 pt':can?(preciseAim(a)?'今だ！ ×'+timingRates.precise:ui.trigger.dataset.edge==='true'?'圏外寸前 ×'+timingRates.edge:payload+' 発動'+(a.zone==='A'||a.zone==='B'?' ×'+timingRates.early:'')):phase==='resolve'?(talk?(talk.kit===PIT?'落とし穴！':'発動！'):'圏外'):spent[active]?'この荷物は終了':payload+' 待機中';
  if(playing){
   ui.target.hidden=!a||a.entered===false;
   if(a)ui.target.textContent=spent[active]?'この荷物は終了':(ev.crew?'2人組 ｜ ':'')+({A:'玄関',B:'前庭',C:a.distance<6.95?'前庭':'路肩',D:'車内'})[a.zone];
@@ -395,7 +398,7 @@ function frame(ms){
  // distance readout can be throttled, the button's multiplier cannot.
  if(phase!=='home'&&phase!=='summary'&&!paused){
   const a=as[active],follow=phase==='resolve'&&canBurst(talk,acting);
-  const cue=[phase,eventIdx,a?.active,a?.zone,preciseAim(a),a?.signal<=3,phase==='play'&&data.pit&&!pitUsed&&canPit(a),follow].join('/');
+  const cue=[phase,eventIdx,a?.active,a?.zone,preciseAim(a),atEdge(a),phase==='play'&&data.pit&&!pitUsed&&canPit(a),follow].join('/');
   if(cue!==lastCue||ms-uiStateThrottle>=49){
    paintUI(as);lastCue=cue;uiStateThrottle=ms;
   }
@@ -446,6 +449,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyZ'&&data.zoom&&!interactive){zoomOn=!zoomOn;paintUI(actorsNow())}
 });
 function suspend(){
+ if(phase==='summary')sounds.stop();
  if(['play','resolve','recap'].includes(phase)&&!ui.dialog.open)togglePause();
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});

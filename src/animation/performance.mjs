@@ -3,7 +3,7 @@
 import {sinkAt,pitDepth,pitExtra} from '../render/excavation.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
 import {readings} from '../audio/dialogue.mjs';
-import {TYPES} from '../game/cast.mjs';
+import {TYPES,isRider} from '../game/cast.mjs';
 import {CAM,VIEW,OWN_CAR,porchFloor} from '../render/doorcam.mjs';
 import {smooth,lerp,mix,angle,offset} from './stride.mjs';
 
@@ -17,7 +17,7 @@ const scripts={
 };
 export function performanceFor(a,cue,turn=0,override){
  const sex=['impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
- const riding=a.id==='scooter'&&a.local>=5.69;
+ const riding=isRider(a.id)&&a.local>=5.69;
  // The outdoor rig, the hit field and the release all change on the same frame.
  const boarding=a.inCar||a.stage==='seated';
  const role=override||reactions[turn%reactions.length];
@@ -92,7 +92,7 @@ export function act(p,a,plan,t,reduced=false,peer=false){
  const sway=action*(.069*react+.08*panicWave*Math.sin(12*t)-.055*beat);
  const stomp=panicWave*(.5+.5*Math.sin(15*t));
  const breathe=.009*Math.sin(5.7*t)*life;
- const stance=cabin?oldHips[1]:floor+.937+.062*(riding?1:0);
+ const stance=cabin||riding&&p.board?.motor?oldHips[1]:floor+.937+.062*(riding?1:0);
  const height=lerp(oldHips[1],stance,move)-.09*react+.062*stomp+breathe;
  const hipY=lerp(lerp(height,floor+.53,fold),floor+.208,drop);
  // Interrupt boarding with a step back to the open door, keeping the
@@ -139,7 +139,7 @@ export function act(p,a,plan,t,reduced=false,peer=false){
   const foot=offset(anchor,yaw,k*(.126+.035*fold+.067*drop),0,k*.07-.32*fold-.47*drop);
   foot[1]=(drop>.001?floor:porchFloor(foot[0],foot[2]))+.076+.053*step+.107*fold+.035*drop+
     .166*panicWave*Math.max(0,k*Math.sin(15*t));
-  if(!cabin&&(!riding||i===0)){
+  if(!cabin&&(!riding||i===0&&!p.board?.motor)){
    p.feet[i]=mix(spin(p.feet[i]),foot,leg);
    p.footYaw[i]=yaw+lerp(angle(baseYaw,p.footYaw[i]),k*.048,leg);
    p.footPitch[i]=lerp(p.footPitch[i],1.22*fold+.19*drop,leg);
@@ -148,7 +148,7 @@ export function act(p,a,plan,t,reduced=false,peer=false){
   p.shoulders[i]=mix(spin(p.shoulders[i]),armStart,life);
   const hip=local(k*.116,-.004,-.012);
   p.kneeStarts[i]=mix(spin(p.kneeStarts[i]),hip,life);
-  p.knees[i]=mix(spin(p.knees[i]),mix(offset(hip,yaw,0,-.43,.11+.22*fold),offset(hip,yaw,0,-.109,-.39),drop),leg);
+  if(!p.board?.motor||!riding)p.knees[i]=mix(spin(p.knees[i]),mix(offset(hip,yaw,0,-.43,.11+.22*fold),offset(hip,yaw,0,-.109,-.39),drop),leg);
   // One arm supports the parcel while the other recoils, points or wipes.
   const base=spin(p.hands[i]);
   let target=peer?local(k*.315,.39+.14*gest,.28):riding&&basket>.7?p.hands[i]:parcel.grips[i];

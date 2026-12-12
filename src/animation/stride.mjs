@@ -1,6 +1,6 @@
 // A footfall schedule is sampled in world space. Replay, slow motion, audio
 // and the renderer can seek independently without advancing a second clock.
-import {TYPES} from '../game/cast.mjs';
+import {TYPES,isRider} from '../game/cast.mjs';
 import {VIEW,DOOR,OWN_CAR,parcelAt,porchFloor,project} from '../render/doorcam.mjs';
 export const sat=t=>Math.max(0,Math.min(1,t));
 export const smooth=t=>sat(t)**2*(3-2*sat(t));
@@ -25,6 +25,7 @@ const styles={
  sprinter:[.44,.333,1,.023,.73,.225],
  car_team:[.46,.363,.73,.021,.85,.192],
  cautious:[.50,.423,0,.026,1.11,.147],
+ motorbike:[.392,.325,.92,.018,.67,.221],
  scooter:[.392,.325,.92,.018,.67,.221],
  impostor:[.512,.409,0,.026,1.02,.167],
  scout:[.42,.326,1,.019,.84,.241],
@@ -41,14 +42,14 @@ export function shoeSurface(at){
  return y>.46&&Math.abs(x-.5)>edge-.012?'grass':'path';
 }
 function pathFor(a,slot){
- const id=a.id,route=a.route??0,pass=id==='passer',crew=!!a.partner,rider=id==='scooter';
+ const id=a.id,route=a.route??0,pass=id==='passer',crew=!!a.partner,rider=isRider(id);
  const b=pass?{grab:80,dur:82}:TYPES[id];
  const [cadence,exit,run,sway,scan,arm]=styles[crew?'partner':id];
  const box=parcelAt(0),stand=crew?[DOOR.x+.96,0,3.0]:[box[0]-.07,0,box[2]-.425];
  const arrive=b.grab-(crew?1.17:.79),go=b.grab+(crew?-.31:.34),entry=b.dur-1.48-(crew?.60:0);
  // Park on the far side of the path so the walk back crosses the yard
  // before the basket is loaded. Keep the approach clear of the parked wheels.
- const park=[DOOR.x+1.58,0,1.69],walkIn=rider?1.81:0;
+ const park=[DOOR.x+(id==='motorbike'?1.84:1.58),0,1.69],walkIn=rider?1.81:0;
  const start=crew?[DOOR.x+1.73,0,.71]:rider?[park[0]-.18,0,park[2]+.04]:
   [stand[0]+(b.car?[-.73,.18,.19,-.85,.13][route]:[-1.34,1.46,.19,-1.14,1.3][route]),0,[2.41,2.43,2.12,2.55,2.36][route]];
  const cautious=id==='cautious'||id==='impostor';

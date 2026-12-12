@@ -1,3 +1,4 @@
+import {isRider} from './cast.mjs';
 import {actorAt,miss,TYPES,driverSeatAt} from './core.mjs';
 import {DOOR} from '../render/doorcam.mjs';
 import {SECOND_BURST} from './paint-contact.mjs';
@@ -8,7 +9,7 @@ export {OWN_CAR} from './paint-contact.mjs';
 export function actorsAt(event,time,day,idx,antenna=0,decoy=0,load=1){
  if(!event)return [];
  const id=event.actors[0],local=time-event.delay;
- if(local<(id==='scooter'?0:-1.52))return [];
+ if(local<(isRider(id)?0:-1.52))return [];
  return [{...actorAt(id,local,antenna,decoy,(day*13+idx*7)%5,load),local,entered:true}];
 }
 // A passer starts beyond the edge, after the box has cleared the ground.

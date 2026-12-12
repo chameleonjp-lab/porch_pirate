@@ -99,13 +99,13 @@ test('pit is on foot in the yard only; all of the pose descends and returns, wit
  assert.deepEqual(act(samplePose(a),a,plan,plan.duration),p);
  assert.equal(shot(a,PIT,21).spray.contacts.length,0);
 });
-test('Lv 4 allows a cabin cue only after both doors close, and S on the first schedule',()=>{
+test('Lv 4 allows a cabin cue only after both doors close, and a fully upgraded double can reach S on the first schedule',()=>{
  for(const id of ['boss','car_team'])for(let t=4;t<9.9;t+=.025){
   const a=actorAt(id,t,3);if(preciseAim(a))assert.ok(a.enclosed);
  }
- assert.equal(rank(4100),'S');assert.equal(rank(4099),'A');assert.equal(rank(2199),'C');
+ assert.equal(rank(4100),'B');assert.equal(rank(4399),'B');assert.equal(rank(2199),'C');
  const total=daySpec(1).events.reduce((sum,e,i)=>{
-  const a=actorAt(e.actors[0],[6.3,7.68,6][i],3,0,(13+7*i)%5);
+  const a=actorAt(e.actors[0],[6.5,8.02,6.21][i],3,0,(13+7*i)%5,9);
   assert.ok(preciseAim(a));return sum+shot(a,3,34+i).score;
  },0);
  assert.equal(rank(total),'S');

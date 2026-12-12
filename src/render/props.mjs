@@ -135,3 +135,59 @@ export function scooterModel(){
  }
  return root;
 }
+
+// A compact step-through motorcycle. Its grips, pegs and rack match the
+// rider's contact points in pickup.mjs. The local +Z axis points forward.
+export function motorbikeModel(){
+ const root=new T.Group(),wheels=[];
+ const rubber=mat('#16191e'),paint=mat('#db3525',.26,.24),trim=mat('#ffc754',.33,.28);
+ const seat=mat('#29232b',.62),frame=mat('#26313d',.38,.54),steel=mat('#acb9bd',.3,.72);
+ const lamp=mat('#fffad1'),tail=mat('#fc2614'),glass=mat('#80b7ca',.18,.56);
+ lamp.emissive.set('#ffe7ab');tail.emissive.set('#b41506');
+ const oval=new T.SphereGeometry(1,18,12);
+ const bulb=(...args)=>solid(root,...args,oval);
+ const beam=(material,a,b,r)=>{
+  const from=new T.Vector3(...a),to=new T.Vector3(...b),axis=to.clone().sub(from);
+  const part=solid(root,material,...from.lerp(to,.5).toArray(),1,1,1,new T.CylinderGeometry(r,r,axis.length(),10));
+  part.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
+ };
+ for(const k of [-1,1]){
+  const wheel=new T.Group();root.add(wheel);wheels.push(wheel);
+  wheel.position.set(0,.27,k*.63);
+  for(const [r,t,m] of [[.212,.058,rubber],[.165,.014,steel]]){
+   solid(wheel,m,0,0,0,1,1,1,new T.TorusGeometry(r,t,9,32)).rotation.y=Math.PI/2;
+  }
+  for(let j=0;j<5;j++)solid(wheel,frame,0,0,0,.032,.34,.023).rotation.x=j*Math.PI/5;
+  solid(wheel,steel,0,0,0,1,1,1,new T.CylinderGeometry(.079,.079,.14,16)).rotation.z=Math.PI/2;
+  const fender=solid(root,paint,0,.27,k*.63,1,1,1,new T.TorusGeometry(.296,.019,8,28,2.38));
+  fender.rotation.set(0,Math.PI/2,.38,'YXZ');fender.scale.z=4.2;
+  beam(steel,[k*.09,.27,.63],[k*.085,1.04,.39],.028);
+  beam(frame,[k*.086,.27,-.63],[k*.10,.39,.12],.044);
+  beam(steel,[k*.09,.27,-.59],[k*.14,.65,-.36],.028);
+  beam(steel,[k*.12,.72,.46],[k*.21,.86,.76],.014);
+  beam(steel,[k*.23,1.05,.36],[k*.35,1.25,.39],.012);
+  bulb(frame,k*.35,1.25,.39,.072,.054,.024);
+  bulb(glass,k*.35,1.25,.375,.06,.044,.015);
+  solid(root,rubber,k*.302,1.05,.36,.13,.042,.047);
+  solid(root,frame,k*.213,.248,.18,.106,.036,.26);
+  bulb(trim,k*.172,.63,.578,.035,.033,.037);
+  bulb(steel,k*.134,.4,-.135,.041,.114,.122);
+ }
+ beam(frame,[-.31,1.05,.36],[.31,1.05,.36],.022);
+ beam(steel,[.17,.29,-.12],[.17,.39,-.77],.061);
+ bulb(frame,0,.40,-.10,.146,.16,.32);
+ bulb(paint,0,.601,-.292,.18,.17,.51);
+ bulb(trim,0,.655,-.309,.18,.075,.49);
+ bulb(seat,0,.704,-.275,.183,.083,.425);
+ bulb(paint,0,.632,.392,.18,.384,.128).rotation.x=-.20;
+ solid(root,frame,0,.335,.20,.29,.082,.39);
+ solid(root,paint,0,.743,.526,.31,.23,.13).rotation.x=-.15;
+ bulb(lamp,0,.745,.59,.123,.082,.032);
+ bulb(tail,0,.62,-.779,.112,.052,.037);
+ solid(root,steel,0,.856,.69,.49,.026,.37);
+ for(const z of [.51,.87])solid(root,frame,0,.883,z,.496,.045,.018);
+ return {root,update(board){
+  root.position.set(board.x,board.floor,board.z);root.rotation.y=board.yaw;
+  for(const w of wheels)w.rotation.x=board.travel/.27;
+ }};
+}
