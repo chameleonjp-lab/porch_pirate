@@ -82,7 +82,16 @@ export function caption(plan,age){
  if(age>=plan.duration-.52)return '';
  // Keep short pauses silent between authored cues, instead of flashing
  // an old line about the initial fall between two escape captions.
- if(plan.pitCenter&&plan.kit<=4&&(plan.burstAt!=null||age>=plan.exit.lead-1.02))return '';
+ if(plan.pitCenter){
+  // Only the uninterrupted main line and the late, scripted replies
+  // have room between the pit, passenger and rider cues.
+  if(plan.kit===4){
+   if(age<plan.delay||age>=plan.exit.lead-1.02)return '';
+   if(plan.script.some(c=>c.group==='pitRide'&&age>=c.start))return '';
+  }else if(plan.kit===LOVE){
+   if(plan.answer!=null)return '';
+  }else if(plan.kit<8||age<plan.delay)return '';
+ }
  if(isScene(plan))return encounterCaption(plan,age);
  if(isKnockout(plan))return age>=plan.delay+.15&&age<plan.delay+1.04?plan.text:'';
  if(plan.kit===DEVIL)return age>=plan.delay&&age<plan.delay+3?plan.cry:'';

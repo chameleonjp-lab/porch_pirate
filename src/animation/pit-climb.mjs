@@ -65,13 +65,13 @@ export function climbPose(p,plan,peer,u,reduced){
   expression:{...p.expression,blink:slip*.75,brow:.014,open:.16+.29*slip}};
  for(let i=0;i<2;i++){
   const k=2*i-1,lag=peer?1-i:i,plant=s(.12+.071*lag,.35+.07*lag);
-  const off=s(.63+.086*lag,.83+.088*lag);
+  const off=s(.63+.061*lag,.83+.057*lag);
   const shoulderJoint=offset(shoulder,yaw,k*.201,0,0);
   const searching=offset(shoulderJoint,yaw,k*.063,.17+.21*plant,.42);
   const palm=offset(edge,yaw,k*.267,.07,.104+.048*lag);
   const hand=mix(mix(searching,palm,plant),offset(shoulderJoint,yaw,k*.08,-.54,.18),off);
   hand[1]+=.12*Math.sin(pi*off);
-  const first=lag===0,hook=first?s(.42,.675):s(tier===0?.53:.62,.849);
+  const first=lag===0,hook=first?s(.42,.675):s(tier===0?.53:.558,.849);
   const land=first?s(.65,.844):s(.793,.974);
   const lift=s(.12+.045*lag,.33+.014*lag);
   const ankleY=lerp(-depth+.077,first?-.66:-.87,lift)-slip*(first?.29:.15);

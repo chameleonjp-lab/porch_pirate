@@ -5,6 +5,9 @@ import {samplePose,partnerPose} from '../src/animation/pickup.mjs';
 import {act,performanceFor,burstInPit,caption} from '../src/animation/performance.mjs';
 import {rejoinTime} from '../src/animation/pit-climb.mjs';
 import {pitOrigin,windowEnd,insidePit} from '../src/render/excavation.mjs';
+import {sentence} from '../src/audio/story.mjs';
+import {companionReply} from '../src/audio/partner.mjs';
+import {launch,tossed} from '../src/animation/discard.mjs';
 import {closeup} from '../src/ui/closeup.mjs';
 import {languages,setLanguage,words} from '../src/i18n/index.mjs';
 import {dialogueFor} from '../src/i18n/dialogue.mjs';
@@ -68,6 +71,14 @@ test('depth sets the climb duration, handholds and slip before clearing the rim'
   assert.ok(lead>p.release&&p.release>windowEnd(p)&&climb>previous);
   previous=climb;
   const sample=u=>pose(a,p,lead+u*climb);
+  const distance=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+  for(let step=24;step<=100;step+=2){
+   const body=sample(step/100);
+   for(let i=0;i<2;i++){
+    assert.ok(distance(body.shoulders[i],body.hands[i])<.69);
+    assert.ok(distance(body.kneeStarts[i],body.feet[i])<.89);
+   }
+  }
   const planted=sample(.46);
   assert.deepEqual(planted.hands,sample(.59).hands);
   assert.equal(planted.parcel.visible,false);
@@ -110,6 +121,35 @@ test('paired pit camera stays finite across ordinary, unconscious and scripted e
   if(k===5||k===6){
    assert.equal(b.exit.out,Infinity);
    assert.ok(pose(a,b,b.duration-.01).hips[1]<0);
+  }
+ }
+});
+
+test('no one-frame flashes between the fall, passenger, rider and police captions',()=>{
+ for(const id of ['sprinter','duo','scooter'])for(const level of [1,5,9]){
+  const [,p]=drop(id,level);
+  for(let kit=0;kit<=9;kit++)for(const at of [.77,windowEnd(p)-.01]){
+   const b=kit===4?p:burstInPit(p,kit,at);
+   for(const line of b.script)assert.ok(line.end>line.start);
+   let prev='',start=0;
+   for(let i=0;i<b.duration*60;i++){
+    const t=(b.burstAt??0)+i/60;
+    const line=sentence(b,t)?.text||companionReply(b,t)||caption(b,t);
+    if(prev===line)continue;
+    if(prev)assert.ok(t-start>=.42,[id,level,kit,prev,t-start].join('/'));
+    prev=line;start=t;
+   }
+  }
+ }
+});
+
+test('a discarded carton stays beyond the far rim of a paired pit',()=>{
+ for(const id of ['duo','boss','car_team'])for(const last of [false,true]){
+  const [a,p]=drop(id,9,last);
+  for(const b of [p,burstInPit(p,0,.79),burstInPit(p,9,2.31)]){
+   const flight=launch(a,b);
+   const {center:[x,,z]}=tossed(flight,flight.at+flight.flight+.65);
+   assert.ok(!insidePit(b.pitCenter,x,z)&&z<b.pitCenter[2]-b.pitCenter[4]);
   }
  }
 });

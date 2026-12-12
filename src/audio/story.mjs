@@ -75,7 +75,7 @@ export function withStory(a,b){
  if(rider&&k!=null){
   const motor=id!=='scooter';
   const start=k===6?1.44:k===5?.21:k===9?.34:k===3?.83:.1;
-  const hit=cue((id==='motorbike'?'rider':id)+k,'thief',start,k===3?1.98:k<=4?(b.burstAt!=null?1.21:Math.min(1.21,b.delay)):k===6?3.04:k===5?1.8:1.94);
+  const hit=cue((id==='motorbike'?'rider':id)+k,'thief',start,k===3?1.98:k<=4?(b.burstAt!=null?1.21:Math.min(1.21,b.delay)):k===6?3.04:k===5?1.8:k===7&&b.pit?.84:1.94);
   if(k===6)effect(1.46,'cue-extra-'+b.key[0] +hit,.63,-.08);
   if(k<=4){
    // A late follow-up may already have finished the first spoken line.

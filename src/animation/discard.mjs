@@ -34,9 +34,10 @@ export function launch(a,plan,reduced=false){
  let tx,tz;
  if(pit){
   if(pit[3]){
-   // Throw over the long opening's near or far edge, away from the partner.
-   tx=Math.max(bound,pit[0]-.8);
-   tz=pit[2]+(pit[2]>1.3?-1:1)*(pit[4]+.56);
+   // Land beside the far handhold. A carton on the camera side of the
+   // cutaway would cover the person below it throughout the climb.
+   tx=Math.max(bound,pit[0]-1.51);
+   tz=pit[2]-pit[4]-.37;
   }else{
   const angle=Math.atan2(front,Math.abs(reach)+.18);
   tx=Math.max(bound,pit[0]+1.72*Math.cos(angle)*sign);

@@ -687,3 +687,11 @@ dialog:has([data-ghost]) button.primary{background:linear-gradient(#7b2c29,#541c
 dialog:has(.playSteps) .dialog-actions{position:sticky;bottom:0;grid-template-columns:1fr;background:#0c1727;padding-block:.63rem .4rem;margin-top:0}
 dialog:has(.playSteps){scroll-padding-bottom:5.4rem}
 .reaction{line-height:1.38;overflow-wrap:anywhere;line-break:strict;hyphens:auto}
+/* Give the copy the full line below the numbered heading on small phones. */
+@media(max-width:440px){
+ .playSteps li{padding-inline-start:0}
+ .playSteps h3{padding-inline-start:2.55rem;min-height:1.9rem;display:flex;align-items:center;margin-bottom:.36rem}
+}
+.playSteps p:lang(ko),.playMore p:lang(ko){word-break:keep-all;overflow-wrap:break-word}
+.sheet :is(.playSteps,.playMore) p:lang(th){line-height:1.85}
+.playSteps p:lang(ja),.playMore p:lang(ja){word-break:auto-phrase}

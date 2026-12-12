@@ -16,7 +16,7 @@ export function pitSchedule(plan){
   k===PATROL?at+.72:k===SQUAD?at+squadTime.wake:k===GHOST?at+ghostTime.wake:Infinity;
  const climb=k===SQUAD?.78*span:k===PATROL?.92*span:span;
  const out=lead+climb;
- const pair=TYPES[plan.actorId]?.car;
+ const pair=TYPES[plan.actorId]?.car,rider=isRider(plan.actorId);
  const variant=(plan.take??Number(plan.key?.slice(1)))||0;
  const cues=[];
  const say=(group,n,start,end,who='thief')=>{
@@ -25,20 +25,20 @@ export function pitSchedule(plan){
  if(k===4){
   // Drop the unopened carton before reaching up with both hands.
   plan.release=windowEnd(plan)+.14;
-  if(!pair&&!isRider(plan.actorId))say('pitFall',tier,.11,1.23);
+  if(!pair&&!rider)say('pitFall',tier,.11,1.23);
   say('pitAfter',4,lead-1.02,lead-.02);
  }else if(k<4){
   const hit=at+(k===3?SECOND_BURST:0);
-  if(!pair&&!isRider(plan.actorId)){
-   if(k===3)say('pitHit',4,at,hit);
-   say('pitHit',k,hit,hit+1.03);
-  }
-  const rider=isRider(plan.actorId);
+  if(k===3)say('pitHit',4,at,hit);
+  if(!pair&&!rider)say('pitHit',k,hit,hit+1.03);
   say('pitAfter',k,hit+(rider?1.21:1.04),lead-.05);
  }else{
   // The primary character stays down after the glove or the swarm.
   // The patrol, escort and haunting keep their own scripted endings.
-  if(!pair&&!isRider(plan.actorId))say('pitSpecial',k-5,at+.09,at+(k===6?.89:1.07));
+  if((!rider&&(!pair||k===7||k===8))||k===6){
+   const length=k===7?.84:k===6?.89:k===8?1.95:1.07;
+   say('pitSpecial',k-5,at+.09,at+length);
+  }
   if(k===SQUAD)say('pitSpecial',pair?(variant%2?5:9):6,at+(pair?4.15:3.48),lead+.11,pair?'companion':'thief');
   if(k===PATROL)say('pitSpecial',8,at+3.32,at+4.54);
   if(k===GHOST){
@@ -60,7 +60,7 @@ export function pitSchedule(plan){
   if(tier===2)say('pitClimb',2,lead+.88,out-1);
   say('pitClimb',[0,1,3][tier],Math.max(lead+.88,out-1),out-.03);
   say('pitOut',pair?3+variant%3:tier,out,out+.83,pair?'companion':'thief');
-  if(!isRider(plan.actorId)||k===4)say('pitRun',variant%6,out+.86,out+1.91);
+  if(!rider||k===4)say('pitRun',variant%6,out+.86,out+1.91);
   else{
    // The rider's existing farewell and sound belong to the getaway.
    const last=plan.script.at(-1);
@@ -69,7 +69,9 @@ export function pitSchedule(plan){
    if(sound){sound.time=last.start;sound.end=last.end}
   }
  }else if(Number.isFinite(lead)){
-  say('pitClimb',[0,1,3][tier],lead+.12,Math.min(out-.27,lead+1.21));
+  const driver=plan.script.find(c=>c.group==='driverRide');
+  const start=driver?Math.max(lead+.12,at+driver.end):lead+.12;
+  say('pitClimb',[0,1,3][tier],start,Math.min(out-.27,start+1.09));
  }
  const peerLead=k<=4?lead+.16:k===PATROL?lead+.09:at+.32;
  const peerSpan=k<=4?climb:k===PATROL?climb:span*.79;
