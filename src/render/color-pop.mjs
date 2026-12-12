@@ -16,7 +16,7 @@ export function createColorPop(root){
  function draw(spray,t,zoom,hue,reduced=false,travel=0){
   clear();if(!spray||!g||t<0||t>2.4)return;
   const powder=spray.kit===1,pop=spray.kit===2,pit=spray.kit===4;
-  if(spray.inside&&!pop)return;
+  if(spray.inside&&!spray.openTop&&!pop)return;
   visible=true;
   const shades=[-.28,-.08,.05,.23,.45].map(x=>tint(hue,x));
   const focal=W/(zoom?1.35:2.035);
@@ -24,7 +24,7 @@ export function createColorPop(root){
    const age=t-f.start;
    if(age<0||age>f.stop||reduced&&f.id%3)continue;
    const point=flightPoint(f,age);
-   if(spray.inside){
+   if(spray.inside&&!spray.openTop){
     for(const j of [0,1,2])point[j]=spray.at[j]+.28*(point[j]-spray.at[j]);
     point[0]+=travel;
    }

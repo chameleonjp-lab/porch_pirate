@@ -6,6 +6,10 @@ export const TYPES={
  motorbike:{label:'バイク',dur:8.63,grab:4.1,look:[4.35,5.2],car:false},
  impostor:{label:'観察役',dur:7.15,grab:3.15,look:[1.5,2.3],car:false},
  scout:{label:'警戒役',dur:6.3,grab:2.4,look:[2.7,3.35],car:false},
+ cruiser:{label:'大型バイク',dur:8.95,grab:4.1,look:[4.35,5.2],car:false},
+ runner:{label:'ジョガー',dur:5.91,grab:2.32,look:[1.4,2.06],car:false},
+ duo:{label:'オープンカーの2人組',dur:14.08,grab:7.54,look:[3.10,5.52],car:true},
  boss:{label:'バンのグループ',dur:9.6,grab:3,look:[7.4,7.98],car:true}
 };
-export const isRider=id=>id==='scooter'||id==='motorbike';
+export const onMotorbike=id=>id==='motorbike'||id==='cruiser';
+export const isRider=id=>id==='scooter'||onMotorbike(id);

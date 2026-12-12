@@ -1,7 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
-import {renderPage} from '../tools/pages.mjs';
+import {readFile,readdir,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {renderPage,buildPages} from '../tools/pages.mjs';
 
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const old='https://chameleonjp-lab.github.io/porch_pirate/';
@@ -59,5 +62,23 @@ test('the public title, accessible artwork, rules, game data and social preview 
     'name="description" content="'+data.description+'"', 'property="og:title" content="'+title+'"',
     'name="twitter:title" content="'+title+'"'])assert.ok(page.includes(piece),piece);
   assert.doesNotMatch(page,/<script[^>]+src="https?:|<link[^>]+rel="preload"[^>]+share-frame/);
+ }
+});
+
+test('both deployment packages exclude the private viewer, its controls and recordings',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'porch-package-'));
+ t.after(()=>rm(dir,{recursive:true,force:true}));
+ for(const [name,url] of [['game',next],['redirect',old]]){
+  const output=pathToFileURL(join(dir,name)+'/');
+  await buildPages(url,output);
+  assert.deepEqual((await readdir(output)).sort(),['assets','index.html','src','styles','vendor']);
+  assert.equal(await readFile(new URL('index.html',output),'utf8'),renderPage(html,url));
+  const files=await readdir(output,{recursive:true});
+  for(const path of files){
+   assert.doesNotMatch(path,/(^|\/)(review|preview|tests|tools|docs)(\/|$)|\.(mp4|mov|webm|zip|csv)$/i);
+   if(!/^(index\.html|(?:src|styles)\/.*\.(?:m?js|css))$/.test(path))continue;
+   const text=await readFile(new URL(path,output),'utf8');
+   assert.doesNotMatch(text,/\.chatgpt\.site|\/(?:review|preview)\/|reviewTake|pauseReview|stepReview|\breview\b|data-preview|#pair\b/i,path);
+  }
  }
 });

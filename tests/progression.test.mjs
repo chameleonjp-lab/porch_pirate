@@ -85,7 +85,7 @@ test('the pit floor, body, release and follow-up window share the upgraded depth
   assert.equal(act(samplePose(a),a,follow,1.3).sink,depth);
   assert.ok(!canBurst(follow,1.4));
  }
- assert.equal(pitDepth(1),.96);assert.equal(pitDepth(9),1.6);
+ assert.equal(pitDepth(1),.96);assert.equal(pitDepth(9),2);
 });
 
 test('each new pop has matching confetti and sound, including a follow-up',()=>{

@@ -1,4 +1,6 @@
+import {GHOST,GHOST_RANK,SQUAD,isScene,timeFor} from '../game/patrol.mjs';
 import {L,locale,gameTitle,fmt,keepUnits,dayLabel,periodLabel,achievement} from '../i18n/index.mjs';
+import {isKnockout,loveTime} from '../game/love.mjs';
 import {DEVIL,DEVIL_RANK,devilTime} from '../game/devil.mjs';
 import {gameURL} from './public-url.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
@@ -9,16 +11,18 @@ import {carTravel,KITS,PIT} from '../game/core.mjs';
 
 export function photoTime(plan){
  if(!plan||plan.kit===PIT)return Infinity;
+ if(isScene(plan))return (plan.burstAt??0)+timeFor(plan.kit).photo;
+ if(isKnockout(plan))return (plan.burstAt??0)+loveTime.photo;
  if(plan.kit===DEVIL)return (plan.burstAt??0)+devilTime.photo;
  return (plan.burstAt??0)+(plan.kit===3?SECOND_BURST:0)+.42;
 }
 export function subjectCrop(actor,plan,age,zoom,focus,reduced){
  const pose=act(samplePose(actor),actor,plan,age,reduced);
  const devil=plan.kit===DEVIL;
- const anchor=devil?pose.head.map((x,i)=>x*.77+pose.hips[i]*.23):actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
+ const anchor=plan.kit===SQUAD?[pose.hips[0],.8,pose.hips[2]]:plan.kit===GHOST?pose.head:isScene(plan)&&pose.dispatch?[pose.dispatch.x+.59*pose.dispatch.side,pose.dispatch.ground+.65,pose.dispatch.z]:isKnockout(plan)?pose.head.map((x,i)=>x*.55+pose.hips[i]*.45):devil?pose.head.map((x,i)=>x*.77+pose.hips[i]*.23):actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
   pose.head.map((x,i)=>x*.68+pose.hips[i]*.32);
  const center=project(anchor,zoom),scale=focus?.scale??1;
- const size=Math.min(1,(devil?1.19:actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
+ const size=Math.min(1,(plan.kit===GHOST?2.25:plan.kit===SQUAD?5.3:isScene(plan)?4.32:isKnockout(plan)?1.49:devil?1.19:actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
  const clamp=v=>Math.max(0,Math.min(1-size,v-size/2));
  return {size,x:clamp(.5+(center.x-.5)*scale+(focus?.dx??0)),y:clamp(.5+(center.y-.5)*scale+(focus?.dy??0))};
 }
@@ -68,7 +72,7 @@ export function dayPhoto(capture=snapshot){
   start(plan){
    if(photoTime(plan)<Infinity){
     pending=true;
-    if(latest?.kit!==DEVIL)latest=null;
+    if(latest?.kit!==DEVIL&&latest?.kit!==GHOST)latest=null;
    }
   },
   afterFrame(ui,actor,plan,age,zoom,focus,reduced,period){
@@ -76,8 +80,8 @@ export function dayPhoto(capture=snapshot){
    pending=false;
    try{
     const image=capture(ui,actor,plan,age,zoom,focus,reduced);
-    if(image)latest={image,period,kit:plan.kit};
-   }catch{if(latest?.kit!==DEVIL)latest=null}
+    if(image&&(latest?.kit!==GHOST||plan.kit===GHOST)&&(latest?.kit!==DEVIL||[DEVIL,GHOST].includes(plan.kit)))latest={image,period,kit:plan.kit};
+   }catch{if(latest?.kit!==DEVIL&&latest?.kit!==GHOST)latest=null}
   },
   take(){const last=latest;latest=null;pending=false;return last},
   clear(){latest=null;pending=false}
@@ -86,7 +90,7 @@ export function dayPhoto(capture=snapshot){
 export function scoreCard(canvas,picture,logo,day,score,rank){
  canvas.width=1200;canvas.height=630;
  const g=canvas.getContext('2d');if(!g)return false;
- const devil=rank===DEVIL_RANK,bg=devil?'#1c0912':'#071425';
+ const devil=rank===DEVIL_RANK||rank===GHOST_RANK,bg=rank===GHOST_RANK?'#10262a':devil?'#1c0912':'#071425';
  g.fillStyle=bg;g.fillRect(0,0,1200,630);
  if(picture.image)g.drawImage(picture.image,554,-8,646,646);
  else{
@@ -105,7 +109,7 @@ export function scoreCard(canvas,picture,logo,day,score,rank){
  g.fillStyle=devil?'#ffb2ae':'#40e4fa';g.font='800 45px system-ui,sans-serif';
  g.fillText(fmt(L.rankText,{rank}),59,508,472);
  g.fillStyle='white';g.font='bold 39px system-ui,sans-serif';
- g.fillText(devil?L.devilTitle:L.kits[picture.kit]??L.report,60,584,472);
+ g.fillText(rank===GHOST_RANK?L.ghostTitle:devil?L.devilTitle:L.kits[picture.kit]??L.report,60,584,472);
  return true;
 }
 export function filePayload(nav,file,text){
@@ -125,7 +129,7 @@ export function shareMessage(link,result=null){
  const grade=fmt(L.rankText,{rank});
  const subtitle=result?'\n'+dayLabel(day)+'　'+score+' pt'+(locale==='ja'?'（'+grade+'）':' · '+grade)+
   (period&&KITS[kit]?'\n'+fmt(L.boxText,{period:periodLabel(period),item:L.kits[kit]}):''):'';
- const body=title+subtitle+(rank===DEVIL_RANK?'\n'+achievement():'')+'\n'+tags;
+ const body=title+subtitle+([DEVIL_RANK,GHOST_RANK].includes(rank)?'\n'+achievement(rank):'')+'\n'+tags;
  const url=new URL('./',link).href;
  return {body,text:body+'\n'+url,url,x:'https://twitter.com/intent/tweet?'+new URLSearchParams({text:body,url})};
 }
@@ -229,14 +233,19 @@ export function shareReport(ui,photo,day,score,rank){
  const doc=ui.scene.ownerDocument;
  if(!doc)return null;
  const result={day,score,rank,period:photo?.period,kit:photo?.kit};
- const alt=rank===DEVIL_RANK?[L.kits[DEVIL],L.devilTitle,score+' pt',fmt(L.rankText,{rank}),photo?L.swarm:''].join(' '):
+ const alt=rank===GHOST_RANK?[L.kits[GHOST],L.ghostTitle,score+' pt',rank].join(' '):rank===DEVIL_RANK?[L.kits[DEVIL],L.devilTitle,score+' pt',fmt(L.rankText,{rank}),photo?L.swarm:''].join(' '):
   photo?fmt(L.photo,{period:periodLabel(photo.period),item:L.kits[photo.kit]}):L.noPhoto;
  const message=shareMessage(gameURL(doc),result);
  const nav=doc.defaultView.navigator;
  const area=doc.createElement('div');area.className='share-result';
  const image=doc.createElement('img');image.alt=alt;image.width=1200;image.height=630;image.hidden=true;
  const status=doc.createElement('small');status.setAttribute('role','status');
- status.className='share-status';area.append(image);
+ status.className='share-status';
+ if(rank===GHOST_RANK){
+  const fold=doc.createElement('details'),title=doc.createElement('summary');
+  title.textContent=L.sharePreview;
+  fold.append(title,image);area.append(fold);
+ }else area.append(image);
  const send=doc.createElement('button');send.className='send-photo';
  send.textContent=L.sharing[2];send.disabled=true;
  let current=true,objectURL,payload,waiting=true;

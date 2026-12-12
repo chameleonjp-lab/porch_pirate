@@ -3,11 +3,20 @@ import {OWN_CAR,PORCH,porchFloor} from './doorcam.mjs';
 import {smooth} from '../animation/stride.mjs';
 import {noise} from './realism.mjs';
 export const RADIUS=1.08,DEPTH=.96;
-export const pitDepth=(level=1)=>(96+8*(level-1))/100;
+export const pitDepth=(level=1)=>(96+13*(Math.max(1,Math.min(9,level))-1))/100;
 export const pitExtra=(level=1)=>(level-1)*.2;
 // The outer soil lip needs a little more room than the opening. Keep the
 // approach to the steps and the edge of the parking bay intact.
-export function pitOrigin([x,,z],parked,board){
+export function pitOrigin([x,,z],parked,board,partner){
+ if(partner){
+  // One opening along the escape lane. The long axis fits both torsos
+  // without widening into the SUV or undercutting the porch.
+  const rx=1.72,rz=1.29;
+  x=(x+partner[0])*.5;z=(z+partner[2])*.5;
+  if(parked)x=Math.max(x,OWN_CAR[0]+.96+rx*1.16);
+  z=Math.max(-.67,Math.min(z,PORCH.stepOne-rz*1.16));
+  return [x,porchFloor(x,z),z,rx,rz];
+ }
  const lip=RADIUS*1.16;
  if(board)x=Math.min(x,board.x-(board.motor?.94:.72)-lip);
  if(parked)x=Math.max(x,OWN_CAR[0]+.96+lip);
@@ -23,7 +32,7 @@ export function sinkAt(t,duration,depth=DEPTH){
  const rebound=.035*Math.sin(Math.PI*Math.min(1,impact/.155));
  return (Math.min(depth,4.905*down**2)-rebound)*(1-smooth((t-duration+1.17)/.84));
 }
-export const insidePit=(pit,x,z)=>!!pit&&Math.hypot(x-pit[0],z-pit[2])<RADIUS;
+export const insidePit=(pit,x,z)=>!!pit&&Math.hypot((x-pit[0])/(pit[3]??RADIUS),(z-pit[2])/(pit[4]??RADIUS))<1;
 export function excavation(){
  // Ring sections have a raised rim, cut soil layers, taper and a bottom face.
  // They share the world depth buffer with the character and the box.
@@ -63,7 +72,7 @@ export function excavation(){
   const open=smooth(age/.154)*(1-smooth((age-duration+.33)/.31));
   hole.visible=open>.01;
   if(hole.visible){
-   hole.position.fromArray(center);hole.scale.setScalar(open);
+   hole.position.fromArray(center);hole.scale.set(open*(center[3]??RADIUS)/RADIUS,open,open*(center[4]??RADIUS)/RADIUS);
    shell.scale.y=depth/DEPTH;
   }
  }};

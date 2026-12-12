@@ -89,7 +89,17 @@ export function parcelModel(){
   solid(root,kraft,k*.206,.111,0,.003,.008,.322);
   solid(root,tape,k*.206,.088,0,.002,.079,.065);
  }
- solid(root,top,0,.125,0,.414,.011,.327);
+ const lid=solid(root,top,0,.125,0,.414,.011,.327);
+ // The label separates along the centre seam. Reuse the shipping texture
+ // and move the hinges with the package as it tumbles.
+ const inside=solid(root,mat('#392133'),0,.123,0,.399,.006,.31);
+ const flaps=[-1,1].map(side=>{
+  const hinge=new T.Group();root.add(hinge);hinge.position.set(side*.206,.125,0);
+  const geo=new T.BoxGeometry(1,1,1),uv=geo.attributes.uv;
+  for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)*.5+(side>0?.5:0));
+  solid(hinge,top,-side*.103,0,0,.206,.011,.327,geo);
+  return {hinge,side};
+ });
  const strip=solid(root,tape,0,.131,-.056,.067,.0018,.213);
  const pigment=mat('#51dbfa',.21),ink=new T.Group();root.add(ink);
  const sphere=new T.SphereGeometry(1,10,6);
@@ -102,11 +112,16 @@ export function parcelModel(){
    solid(ink,pigment,x,.13-d/2,.151,r*.32,d*.61,.004,sphere);
   }
  }
- return {root,update(p,kind,color){
+ return {root,update(p,kind,color,opening=0){
   if(!paper.has(kind))paper.set(kind,[cartonMap(kind,false),cartonMap(kind,true)]);
   const [a,b]=paper.get(kind);
   if(base.map!==a){base.map=a;top.map=b;base.needsUpdate=top.needsUpdate=true}
-  strip.visible=true;
+  strip.visible=lid.visible=opening<=0;
+  inside.visible=opening>0;
+  for(const {hinge,side} of flaps){
+   hinge.visible=opening>0;
+   hinge.rotation.z=-side*opening*2.71;
+  }
   ink.visible=!!color;if(color){pigment.color.set(color);pigment.emissive.set(fluorescent(color)?color:0);pigment.emissiveIntensity=.35}
   root.position.fromArray(p.center);root.rotation.set(p.tilt||0,p.yaw,p.roll||0,'YXZ');
  }};
@@ -139,12 +154,14 @@ export function scooterModel(){
 
 // A compact step-through motorcycle. Its grips, pegs and rack match the
 // rider's contact points in pickup.mjs. The local +Z axis points forward.
-export function motorbikeModel(){
+export function motorbikeModel(style='street'){
  const root=new T.Group(),wheels=[];
- const rubber=mat('#16191e'),paint=mat('#db3525',.26,.24),trim=mat('#ffc754',.33,.28);
+ const rubber=mat('#16191e'),paint=mat(style==='patrol'?'#f5f6f9':style==='cruiser'?'#8b1026':'#db3525',.26,.24),trim=mat('#ffc754',.33,.28);
  const seat=mat('#29232b',.62),frame=mat('#26313d',.38,.54),steel=mat('#acb9bd',.3,.72);
  const lamp=mat('#fffad1'),tail=mat('#fc2614'),glass=mat('#80b7ca',.18,.56);
  lamp.emissive.set('#ffe7ab');tail.emissive.set('#b41506');
+ const tour=style!=='street',duty=style==='patrol';
+ const navy=mat('#142844',.22,.38);
  const oval=new T.SphereGeometry(1,18,12);
  const bulb=(...args)=>solid(root,...args,oval);
  const beam=(material,a,b,r)=>{
@@ -160,6 +177,11 @@ export function motorbikeModel(){
   }
   for(let j=0;j<5;j++)solid(wheel,frame,0,0,0,.032,.34,.023).rotation.x=j*Math.PI/5;
   solid(wheel,steel,0,0,0,1,1,1,new T.CylinderGeometry(.079,.079,.14,16)).rotation.z=Math.PI/2;
+  if(tour)for(const side of [-1,1]){
+   solid(wheel,steel,side*.069,0,0,1,1,1,new T.TorusGeometry(.113,.018,5,24)).rotation.y=Math.PI/2;
+   solid(wheel,frame,side*.072,0,0,1,1,1,new T.TorusGeometry(.106,.005,4,20)).rotation.y=Math.PI/2;
+   solid(root,trim,side*.094,.312,k*.63-.089,.034,.102,.052).rotation.x=-.33;
+  }
   const fender=solid(root,paint,0,.27,k*.63,1,1,1,new T.TorusGeometry(.296,.019,8,28,2.38));
   fender.rotation.set(0,Math.PI/2,.38,'YXZ');fender.scale.z=4.2;
   beam(steel,[k*.09,.27,.63],[k*.085,1.04,.39],.028);
@@ -185,9 +207,112 @@ export function motorbikeModel(){
  solid(root,paint,0,.743,.526,.31,.23,.13).rotation.x=-.15;
  bulb(lamp,0,.745,.59,.123,.082,.032);
  bulb(tail,0,.62,-.779,.112,.052,.037);
- solid(root,steel,0,.856,.69,.49,.026,.37);
- for(const z of [.51,.87])solid(root,frame,0,.883,z,.496,.045,.018);
+ if(!duty)solid(root,steel,0,.856,.69,.49,.026,.37);
+ if(!duty)for(const z of [.51,.87])solid(root,frame,0,.883,z,.496,.045,.018);
+ const strobes=[];
+ if(style==='cruiser'||style==='patrol'){
+  const patrol=duty;
+  // Sculpt the fairing and tank as continuous rings rather than stacked blocks.
+  function shell(material,sections){
+   const coords=[],ix=[],n=24;
+   sections.forEach(([y,w,z,d],i)=>{
+    for(let j=0;j<n;j++){
+     const a=j*2*Math.PI/n;
+     coords.push(w*Math.sin(a),y,z+d*Math.cos(a));
+     const p=i*n+j,q=i*n+(j+1)%n;
+     if(i)ix.push(p-n,q-n,p,q-n,q,p);
+    }
+   });
+   const geom=new T.BufferGeometry();
+   geom.setAttribute('position',new T.Float32BufferAttribute(coords,3));geom.setIndex(ix);geom.computeVertexNormals();
+   return solid(root,material,0,0,0,1,1,1,geom);
+  }
+  shell(paint,[[.49,.12,.18,.13],[.62,.2,.201,.241],[.79,.213,.217,.207],[.865,.13,.242,.134],[.886,.01,.247,.014]]);
+  bulb(seat,0,.762,-.491,.201,.078,.247);
+  const exhaust=(points,r,m)=>solid(root,m,0,0,0,1,1,1,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),16,r,8,false));
+  for(const k of [-1,1]){
+   exhaust([[k*.11,.55,.22],[k*.207,.417,.26],[k*.235,.229,.033],[k*.24,.24,-.485],[k*.248,.284,-.889]],.034,steel);
+   exhaust([[k*.15,.58,-.08],[k*.254,.396,.04],[k*.254,.32,-.422],[k*.251,.356,-.862]],.026,steel);
+   bulb(rubber,k*.248,.283,-.896,.03,.03,.012);
+   bulb(frame,k*.241,.455,.043,.012,.087,.084);
+   bulb(steel,k*.254,.455,.043,.014,.061,.059);
+   solid(root,patrol?navy:trim,k*.32,.59,-.582,.011,.055,.48);
+   solid(root,steel,k*.32,.483,-.58,.012,.016,.498);
+   bulb(tail,k*.224,.563,-.833,.066,.034,.012);
+   beam(steel,[k*.29,.374,-.805],[k*.29,.38,-.313],.014);
+   beam(steel,[k*.271,.369,-.828],[k*.29,.666,-.836],.014);
+   if(!patrol){
+    bulb(steel,k*.186,.78,.591,.066,.067,.043);
+    bulb(trim,k*.186,.78,.623,.049,.05,.027);
+    bulb(paint,k*.216,.686,.241,.012,.037,.086);
+    bulb(trim,k*.227,.684,.245,.012,.028,.066);
+   }
+  }
+  for(const k of [-1,1]){
+   solid(root,paint,k*.225,.533,-.57,.183,.306,.516);
+   solid(root,rubber,k*.225,.68,-.57,.19,.035,.52);
+   solid(root,steel,k*.205,.285,-.402,.104,.11,.94);
+   bulb(steel,k*.155,.485,.036,.081,.132,.172);
+   for(let j=0;j<6;j++)solid(root,frame,k*.226,.429+.024*j,.04,.026,.012,.237);
+   if(patrol){
+    bulb(paint,k*.214,.94,.567,.224,.194,.141);
+    solid(root,frame,k*.31,.951,.705,.221,.093,.035);
+    for(const [y,z] of [[.949,.73],[.45,.755],[.737,-.623]]){
+     const color=mat(k===1?'#fa1324':'#125dfe',.17);
+     color.emissive.set(k===1?'#ff1723':'#114eff');
+     strobes.push({color,k});solid(root,color,k*.32,y,z,.156,.066,.056);
+    }
+    beam(steel,[k*.29,.44,.34],[k*.32,.45,.758],.021);
+    beam(steel,[k*.145,.35,.25],[k*.38,.371,.314],.023);
+    beam(steel,[k*.38,.371,.314],[k*.274,.85,.51],.025);
+   }
+  }
+  if(patrol){
+   shell(paint,[[.59,.124,.46,.104],[.68,.219,.481,.177],[.796,.329,.541,.178],[.954,.415,.538,.189],[1.076,.397,.513,.166],[1.14,.305,.528,.115],[1.151,.03,.515,.026]]);
+   shell(navy,[[1.012,.422,.531,.195],[1.128,.365,.511,.169]]);
+   for(const s of [-1,1]){
+    bulb(steel,s*.213,.818,.706,.073,.072,.052);
+    bulb(lamp,s*.213,.818,.745,.054,.054,.034);
+   }
+   if(typeof document!=='undefined'){
+    const art=document.createElement('canvas');art.width=320;art.height=88;
+    const g=art.getContext('2d');g.fillStyle='#172c44';g.fillRect(0,0,320,88);
+    g.fillStyle='white';g.font='bold 74px sans-serif';g.textAlign='center';g.fillText('POLICE',160,71,298);
+    const tex=new T.CanvasTexture(art);tex.colorSpace=T.SRGBColorSpace;
+    const decal=mat('#ffffff');decal.map=tex;
+    solid(root,decal,0,1.065,.735,.329,.093,1,new T.PlaneGeometry(1,1)).rotation.x=-.23;
+   }
+   solid(root,paint,0,.854,-.671,.494,.241,.33);
+   bulb(paint,0,.968,-.663,.254,.053,.182);
+   solid(root,navy,0,.927,-.674,.502,.026,.34);
+   solid(root,seat,0,.877,-.496,.401,.202,.048);
+   bulb(frame,0,.895,.673,.174,.161,.078);
+   bulb(lamp,0,.895,.732,.135,.128,.044);
+   const windshield=mat('#aed8f3',.16);windshield.transparent=true;windshield.opacity=.32;windshield.depthWrite=false;
+   windshield.side=T.DoubleSide;
+   const pane=new T.PlaneGeometry(.665,.443,12,5),v=pane.attributes.position;
+   for(let i=0;i<v.count;i++){
+    const x=v.getX(i),y=v.getY(i);
+    v.setXYZ(i,x*(.968-.275*y),y-x*x*.719,.037-x*x*1.12-.38*y);
+   }
+   pane.computeVertexNormals();solid(root,windshield,0,1.275,.523,1,1,1,pane);
+   for(const k of [-1,1])beam(steel,[k*.338,.989,.524],[k*.307,1.41,.351],.008);
+   exhaust([[-.308,1.42,.354],[0,1.496,.477],[.308,1.42,.354]],.006,steel);
+   solid(root,frame,0,1.08,.598,.578,.037,.055);
+   beam(frame,[.202,.73,-.69],[.202,1.63,-.73],.008);
+  }else{
+   bulb(paint,0,.699,.245,.209,.184,.311);
+   bulb(steel,0,.875,.246,.064,.021,.064);
+   bulb(steel,0,.779,.573,.169,.146,.071);
+   bulb(lamp,0,.785,.627,.132,.12,.047);
+  }
+ }
  return {root,update(board){
+  for(const {color,k} of strobes)color.emissiveIntensity=board.reduced?.64:.32+1.6*(1+k*Math.sin(board.time*12));
+  root.rotation.order='YXZ';
+  root.rotation.z=board.lean||0;
+  root.rotation.x=board.dip||0;
+  wheels[1].rotation.order='YXZ';wheels[1].rotation.y=board.steerAngle||0;
   root.position.set(board.x,board.floor,board.z);root.rotation.y=board.yaw;
   for(const w of wheels)w.rotation.x=board.travel/.27;
  }};

@@ -1,3 +1,4 @@
+import {throughDoor} from './outlet.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 import {roachGeometry} from './roach.mjs';
 import {devilTime} from '../game/devil.mjs';
@@ -117,6 +118,10 @@ export function makeSwarm(){
     point.lerp(origin,1-travel);
     point.y+=Math.sin(Math.PI*travel)*(.26+.45*r);
     point.x+=.25*Math.sin(phase)*Math.sin(Math.PI*travel);
+   }
+   if(p.outlet){
+    if(i>=crawl)throughDoor(point,p.outlet,life);
+    else if(point.z<p.outlet.z)point.y=Math.min(point.y,1.32);
    }
    body.position.copy(point);
    body.quaternion.setFromUnitVectors(base,normal);body.rotateZ(heading);

@@ -30,7 +30,10 @@ export default {
     "Grüner Vorort",
     "Strandhaus",
     "Berghütte",
-    "Japanisches Haus im Herbst"
+    "Japanisches Haus im Herbst",
+    "Wüstenvilla",
+    "Haus im Schnee",
+    "Südstaatenhaus"
   ],
   "periods": [
     "Morgen",
@@ -43,15 +46,23 @@ export default {
     "Knaller",
     "Doppeltinte",
     "Fallgrube",
-    "Teufel"
+    "Teufel",
+    "Liebeshieb",
+    "Hilfe gerufen",
+    "Aus und vorbei",
+    "Für immer vereint"
   ],
   "info": [
     "Spritzt weit. Treffer im Gesicht und auf der Kleidung bringen mehr Punkte.",
     "Eine Farbwolke sinkt langsam zu Boden und kann auch Passanten treffen.",
     "Ein lauter Knall und Konfetti. Keine Flecken, keine Reinigungskosten.",
     "Kurz nach der ersten Ladung Tinte folgt eine zweite.",
-    "Einmal täglich im Vorgarten. Löse nach dem Sturz das Paket aus, um 450 Extrapunkte zu bekommen.",
-    "Ein Schwarm schwarzer Kakerlaken und laute Schreie. Ein Einsatz setzt das Tagesergebnis auf −10.000 Punkte."
+    "Einmal täglich im Vorgarten. Löse nach dem Sturz das Paket aus, um 450 Extrapunkte zu bekommen. Bei fester Punktzahl entfällt der Bonus.",
+    "Ein Schwarm schwarzer Kakerlaken und laute Schreie. Ein Einsatz setzt das Tagesergebnis auf −10.000 Punkte.",
+    "Ein Boxhandschuh schnellt aus dem Paket und schlägt den Dieb k. o. Bunte Luftschlangen wickeln sich um ihn. Die Reinigung kostet bei Luftschlangen auf dem Grundstück etwa die Hälfte.",
+    "Schwarzer Rauch ruft die US-Motorradpolizei. Keine Reinigungskosten.",
+    "Stromschlag, zwei Streifenwagen und vier Polizisten. Höchste Punktzahl.",
+    "Ein Geist folgt dir. Tageswert fest auf −20.000 Pt."
   ],
   "colors": [
     "Standard",
@@ -89,12 +100,12 @@ export default {
   "owned": "Gekauft",
   "colorHelp": "Gilt für Tinte, Pulver und Doppeltinte. Mit „Standard“ bekommt jeder Paketinhalt seine ursprüngliche Farbe zurück.",
   "guide": [
-    "Dreimal täglich kommen Diebe vorbei, morgens, mittags und nachts. Du wechselst täglich vom Vorort zum Strand, dann in die Berge und schließlich in einen japanischen Herbstgarten. Zuerst gehen oder rennen die Diebe. Ab Tag 4 kommen Tretroller dazu, ab Tag 7 Motorräder und ab Tag 10 Autos.",
+    "Jeden Tag gibt es morgens, mittags und abends Besuch. Neu sind ein Tretroller an Tag 4, ein Motorrad an Tag 7, ein Auto an Tag 10, ein Cruiser an Tag 12, eine Joggerin an Tag 15 und ein Duo im Cabrio an Tag 20. Erst wechseln sich vier Eingänge ab. Tag 15 zeigt einen von drei neuen Eingängen, danach wird täglich aus allen sieben gelost.",
     "Löse das Paket aus, solange der Dieb es in der Hand hält und in Reichweite ist. Treffer im Gesicht oder auf der Kleidung bringen Punkte.",
     "Vorsicht mit den Spritzern! Triffst du Eingang, Wände, Garten, Einfahrt, dein Auto oder Passanten, kostet dich die Reinigung Punkte.",
-    "Nach dem Auslösen werfen Diebe das Paket weg und fliehen. Bei Doppeltinte warten sie auf die zweite Ladung. Im Auto behalten sie das Paket.",
+    "Bei Doppeltinte werfen die Diebe das Paket nach dem zweiten Spritzer weg. Löst es im Auto aus, bleibt es dort.",
     "Anfangs reicht das Signal 5,5 m weit. In der Garage kannst du die Reichweite auf 12,7 m erhöhen. Knaller hinterlassen keine Flecken. So sparst du dir die Reinigungskosten.",
-    "Nach dem Freischalten kannst du die Fallgrube einmal am Tag im Vorgarten nutzen. Löse nach dem Sturz das Paket aus, bevor der gelbe Balken leer ist. Das bringt 450 Extrapunkte. Die Reinigung kostet weiterhin Punkte.",
+    "Nach dem Freischalten kannst du die Fallgrube einmal am Tag im Vorgarten nutzen. Löse nach dem Sturz das Paket aus, bevor der gelbe Balken leer ist. Das bringt 450 Extrapunkte. Die Reinigung kostet weiterhin Punkte. Bei fester Punktzahl entfällt der Bonus.",
     "Dein Tagesergebnis wird deinem Guthaben gutgeschrieben. Mindestpunktzahlen je Rang · {ranks}. Unter C bekommst du F.",
     "Nach Tag 11 kannst du den Teufel in der Garage für 100.000 Punkte kaufen. Dann gibt es Insekten und Schreie. Schon ein Einsatz setzt dein Tagesergebnis auf −10.000 Punkte. Dein Guthaben bleibt mindestens bei null.",
     "Schalte Ausrüstung in der Garage frei und wähle sie im Startmenü. Verbesserungen erhöhen die Füllmenge der Pakete und vertiefen die Grube. Treffer, Schreck und Sturz bringen mehr Punkte. Entfernungspunkte und Reinigungskosten bleiben gleich.",
@@ -150,7 +161,10 @@ export default {
     "Pulverwolke",
     "Doppeltreffer",
     "Paket nach Sturz",
-    "Ausbaubonus"
+    "Ausbaubonus",
+    "K. o.",
+    "Erwischt",
+    "Festnahme und Abführung"
   ],
   "events": [
     "Außer Reichweite",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "Tretroller",
     "Motorräder",
-    "Autos"
+    "Autos",
+    "Schwere Maschine",
+    "Joggerin",
+    "Cabrio-Duo"
   ],
   "next": "Nächster Ort · {place}",
   "debut": "Achte ab dem Morgen auf {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Vorschaubild von Porch Pirate Trap",
   "swarm": "Schwarze Kakerlaken bedecken eine verpixelte Person",
+  "sharePreview": "Bild zum Teilen ansehen",
   "photo": "{period} · Ausgelöstes Paket ({item}) und Tagesergebnis",
   "noPhoto": "Heutiger Hauseingang und Tagesbericht",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Ich glaub’s nicht!",
     "Was für ein Albtraum!",
     "Och nein, nicht schon wieder!"
-  ]
+  ],
+  "ghostTitle": "Ein Fluch gräbt zwei Gräber",
+  "hauntedNote": "Tageswert fest auf −20.000 Pt."
 };

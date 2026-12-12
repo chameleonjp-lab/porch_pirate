@@ -30,7 +30,10 @@ export default {
     "Ngoại ô xanh mát",
     "Nhà bên biển",
     "Nhà nghỉ trên núi",
-    "Nhà kiểu Nhật mùa thu"
+    "Nhà kiểu Nhật mùa thu",
+    "Biệt thự sa mạc",
+    "Nhà trong tuyết",
+    "Dinh thự miền Nam"
   ],
   "periods": [
     "Sáng",
@@ -43,15 +46,23 @@ export default {
     "Pháo",
     "Mực kép",
     "Hố bẫy",
-    "Ác quỷ"
+    "Ác quỷ",
+    "Cú đấm yêu",
+    "Gọi hỗ trợ",
+    "Hết đường rồi",
+    "Mãi bên nhau"
   ],
   "info": [
     "Mực bắn tung tóe. Trúng mặt và quần áo sẽ được nhiều điểm hơn.",
     "Đám mây bột màu lắng xuống chậm, dễ dính cả người xung quanh.",
     "Pháo nổ to, tung hoa giấy. Không gây bẩn, không tốn phí dọn dẹp.",
     "Mực phun hai đợt liên tiếp.",
-    "Dùng trong sân mỗi ngày một lần. Kích hoạt hộp sau khi kẻ trộm rơi xuống để nhận thêm 450 điểm.",
-    "Gián đen tràn ra cùng tiếng hét thất thanh. Kích hoạt là điểm cả ngày sẽ cố định ở −10.000 pt."
+    "Dùng trong sân mỗi ngày một lần. Kích hoạt hộp sau khi kẻ trộm rơi xuống để nhận thêm 450 điểm. Điểm cố định không được cộng thưởng.",
+    "Gián đen tràn ra cùng tiếng hét thất thanh. Kích hoạt là điểm cả ngày sẽ cố định ở −10.000 pt.",
+    "Găng tay bật ra khỏi hộp, hạ gục tên trộm. Những dải ruy băng đủ màu quấn quanh người hắn. Phí dọn ruy băng rơi trong sân nhà bằng khoảng một nửa mức thông thường.",
+    "Khói đen và cảnh sát mô tô Mỹ. Miễn phí dọn dẹp.",
+    "Điện giật, hai xe và bốn cảnh sát. Điểm cao nhất.",
+    "Ma đuổi theo bạn. Điểm ngày cố định −20.000."
   ],
   "colors": [
     "Mặc định",
@@ -89,12 +100,12 @@ export default {
   "owned": "Đã mua",
   "colorHelp": "Dùng chung cho mực, bột màu và mực kép. Chọn màu gốc để khôi phục màu ban đầu của từng món.",
   "guide": [
-    "Mỗi ngày có ba lượt vào sáng, trưa và tối. Địa điểm thay đổi mỗi ngày, lần lượt là ngoại ô, bờ biển, vùng núi và vườn Nhật mùa thu. Ban đầu, kẻ trộm chỉ đi bộ hoặc chạy. Từ ngày 4 có xe trượt, ngày 7 có xe máy và ngày 10 có ô tô.",
+    "Mỗi ngày có ba lượt vào buổi sáng, trưa và tối. Ngày 4 có xe trượt, ngày 7 có xe máy, ngày 10 có ô tô, ngày 12 có mô tô phân khối lớn, ngày 15 có người chạy bộ và ngày 20 có hai người đi xe mui trần. Bốn hiên nhà đầu tiên lần lượt xuất hiện. Ngày 15 có một trong ba hiên mới, sau đó mỗi ngày chọn ngẫu nhiên một trong bảy hiên.",
     "Kích hoạt khi kẻ trộm đang cầm hộp và còn trong tầm tín hiệu. Bắn trúng mặt hoặc quần áo để ghi điểm.",
     "Cẩn thận khi phun! Nếu làm bẩn hiên nhà, tường, sân, lối xe vào, xe của bạn hoặc người qua đường, bạn sẽ bị trừ điểm để trả phí dọn dẹp.",
-    "Sau khi hộp bung, kẻ trộm sẽ vứt hộp và bỏ chạy. Với mực kép, chúng sẽ vứt hộp sau đợt phun thứ hai. Nếu ở trong xe, chúng vẫn giữ hộp.",
+    "Với mực hai đợt, kẻ trộm ném hộp sau đợt phun thứ hai. Hộp kích hoạt trong xe sẽ ở lại trong xe.",
     "Tầm tín hiệu ban đầu là 5,5 m. Bạn có thể nâng lên 12,7 m trong gara. Pháo không gây bẩn nên không tốn phí dọn dẹp.",
-    "Khi đã mở khóa, bạn có thể dùng hố bẫy trong sân mỗi ngày một lần. Sau khi kẻ trộm rơi xuống, kích hoạt hộp trước khi thanh vàng cạn để được cộng 450 điểm. Làm bẩn vẫn bị trừ điểm.",
+    "Khi đã mở khóa, bạn có thể dùng hố bẫy trong sân mỗi ngày một lần. Sau khi kẻ trộm rơi xuống, kích hoạt hộp trước khi thanh vàng cạn để được cộng 450 điểm. Làm bẩn vẫn bị trừ điểm. Điểm cố định không được cộng thưởng.",
     "Điểm trong ngày được cộng vào số dư. Điểm tối thiểu cho từng hạng là {ranks}. Dưới C là F.",
     "Qua ngày 11, bạn có thể mua Ác quỷ trong gara với giá 100.000 pt. Sẽ có côn trùng và tiếng hét. Chỉ cần kích hoạt một lần, điểm cả ngày sẽ là −10.000 pt. Số dư không bao giờ âm.",
     "Mở khóa vật phẩm trong gara rồi chọn ở màn hình chính. Nâng cấp để hộp chứa nhiều hơn và hố sâu hơn. Điểm bắn trúng, hù dọa và hố bẫy đều tăng. Điểm khoảng cách và phí dọn dẹp không đổi.",
@@ -150,7 +161,10 @@ export default {
     "Đám mây bột màu",
     "Trúng hai lần",
     "Kích hoạt hộp sau cú ngã",
-    "Thưởng nâng cấp"
+    "Thưởng nâng cấp",
+    "Đo ván",
+    "Bắt giữ",
+    "Bắt và áp giải"
   ],
   "events": [
     "Ngoài tầm",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "xe trượt",
     "xe máy",
-    "ô tô"
+    "ô tô",
+    "Mô tô lớn",
+    "Người chạy bộ",
+    "Bộ đôi xe mui trần"
   ],
   "next": "Điểm tiếp theo · {place}",
   "debut": "Hãy để ý {vehicle} từ sáng.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Ảnh thu nhỏ của Porch Pirate Trap",
   "swarm": "Gián đen bu kín một người đã được che mờ bằng các ô vuông",
+  "sharePreview": "Xem ảnh chia sẻ",
   "photo": "{period} · Khoảnh khắc kích hoạt {item} và điểm hôm nay",
   "noPhoto": "Hiên nhà và báo cáo hôm nay",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Không tin nổi!",
     "Đúng là ác mộng!",
     "Ôi, lại nữa à!"
-  ]
+  ],
+  "ghostTitle": "Một lời nguyền đào hai mộ",
+  "hauntedNote": "Điểm ngày cố định −20.000."
 };

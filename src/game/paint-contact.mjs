@@ -30,10 +30,11 @@ export function flightPoint(p,t){
  return [p.x+p.vx*f+p.wind*(t-f),p.y+p.vy*f-p.gravity*(t-f)/p.drag,p.z+p.vz*f];
 }
 const lerp=(a,b,f)=>a+(b-a)*f;
-function balls(pose,owner){
- if(!pose||pose.seated)return [];
+function balls(pose,owner,open=false,travel=0){
+ if(!pose||pose.seated&&!open)return [];
  const c=Math.cos(pose.yaw),s=Math.sin(pose.yaw);
  const list=[],sphere=(point,r,h,y,face=false,hand=0)=>{
+  if(travel)point=[point[0]+travel,point[1],point[2]];
   if(face&&pose.look){
    const yaw=Math.atan2(pose.look[0],pose.look[2]);
    list.push({point,r,h,y,face,hand,owner,c:Math.cos(yaw),s:Math.sin(yaw)});
@@ -72,6 +73,12 @@ function carCoords(o,[x,y,z]){
 }
 function inCar(o,[u,y,v]){
  if(Math.abs(u)>o.length/2||Math.abs(v)>o.width/2||y<.19||y>o.height)return false;
+ // Low door, open seats, raised windscreen, hood and luggage deck.
+ if(o.softTop){
+  if(u>1.04&&u<1.17&&y<1.2)return true;
+  if(u< -1||u>1.04)return y<.83;
+  return y<(Math.abs(v)>.79?.85:.56);
+ }
  let roof=o.deck.at(-1)[1];
  for(let j=1;j<o.deck.length;j++){
   const [x0,y0]=o.deck[j-1],[x1,y1]=o.deck[j];
@@ -106,7 +113,7 @@ function detect(flight,field,rnd){
      const m=(lo+hi)/2;
      if(inCar(o,carCoords(o,a.map((v,i)=>lerp(v,b[i],m)))))hi=m;else lo=m;
     }
-    if(hi<=first){first=hi;key=o.key;car=o}
+    if(hi<=first){first=hi;key=o.softTop&&Math.abs(b[0]-o.origin[0])<1.07&&Math.abs(b[2]-o.origin[2])<.812?'inside':o.key;car=o}
    }
    for(const target of (peopleAt?peopleAt(j+Math.round(flight.start/dt)):people)){
     const u=crossBall(a,b,target);
@@ -137,11 +144,12 @@ function detect(flight,field,rnd){
  }
  flight.stop=limit;return null;
 }
-export function simulate({pose,partner=null,passer=null,car=null,own=false,inside=false,kit=0,level=1,seed=newSeed(),movingPose=null,pit:hole=null,depth=pitDepth(level),secondPose=null,secondPasser=passer,secondPartner=partner}){
+export function simulate({pose,convertible=false,travel=0,partner=null,passer=null,car=null,own=false,inside=false,kit=0,level=1,seed=newSeed(),movingPose=null,pit:hole=null,depth=pitDepth(level),secondPose=null,secondPasser=passer,secondPartner=partner}){
  const rnd=randomStream(seed),particles=[],contacts=[],bursts=[];
  const powder=kit===1,pop=kit===2,pit=kit===4;
  const cars=[];
- if(car)cars.push(vehicle('outside',car,[VIEW.lane[0],0,VIEW.lane[2]],false));
+ const openTop=inside&&convertible;
+ if(car)cars.push({...vehicle('outside',car,[VIEW.lane[0]+travel,0,VIEW.lane[2]],false),softTop:convertible});
  if(own)cars.push(vehicle('mycar','suv',OWN_CAR,true));
  // Sample moving body, companion and pedestrian on the same clock as the
  // scene. Cache across flights and both waves to bound work on phones.
@@ -157,9 +165,9 @@ export function simulate({pose,partner=null,passer=null,car=null,own=false,insid
  const pops=pop?popTimes(level):null;
  for(let wave=0;wave<(kit===3?2:1);wave++){
   const p=wave&&secondPose?secondPose:pose;
-  const people=inside?[]:[...balls(p,'carrier'),...balls(wave?secondPartner:partner,'accomplice'),...balls(wave?secondPasser:passer,'passer')];
-  const field={people,cars,inside,powder,peopleAt,hole,depth};
-  const at=inside?[VIEW.lane[0]-.50,1.04,VIEW.lane[2]]:pit?pitOrigin(p.hips,own,p.board):p.parcel.center.slice();
+  const people=inside&&!openTop?[]:[...balls(p,'carrier',openTop,travel),...balls(wave?secondPartner:partner,'accomplice',openTop,travel),...balls(wave?secondPasser:passer,'passer')];
+  const field={people,cars,inside:inside&&!openTop,powder,peopleAt,hole,depth};
+  const at=openTop?[VIEW.lane[0]+travel-.24,.991,VIEW.lane[2]+.33]:inside?[VIEW.lane[0]-.50,1.04,VIEW.lane[2]]:pit?pitOrigin(p.hips,own,p.board,partner?.hips):p.parcel.center.slice();
   if(!pit&&!inside)at[1]+=.132;
   const delay=wave?SECOND_BURST:0,wind=(rnd()-.5)*1.48;
   const jets=Array.from({length:4+Math.floor(4*rnd())},()=>rnd()*TAU);
@@ -176,6 +184,12 @@ export function simulate({pose,partner=null,passer=null,car=null,own=false,insid
     vy:(pit?1.34:powder?1.58:pop?2.1:2.62)*(.19+1.12*rnd())*Math.sqrt(power),
     size:(powder?.059:pop||pit?.022:.026)*(.43+1.54*rnd()**2)*(1+.055*extra),
     gravity:powder?3.23:9.81,drag:powder?1.84:pop?1.6:.63,wind,spin:rnd()*TAU,wave};
+   // The upward fan clears the shoulder line. Lower jets still meet
+   // occupants, upholstery and the nearest door instead of crossing them.
+   if(openTop&&i%3!==0){
+    f.vy+=(powder?1.6:2.25)*(.5+rnd())*power;
+    f.vx*=1.29;f.vz*=1.29;
+   }
    if(!pit&&!pop){
     const hit=detect(f,field,rnd);
     if(hit)contacts.push(hit);
@@ -187,5 +201,5 @@ export function simulate({pose,partner=null,passer=null,car=null,own=false,insid
  const groups={};
  for(const hit of contacts)(groups[hit.key]??=[]).push(hit);
  const floor=contacts.filter(q=>['deck','yard','street'].includes(q.key));
- return {particles,contacts,bursts,groups,floor,kit,level,seed,inside,hole,depth,at:bursts[0].at};
+ return {particles,contacts,bursts,groups,floor,kit,level,seed,inside,openTop,hole,depth,at:bursts[0].at};
 }

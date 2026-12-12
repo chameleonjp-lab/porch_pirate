@@ -24,7 +24,7 @@ export function fitBrowser(win,root){
 }
 // The porch, cast and paint all use the same square lens. Bound cropping
 // so the near parcel remains in view even on a panoramic display.
-export function sensorSize(w,h,zoom=false,review=false){
- if(review)return Math.max(w,h);
+export function sensorSize(w,h,zoom=false,uncropped=false){
+ if(uncropped)return Math.max(w,h);
  return Math.round(Math.min(Math.max(w,h),h*(zoom?1.36:1.83),w*(zoom?1.82:2.25)));
 }

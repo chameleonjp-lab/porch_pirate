@@ -1,4 +1,5 @@
 // The lab uses this order and these language tags in links to games.
+import {GHOST_RANK} from '../game/patrol.mjs';
 import ja from './ja.mjs';
 import en from './en.mjs';
 import es from './es.mjs';
@@ -42,7 +43,7 @@ export const n=value=>numbers.format(value);
 export const fmt=(pattern,values)=>pattern.replace(/\{(\w+)\}/g,(_,id)=>values[id]);
 export const dayLabel=day=>fmt(L.day,{n:day});
 export const periodLabel=name=>L.periods[ja.periods.indexOf(name)]??name;
-export const achievement=()=>fmt(L.title,{title:L.devilTitle});
+export const achievement=rank=>fmt(L.title,{title:rank===GHOST_RANK?L.ghostTitle:L.devilTitle});
 
 // Existing score records use the original labels, including the pit combo.
 // Translate at the presentation boundary without changing saved results.

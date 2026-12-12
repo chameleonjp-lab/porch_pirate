@@ -30,7 +30,10 @@ export default {
     "Quartier arboré",
     "Maison en bord de mer",
     "Chalet de montagne",
-    "Maison japonaise en automne"
+    "Maison japonaise en automne",
+    "Villa du désert",
+    "Maison sous la neige",
+    "Manoir du Sud"
   ],
   "periods": [
     "Matin",
@@ -43,15 +46,23 @@ export default {
     "Pétards",
     "Encre double",
     "Fosse",
-    "Diable"
+    "Diable",
+    "Coup de cœur",
+    "J’ai appelé",
+    "C’est fini",
+    "Pour toujours"
   ],
   "info": [
     "Éclabousse loin. Vise les vêtements et le visage pour marquer plus de points.",
     "Un nuage coloré retombe lentement et peut toucher les passants.",
     "Du bruit et des confettis. Aucune tache ni frais de nettoyage.",
     "Un deuxième jet d’encre suit le premier.",
-    "Une fois par jour dans le jardin. Déclenche le colis après la chute pour gagner 450 points de plus.",
-    "Une nuée de cafards noirs et des cris. Une seule activation fixe le score du jour à −10 000 pt."
+    "Une fois par jour dans le jardin. Déclenche le colis après la chute pour gagner 450 points de plus. Les scores fixes ne reçoivent pas de bonus.",
+    "Une nuée de cafards noirs et des cris. Une seule activation fixe le score du jour à −10 000 pt.",
+    "Un gant de boxe jaillit du colis et met le voleur K.-O. Des serpentins s’enroulent autour de lui. Ramasser les serpentins chez vous coûte environ la moitié du tarif habituel.",
+    "Fumée noire et motard de police américain. Aucun frais de nettoyage.",
+    "Un choc, deux voitures et quatre policiers. Gain maximal.",
+    "Un fantôme vous suit. Score du jour fixé à −20 000 pt."
   ],
   "colors": [
     "Par défaut",
@@ -89,12 +100,12 @@ export default {
   "owned": "Achetée",
   "colorHelp": "La couleur s’applique à l’encre, à la poudre et à l’encre double. « Par défaut » rétablit la couleur de chaque contenu.",
   "guide": [
-    "Trois visites par jour, le matin, à midi et le soir. Le décor change chaque jour. Après le quartier arboré viennent la plage, la montagne et le Japon en automne. Les voleurs commencent à pied, en marchant ou en courant. Les trottinettes arrivent le jour 4, les motos le jour 7 et les voitures le jour 10.",
+    "Une visite le matin, une à midi et une le soir. Une trottinette arrive le jour 4, une moto le 7, une voiture le 10, une grosse cylindrée le 12, une joggeuse le 15 et un duo en cabriolet le 20. Les quatre premières entrées alternent. Le jour 15, une des trois nouvelles apparaît. Ensuite, le jeu tire au sort chaque jour parmi les sept.",
     "Déclenche le colis quand le voleur le tient et reste à portée du signal. Touche son visage ou ses vêtements pour marquer des points.",
     "Attention aux éclaboussures ! Si tu taches le perron, les murs, le jardin, l’allée, ta voiture ou des passants, le nettoyage te coûte des points.",
-    "Après le jet, les voleurs lâchent le colis et s’enfuient. Avec l’encre double, ils attendent le second jet. En voiture, ils gardent le colis.",
+    "Avec la double encre, les voleurs jettent le colis après le second jet. Si le colis se déclenche dans la voiture, il y reste.",
     "La portée initiale est de 5,5 m. Au garage, tu peux l’étendre à 12,7 m. Les pétards ne tachent rien et t’évitent les frais de nettoyage.",
-    "Une fois débloquée, la fosse s’utilise dans le jardin une fois par jour. Après la chute, déclenche le colis avant que la jauge jaune ne se vide pour gagner 450 points de plus. Le nettoyage reste à ta charge.",
+    "Une fois débloquée, la fosse s’utilise dans le jardin une fois par jour. Après la chute, déclenche le colis avant que la jauge jaune ne se vide pour gagner 450 points de plus. Le nettoyage reste à ta charge. Les scores fixes ne reçoivent pas de bonus.",
     "Le score du jour s’ajoute à ton solde. Seuils par rang · {ranks}. Sous le rang C, tu obtiens F.",
     "Après le jour 11, tu peux acheter le Diable au garage pour 100 000 pt. Gare aux insectes et aux cris ! Une seule activation fixe le score du jour à −10 000 pt. Ton solde ne descend jamais sous zéro.",
     "Débloque du matériel au garage et choisis-le à l’accueil. Les améliorations augmentent le contenu des colis et la profondeur de la fosse. Elles rapportent plus de points pour les touches, la peur et la chute. Les points de distance et les frais de nettoyage restent les mêmes.",
@@ -150,7 +161,10 @@ export default {
     "Nuage de poudre",
     "Double touche",
     "Colis après la chute",
-    "Bonus d’amélioration"
+    "Bonus d’amélioration",
+    "K.-O.",
+    "Interpellation",
+    "Arrestation et escorte"
   ],
   "events": [
     "Hors de portée",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "trottinettes",
     "motos",
-    "voitures"
+    "voitures",
+    "Grosse moto",
+    "Joggeuse",
+    "Duo en cabriolet"
   ],
   "next": "Prochaine étape · {place}",
   "debut": "Dès le matin, surveille les {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Miniature de Porch Pirate Trap",
   "swarm": "Une nuée de cafards noirs recouvre une silhouette pixellisée",
+  "sharePreview": "Voir l’image à partager",
   "photo": "{period} · Piège activé ({item}) et score du jour",
   "noPhoto": "Perron et rapport du jour",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "J’y crois pas !",
     "Quel cauchemar !",
     "Oh non, pas encore !"
-  ]
+  ],
+  "ghostTitle": "Qui maudit creuse deux tombes",
+  "hauntedNote": "Score du jour fixé à −20 000 pt."
 };

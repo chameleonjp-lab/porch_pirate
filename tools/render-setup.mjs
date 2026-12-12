@@ -7,7 +7,7 @@ globalThis.self=globalThis;
 globalThis.createImageBitmap=async b=>loadImage(Buffer.from(await b.arrayBuffer()));
 export const art=new URL('../assets/art/',import.meta.url);
 const images=new Map();
-for(const file of ['coachwork','tail','sunny','coast','alpine','maple'])images.set(new URL(file+'.webp',art).href,await loadImage(fileURLToPath(new URL(file+'.webp',art))));
+for(const file of ['coachwork','tail','sunny','coast','alpine','maple','mesa','snow','orleans','evening','night','rain'])images.set(new URL(file+'.webp',art).href,await loadImage(fileURLToPath(new URL(file+'.webp',art))));
 globalThis.Image=class {
  constructor(){
   const c=createCanvas(1,1);

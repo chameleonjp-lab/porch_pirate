@@ -7,6 +7,13 @@ import {noise} from './realism.mjs';
 
 // Shell, trousers, cap, trim, headwear, build, complexion.
 export const looks={
+ cruiser:['#862535','#24232d','#17181c','#f9dec0','helmet',1.18,'#f0b891'],
+ runner:['#00bdb4','#191c28','#27151b','#ff3893','puff',.97,'#75432d'],
+ duo:['#f69919','#332846','#20202a','#f8d444','cap',1.09,'#bc714c'],
+ dj:['#126483','#212733','#281e1b','#d7ebf6','shades',1.06,'#875137'],
+ officer:['#1b2d50','#11192f','#162341','#f1c767','cap',1.04,'#cf9d7d'],
+ deputy:['#24375a','#11192f','#162341','#efc16b','cap',1.08,'#7c4b37'],
+ patrol:['#1e355e','#152846','#ffffff','#e7b546','helmet',1.08,'#d79d74'],
  sprinter:['#263446','#222636','#191b23','#eba13d','knit',1.10,'#d69972'],
  car_team:['#783c32','#27323c','#242329','#e09c52','cap',1.05,'#996044'],
  cautious:['#426487','#483b32','#b77940','#e6cba6','knit',.99,'#ecc197'],
@@ -41,6 +48,24 @@ function accessory(parent){
 function headwear(parent,id){
  const [, ,cap,trim,hat]=looks[id],{put,bulb,box,cord}=accessory(parent);
  const helmet=hat==='helmet';
+ if(id==='runner'){
+  bulb(cap,0,.102,-.031,.105,.088,.126);
+  const band=put(new T.TorusGeometry(.103,.013,8,32),trim,0,.093,-.007,1,1.19,1.31);
+  band.rotation.x=Math.PI*.5;
+  for(const k of [-1,1]){
+   bulb('#e9f5ee',k*.096,.019,.002,.009,.012,.008);
+   cord([[k*.091,.012,.004],[k*.098,.023,.023],[k*.084,.045,.033]],.004,'#f8fff8');
+  }
+  const puff=new T.Group();puff.name='Ponytail';puff.position.set(0,.16,-.105);parent.add(puff);
+  const hair=accessory(puff);
+  hair.bulb(cap,0,0,-.03,.095,.087,.083);
+  for(let j=0;j<17;j++){
+   const t=2.4*j,x=.071*Math.sin(t),y=.058*Math.cos(t);
+   hair.bulb(j%3?'#271819':'#412629',x,y,-.045-.043*Math.sin(4*t),.039,.042,.035);
+  }
+  for(const k of [-1,1])put(new T.TorusGeometry(.022,.003,6,18),'#edb654',k*.098,.004,.019,1,1,1);
+  return;
+ }
  if(isWoman(id)){
   const base=id==='cautious'?'#693723':id==='impostor'?'#482120':'#2d1b18';
   const light=id==='cautious'?'#935837':'#583326';
@@ -75,12 +100,31 @@ function headwear(parent,id){
   for(const k of [-1,1])bulb(cap,k*.095,.018,-.015,.025,.055,.047,.35);
   return;
  }
- if(hat==='shades'||id==='car_team'){
+ if(hat==='shades'||id==='car_team'||id==='patrol'){
   for(const k of [-1,1]){
    const lens=bulb('#111d25',k*.036,.046,.099,.039,.023,.010,.12);lens.rotation.y=k*.30;
    cord([[k*.072,.044,.086],[k*.081,.042,.066],[k*.09,.047,-.009]],.005,'#201c20');
   }
   box('#2d2b2d',0,.049,.107,.027,.006,.008);
+ }
+ if(id==='officer'||id==='deputy'){
+  cord([[-.113,.113,0],[-.083,.106,.107],[0,.104,.134],[.083,.106,.107],[.113,.113,0]],.005,trim);
+  bulb(cap,0,.147,-.012,.129,.058,.143);
+  bulb('#151622',0,.092,.097,.113,.013,.095);
+  bulb(trim,0,.137,.13,.023,.026,.007);
+  box(trim,0,.106,.119,.143,.007,.009);
+  return;
+ }
+ if(id==='dj'){
+  for(let j=0;j<14;j++){
+   const t=j*2.4;
+   cord([[0,.164,-.018],[.083*Math.cos(t),.134,.08*Math.sin(t)],[.091*Math.cos(t),.056+.025*Math.sin(t*3),.107*Math.sin(t)]],.014,'#221819');
+  }
+  bulb(cap,0,.138,-.024,.11,.064,.117);return;
+ }
+ if(id==='cruiser'){
+  bulb('#863c22',0,-.049,.057,.088,.056,.065);
+  for(const k of [-1,1])bulb('#9d4b28',k*.07,-.022,.041,.025,.047,.051);
  }
  const levels=hat==='knit'?[[.082,.066],[.09,.06],[.10,.07],[.102,.108],[.097,.117],[.094,.15],[.076,.18],[.04,.198],[0,.2]]:
   helmet?[[.107,.05],[.115,.055],[.117,.119],[.09,.167],[.062,.19],[0,.20]]:
@@ -102,16 +146,69 @@ function headwear(parent,id){
   cuff.computeVertexNormals();put(cuff,id==='cautious'?'#996536':'#30343d',0,.096,-.017,.962,1,1.24).rotation.x=-.105;
   const label=box(trim,.038,.10,.111,.026,.022,.004);label.rotation.y=.40;
  }else if(helmet){
+  if(id==='patrol'){
+   for(const k of [-1,1]){
+    bulb('#172431',k*.104,.042,-.011,.027,.052,.057);
+    bulb('#fafaff',k*.119,.046,-.008,.018,.045,.049);
+    cord([[k*.111,.106,-.052],[k*.121,.125,.018],[k*.082,.134,.092]],.008,'#122341');
+   }
+   cord([[.111,.028,-.02],[.108,-.016,.024],[.06,-.028,.103],[.02,-.031,.117]],.004,'#16191f');
+   bulb('#13191f',.021,-.031,.117,.014,.009,.007);
+   bulb('#101924',0,.085,.103,.096,.009,.078);
+   bulb(trim,0,.135,.112,.022,.027,.006);
+   for(const k of [-1,1])box('#172333',k*.105,.11,-.01,.01,.024,.135);
+  }
   for(const k of [-1,0,1])cord([[k*.043,.103,.115],[k*.056,.166,.053],[k*.051,.185,-.04],[k*.04,.114,-.14]],.007,trim);
   for(const k of [-1,1])cord([[k*.099,.067,-.024],[k*.075,-.039,.023],[k*.035,-.071,.052]],.006,cap);
  }else{
-  bulb(cap,0,.085,.109,.10,.008,.085).rotation.x=.10;
+  const brim=bulb(cap,id==='duo'?-.053:0,.085,.109,.10,.008,.085);brim.rotation.x=.10;
+  if(id==='duo'){
+   brim.rotation.y=-.48;
+   cord([[-.134,.086,.087],[-.096,.081,.174],[-.021,.081,.183],[.025,.085,.154]],.0039,trim);
+   for(const k of [-1,1])bulb(trim,k*.09,.006,.027,.009,.009,.009,.23);
+  }
   bulb(cap,0,.19,-.025,.011,.009,.01);
   box(trim,0,.134,.106,.045,.018,.005).rotation.x=-.3;
  }
 }
 function outerwear(parent,id){
  const [cloth,,cap,trim]=looks[id],{box,bulb,cord}=accessory(parent);
+ if(id==='duo'||id==='dj'){
+  const edge=id==='duo'?'#3b1921':'#e5effa';
+  for(const k of [-1,1]){
+   cord([[k*.074,.17,.065],[k*.096,.155,.158],[k*.09,.118,.223],[k*.019,.073,.261]],.012,edge);
+   // Pocket welts belong to the moving garment, not to a rigid chest socket.
+   if(id==='dj')cord([[k*.102,.125,.179],[k*.091,.082,.256],[k*.115,-.039,.261]],.005,'#e3eaee');
+  }
+
+  const gold=id==='duo'?'#ffca39':'#ecf5ff';
+  for(let i=0;i<2;i++){
+   cord([[-.117,.16,.083],[-.106,.121,.224],[0,.026-.057*i,.264],[.106,.121,.224],[.117,.16,.083]],i?.0085:.0055,gold);
+  }
+  bulb(gold,0,-.051,.268,.028,.031,.008);
+  box('#131f2a',0,-.051,.277,.01,.039,.004).rotation.z=.47;
+ }
+ if(['patrol','officer','deputy'].includes(id)){
+  for(const k of [-1,1]){
+   cord([[k*.077,.161,.129],[k*.114,.117,.206],[k*.06,.066,.249],[k*.019,.139,.219]],.014,'#0d192c');
+   box('#112034',k*.157,.144,.086,.12,.025,.075,.45);
+   bulb(trim,k*.135,.162,.111,.009,.006,.009);
+   box('#0c1527',k*.114,-.227,.202,.076,.082,.052);
+   box('#45506a',k*.104,-.209,.235,.076,.023,.015);
+  }
+  box('#090e1a',-.138,.086,.225,.064,.092,.035);
+  for(let j=0;j<4;j++)box('#444e62',-.138,.074+j*.011,.245,.05,.004,.004);
+  cord([[-.133,.048,.229],[-.161,-.011,.222],[-.138,-.126,.242],[-.16,-.211,.188]],.006,'#0a0e17');
+  bulb(trim,.093,.06,.259,.029,.032,.012);box(trim,-.091,.062,.263,.071,.013,.009);
+  for(const k of [-1,1])box('#172646',k*.093,.012,.251,.085,.039,.018);
+ }
+ if(id==='cruiser'){
+  for(const k of [-1,1]){
+   cord([[k*.091,.143,.16],[k*.065,.092,.237],[k*.029,.064,.288],[k*.022,-.062,.335],[k*.021,-.193,.34]],.006,'#dbba95');
+   box('#d6b476',k*.109,.005,.314,.094,.011,.014).rotation.z=k*.25;
+  }
+  bulb('#eac158',-.118,.061,.284,.029,.037,.012);
+ }
  if(['sprinter','boss','car_team','cautious'].includes(id)){
   const hood=id==='cautious'?'#d0ae87':cloth;
   parent.add(foldedHood(id,hood));
@@ -141,6 +238,61 @@ function suitMap(id){
  for(const x of [190,194]){g.fillStyle=seam;g.fillRect(x,y(1.45),1.5,y(.86)-y(1.45))}
  g.fillStyle='#ffffff24';g.fillRect(192,y(1.43),1,203);
  for(const h of [.9,1.24]){g.fillStyle='#0002';g.fillRect(0,y(h),384,2)}
+ for(const k of [-1,1]){
+  if(id==='runner'||id==='duo'){
+   g.fillStyle=id==='runner'?'#181c29':'#ffe6c2';g.fillRect(192+k*69,y(1.51),k*122,218);
+  }
+  if(id==='cruiser'){
+   g.fillStyle=trim;g.fillRect(192+k*65,y(1.46),k*121,12);
+   g.fillRect(192+k*69,y(1.41),k*120,5);
+  }
+  if(['runner','patrol','officer','deputy'].includes(id)){
+   g.fillStyle=id==='runner'?cloth:trim;g.fillRect(192+k*54,y(.869),k*7,279);
+   if(id!=='runner'){g.fillStyle='#131821';g.fillRect(0,y(.41),384,165)}
+  }
+ }
+ if(['patrol','officer','deputy'].includes(id)){
+  g.fillStyle='#11151b';g.fillRect(0,y(.955),384,27);
+  g.fillStyle=trim;g.fillRect(181,y(.95),22,16);
+  g.fillStyle='#eff2ed';g.font='bold 19px sans-serif';g.fillText('POLICE',160,y(1.31));
+ }else if(id==='duo'||id==='dj'){
+  g.fillStyle=id==='duo'?'#633021':'#f3eacf';g.font='bold 54px sans-serif';
+  g.fillText(id==='duo'?'24':'08',160,y(1.115));
+  for(const h of [.96,.938,1.415,1.395])g.fillRect(0,y(h),384,3);
+ }
+ if(id==='duo'||id==='dj'){
+  const color=id==='duo'?'#4a1523':'#b8eff3';
+  for(const k of [-1,1]){
+   g.fillStyle=color;
+   for(let j=0;j<3;j++)g.fillRect(192+70*k,y(1.335-j*.019),120*k,3);
+   g.fillRect(192+51*k,y(.856),5*k,262);
+   g.strokeStyle=color;g.lineWidth=3;
+   g.beginPath();g.moveTo(192+k*49,y(1.112));g.lineTo(192+k*26,y(1.022));g.stroke();
+   if(id==='duo')for(let j=0;j<5;j++){
+    g.fillStyle='#efe1bc';g.beginPath();g.arc(192,y(1.381-.081*j),2,0,Math.PI*2);g.fill();
+   }
+  }
+  g.fillStyle=color;g.font='bold 11px sans-serif';g.textAlign='center';
+  g.fillText(id==='duo'?'WEST SIDE':'NORTH',192,y(1.273));
+ }
+ if(id==='cruiser'){
+  g.fillStyle='#241f24';g.fillRect(126,y(1.459),132,201);
+  g.fillStyle='#a5282b';g.beginPath();g.moveTo(160,y(1.459));g.lineTo(224,y(1.459));g.lineTo(192,y(1.271));g.fill();
+  for(const h of [1.12,.97,.952]){g.fillStyle='#947561';g.fillRect(125,y(h),134,2)}
+  for(const k of [-1,1]){g.fillStyle='#584038';g.fillRect(192+k*53,y(1.37),k*5,151)}
+ }
+ if(id==='runner'){
+  g.fillStyle='#0c3747';g.fillRect(0,y(.98),384,43);
+  g.fillStyle='#f74988';g.fillRect(0,y(.958),384,6);
+  for(const k of [-1,1]){
+   g.fillStyle='#1c5266';g.beginPath();g.moveTo(192+62*k,y(1.39));g.lineTo(192+55*k,y(.984));g.lineTo(192+24*k,y(1.012));g.fill();
+   g.fillStyle='#d5fff8';g.fillRect(192+k*48,y(.841),k*4,103);
+   g.fillStyle='#fe498e';g.fillRect(192+k*39,y(.536),k*33,6);
+  }
+  g.fillStyle='#edf8ec';g.fillRect(165,y(1.29),54,39);
+  g.fillStyle='#092032';g.font='900 italic 22px sans-serif';g.fillText('315',171,y(1.211));
+  g.fillStyle='#ff4087';g.fillRect(165,y(1.29),54,6);
+ }
  const px=g.getImageData(0,0,384,640);
  for(let i=0;i<px.data.length;i+=4){
   const v=i/4,x=v%384,b=v/384|0;
@@ -233,8 +385,8 @@ export function dress(source,id){
     const round=band(1.045,.251),crease=Math.sin(68*y+12*x)*.010;
     const leg=band(.667,.247),thigh=Math.min(1,Math.max(0,(.86-y)/.14));
     const profile=woman*(.139*hips-.124*waist-.041*bust)+full*(.43*round+.151*hips+.082*bust);
-    const scale=1+((build-1)*.48+profile+crease)*torso*(1-thigh);
-    const sleeve=full*(1-torso)*band(1.20,.14);
+    const scale=1+((['duo','dj'].includes(id)?.096*waist:0)+(build-1)*.48+profile+crease)*torso*(1-thigh);
+    const sleeve=(full+(['duo','dj'].includes(id)?.63:0))*(1-torso)*band(1.20,.14);
     const forward=Math.max(0,Math.min(1,(z+.03)*6));
     const extra=torso*(full*(.108*round+.05*hips)+woman*(.056*bust-.022*waist))*forward;
     const volume=(.29*full+.085*woman)*leg*thigh;
@@ -247,20 +399,36 @@ export function dress(source,id){
   }else if(/Skin/.test(name)){
    shapeSkin(o,id,skin);
    paintable(m,ink);
-  }else if(/Hands/.test(name)){m.color.set(['partner','passer','cautious'].includes(id)?skin:'#292931');paintable(m,ink)}
-  else if(/outsole/i.test(name))m.color.set('#c4bcaa');
-  else if(/calfskin/.test(name)){m.color.set(pants);m.roughness=.74;}
+  }else if(/Hands/.test(name)){m.color.set(['partner','passer','cautious','duo','dj','runner'].includes(id)?skin:'#292931');paintable(m,ink)}
+  else if(/outsole/i.test(name))m.color.set(id==='runner'?'#ff3b78':['patrol','officer','deputy','cruiser'].includes(id)?'#161927':'#e4e3d8');
+  else if(/calfskin/.test(name)){m.color.set(id==='runner'?'#eeeccf':id==='dj'?'#9b1829':id==='duo'?'#fff0ce':pants);m.roughness=.74;}
  });
  const head=mount(bone.Head),emote=features(head,id);
  rig.face=head;headwear(head,id);
+ const pony=head.getObjectByName('Ponytail');
  const jacket=mount(bone.Chest);
  outerwear(jacket,id);
+ for(const s of ['l','r']){
+  const k=s==='l'?1:-1;
+  if(['officer','patrol','deputy'].includes(id)){
+   const a=accessory(mount(bone['UpperArm_'+s]));
+   a.bulb('#d2a754',k*.071,-.092,.017,.012,.051,.04);
+   a.bulb('#283661',k*.077,-.088,.017,.012,.043,.034);
+   a.bulb('#ffd65c',k*.085,-.089,.017,.009,.021,.014);
+  }
+  if(['duo','dj','runner'].includes(id)){
+   const a=accessory(mount(bone['Hand_'+s]));
+   a.bulb(trim,0,.014,-.01,.054,.023,.043,.33);
+   if(s==='l'){a.bulb('#232230',k*.041,.014,.004,.013,.023,.022);a.bulb('#a5ece6',k*.051,.014,.004,.006,.018,.016)}
+  }
+ }
  const hood=jacket.getObjectByName('Folded hood');
  const bag=id==='scooter'||id==='scout';
  const move=rig.pose;
  rig.pose=p=>{
   // Compress soft material between the shoulder blades and the ground.
   // Recompute from rest every frame, including a seek back to walking.
+  if(pony){pony.rotation.x=.28*p.beats+.4*p.crouch;pony.scale.z=1-.65*(p.rest||0)}
   const pressure=p.rest||0;
   if(hood)hood.scale.z=1-.15*pressure;
   if(bag)jacket.scale.z=1-.25*pressure;

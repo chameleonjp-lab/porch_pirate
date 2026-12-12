@@ -106,7 +106,7 @@ test('the latest weather wins even when older background images load later',asyn
  globalThis.document={createElement(){
   const canvas={style:{}};
   canvas.getContext=()=>({...ctx,canvas,save(){},restore(){},translate(){},scale(){},
-   clearRect(){},beginPath(){},lineTo(){},closePath(){},clip(){},
+   clearRect(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
    drawImage(img){if(img.key)rendered.push(img.key)}
   });
   return canvas;
@@ -227,7 +227,7 @@ test('the waist follows the spine through a faint and both knees bend upward on 
  }
 });
 
-test('all eight dressed models settle on one level with head, waist, hands and heels supported',async()=>{
+test('all dressed models settle on one level with head, waist, hands and heels supported',async()=>{
  const {act,performanceFor}=await import('../src/animation/performance.mjs');
  const {DEVIL}=await import('../src/game/devil.mjs');
  const bytes=await read('assets/models/porch-subject.glb');
@@ -306,5 +306,49 @@ test('wrists sweep clear of shoulders and knees keep the same bend plane through
     }
    }
   }
+ }
+});
+
+test('Love Tap coil and streamers track all dressed actors through contact and landing',async()=>{
+ const {makeLoveGlove}=await import('../src/render/love-glove.mjs');
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const {LOVE,loveTime:cue}=await import('../src/game/love.mjs');
+ const bytes=await read('assets/models/porch-subject.glb');
+ const detailed=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ const fx=makeLoveGlove(),coil=fx.root.children[0],tape=fx.root.children.at(-1);
+ for(const id of Object.keys(TYPES)){
+  const actor=actorAt(id,TYPES[id].dur-.18,4,0,2,9),rig=dress(detailed,id),plan=performanceFor(actor,{kit:LOVE});
+  const pos=name=>rig.bone[name].getWorldPosition(new T.Vector3());
+  let initial;
+  for(const time of [.22,cue.hit,cue.photo,1.45,1.8,2.1,3.52]){
+   const pose=act(samplePose(actor),actor,plan,time);rig.pose(pose);
+   fx.update(rig,pose,actor,time,false);fx.root.updateMatrixWorld(true);fx.root.traverseVisible(checkMesh);
+   assert.equal(coil.visible,time>=cue.hit&&time<=cue.photo);
+   assert.equal(tape.visible,time>=cue.hit);
+   if(time===cue.hit){
+    const glove=coil.children[0],tip=glove.localToWorld(new T.Vector3(0,.324,0));
+    assert.ok(tip.distanceTo(pos('Head'))<.19);
+   }
+   // The two loose tips can now hang off a sleeve. Inspect the centre
+   // of the first caught strip against the entire torso, not the free tip.
+   const middle=()=>{const pos=tape.geometry.attributes.position;return new T.Vector3().fromBufferAttribute(pos,48).lerp(new T.Vector3().fromBufferAttribute(pos,49),.5)};
+   if(time===1.45)initial=middle();
+   if(time>2.6){
+    const v=middle(),axis=new T.Line3(pos('Hips'),pos('Neck'));
+    assert.ok(v.distanceTo(initial)>.4);
+    assert.ok(axis.closestPointToPoint(v,true,new T.Vector3()).distanceTo(v)<.45);
+    assert.ok(pos('Head').y<.33);
+    for(const side of ['l','r'])assert.ok(pos('Shin_'+side).y>pos('Foot_'+side).y);
+   }
+  }
+ }
+});
+test('all four new secondary costumes have a face, wearable geometry and finite joint transforms',()=>{
+ for(const id of ['patrol','officer','deputy','dj']){
+  const figure=dress(src,id);
+  figure.pose(samplePose(actorAt('sprinter',3.5)));
+  figure.root.updateMatrixWorld(true);
+  figure.root.traverseVisible(checkMesh);
+  assert.ok(figure.face.children.length>1,id);
  }
 });

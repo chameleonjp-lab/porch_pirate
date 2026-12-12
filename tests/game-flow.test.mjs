@@ -1,5 +1,6 @@
 import test from 'node:test';
-import {preciseAim,fromJSON} from '../src/game/core.mjs';
+import {readFileSync} from 'node:fs';
+import {daySpec,preciseAim,fromJSON} from '../src/game/core.mjs';
 import assert from 'node:assert/strict';
 
 class E extends EventTarget {
@@ -164,19 +165,24 @@ test('only owned options are visible and only the garage sells upgrades',()=>{
  modalButton('閉じる').click();assert.equal(get('dialog').open,false);
 });
 
-test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, repeated taps, pause and fast forward',()=>{
+test('20 complete days: all scheduled visits, 7 porches, skipped shots, bursts, repeated taps, pause and fast forward',()=>{
  raw=JSON.stringify({...writes.at(-1),day:1});
  writes.push(fromJSON(raw));window.dispatchEvent(new Event('storage'));
  let rounds=0,seen=new Set(),locations=new Set(),weather=new Set();
  for(let k=0;k<20;k++){
   const before=writes.at(-1),day=before.day;
+  const porch=daySpec(day).location;
+  const cover='assets/art/'+(porch?'cover-'+porch:'camera-frame')+'.webp';
+  assert.equal(get('coverArt').style.backgroundImage,'url(./'+cover+')');
+  const image=readFileSync(new URL('../'+cover,import.meta.url));
+  assert.equal(image.toString('ascii',8,12),'WEBP',cover);
   choose('kit',[3,0,1][k%3]);get('begin').click();
   if(k%2===0){get('controls').click();modalButton('早送り 2×').click();modalButton('監視に戻る').click()}
   for(let i=0;i<3;i++){
    const period=['朝','昼','夜'][i];
    assert.ok(step(24,()=>get('visit').textContent===period&&!get('trigger').disabled),day+' '+period);
    const visit=visits.at(-1);
-   assert.equal(visit.period,period);assert.equal(visit.location,(day-1)%4);
+   assert.equal(visit.period,period);assert.equal(visit.location,daySpec(day).location);
    seen.add(visit.actors[0]);locations.add(visit.location);weather.add(visit.weather);rounds++;
    const count=effects.length;
    if(i===0&&(k%3===0||visit.actors[0]==='scooter')){
@@ -214,7 +220,7 @@ test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, 
   assert.equal(writes.at(-1).day,day+1);
   modalButton('次の日の準備へ').click();
  }
- assert.equal(rounds,60);assert.equal(seen.size,8);assert.equal(locations.size,4);assert.equal(weather.size,4);
+ assert.equal(rounds,60);assert.equal(seen.size,11);assert.equal(locations.size,7);assert.equal(weather.size,4);
 });
 
 test('an old load completion cannot enable play after a newer scene fails',async()=>{
@@ -534,4 +540,115 @@ test('Day 1 report places the controls between the photo and the next porch, and
   }
   modalButton('次の日の準備へ').click();
  }
+});
+
+test('Love Tap shop, equip, pause and double dispatch preserve a single charge and payout',async()=>{
+ await prepareRecoveryTest();
+ raw=JSON.stringify({v:3,day:1,owned:[0],pit:true,cash:50000,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ get('openShop').click();
+ const buy=get('dialogBody').children.flatMap(x=>x.children).flatMap(x=>x.children??[])
+  .find(x=>x.attr?.['aria-label']==='愛の手　50,000 pt');
+ assert.equal(buy.disabled,false);
+ const before=writes.length;
+ buy.click();buy.click();await Promise.resolve();
+ assert.equal(get('kit').value,'6');assert.equal(fromJSON(raw).cash,0);
+ assert.equal(writes.length,before+1);
+ modalButton('閉じる').click();get('begin').click();
+ assert.ok(step(10,()=>!get('trigger').disabled));
+ assert.equal(get('trigger').textContent,'愛の手 発動');
+ get('trigger').click();step(.58);get('controls').click();step(4);
+ assert.equal(get('dialog').open,true);
+ modalButton('監視に戻る').click();step(.48);
+ assert.match(get('reaction').textContent,/K\.O\./);
+ assert.ok(step(10,()=>!get('recapNote').hidden));
+ assert.ok(step(18,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(3,()=>!get('trigger').disabled));
+ assert.equal(get('trigger').textContent,'愛の手 発動');
+ get('trigger').click();get('trigger').click();
+ assert.ok(step(8,()=>!get('recapNote').hidden));
+ assert.match(get('recapNote').textContent,/落とし穴 ＋ 愛の手/);
+ assert.ok(step(55,()=>get('dialog').open));
+ const data=fromJSON(raw);
+ assert.ok(data.cash>0);assert.equal(data.day,2);assert.deepEqual(data.owned,[0,6]);
+ assert.equal(writes.length,before+2);
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.equal(get('kit').value,'6');
+});
+
+test('garage reveals only the next special and a haunted day is debited exactly once',async()=>{
+ await prepareRecoveryTest();
+ raw=JSON.stringify({v:3,day:1,owned:[0],pit:true,cash:430000,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ get('openShop').click();
+ const offer=name=>get('dialogBody').children.flatMap(x=>x.children).flatMap(x=>x.children??[])
+  .find(x=>x.attr?.['aria-label']?.startsWith(name));
+ for(const [i,name] of ['呼んでみた','終わったね','ずっと一緒'].entries()){
+  if(i<2)assert.equal(offer('ずっと一緒'),undefined);
+  if(i===0)assert.equal(offer('終わったね'),undefined);
+  const buy=offer(name);assert.ok(buy&&!buy.disabled,name);
+  buy.click();buy.click();await Promise.resolve();
+  assert.equal(get('kit').value,String(7+i));
+ }
+ assert.equal(fromJSON(raw).cash,30000);
+ modalButton('閉じる').click();get('begin').click();
+ assert.ok(step(12,()=>!get('trigger').disabled));get('trigger').click();
+ step(1.55);get('controls').click();step(7);modalButton('監視に戻る').click();
+ assert.equal(get('score').textContent,'-20,000');
+ assert.ok(step(80,()=>get('dialog').open));
+ assert.match(get('dialogTitle').textContent,/人を呪わば穴2つ/);
+ const seal=get('dialogBody').children[0];
+ assert.equal(seal.dataset.ghost,'true');
+ assert.equal(seal.children[0].textContent,'-SSS');
+ assert.equal(seal.children[2].textContent,'-20,000 pt');
+ const fold=get('dialogBody').children.find(e=>e.className==='share-result').children[0];
+ assert.equal(fold.tag,'details');assert.ok(!fold.open);
+ assert.equal(fold.children[0].textContent,'シェア画像を見る');
+ assert.equal(fold.children[1].tag,'img');
+ assert.equal(fromJSON(raw).cash,10000);assert.equal(fromJSON(raw).day,2);
+});
+
+test('a ghost after a pit announces the fixed score and charges once even on double tap',async()=>{
+ await prepareRecoveryTest();
+ raw=JSON.stringify({v:3,day:1,owned:[0,7,8,9],pit:true,cash:23000,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ choose('kit',9);get('begin').click();
+ assert.ok(step(12,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(3,()=>!get('trigger').disabled));get('trigger').click();get('trigger').click();
+ assert.match(get('announce').textContent,/20,000/);
+ assert.doesNotMatch(get('announce').textContent,/450/);
+ assert.ok(step(80,()=>get('dialog').open));
+ assert.equal(fromJSON(raw).cash,3000);assert.equal(fromJSON(raw).day,2);
+});
+
+test('a pit and ghost with insufficient funds preserve best score and enable the next day',async()=>{
+ await prepareRecoveryTest();
+ raw=JSON.stringify({v:3,day:1,cash:13000,owned:[0,7,8,9],pit:true,sound:false,bestV2:9777});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ choose('kit',9);get('begin').click();
+ assert.ok(step(13,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(4,()=>!get('trigger').disabled));get('trigger').click();get('trigger').click();
+ const notice=get('announce').textContent;
+ assert.equal(get('score').textContent,'-20,000');
+ assert.ok(step(80,()=>get('dialog').open));
+ const final=fromJSON(raw);
+ assert.equal(final.cash,0);assert.equal(final.bestV2,9777);assert.equal(final.day,2);
+ assert.equal(get('dialogBody').children[0].dataset.ghost,'true');
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.equal(get('begin').disabled,false);
+ assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
+});
+
+test('rules show arrival days, purchase order, prices and the exception for fixed scores',async()=>{
+ await auditHome({owned:[0]});
+ get('rules').click();
+ const text=get('dialogBody').children.map(p=>p.textContent).join('\n').replaceAll('\u00a0',' ');
+ modalButton('閉じる').click();
+ for(const [day,vehicle] of [[4,'キックボード'],[7,'バイク'],[10,'車'],[12,'大型バイク'],[15,'ジョガー'],[20,'オープンカー']]){
+  assert.ok(text.includes('Day '+day+'に'+vehicle),vehicle);
+ }
+ assert.match(text,/7か所/);
+ assert.match(text,/固定得点/);
+ assert.match(text,/愛の手 \(50,000 pt\)/);
+ assert.ok(text.includes('呼んでみた (120,000 pt) → 終わったね (130,000 pt) → ずっと一緒 (150,000 pt)'));
 });

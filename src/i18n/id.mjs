@@ -30,7 +30,10 @@ export default {
     "Kawasan asri",
     "Rumah pantai",
     "Pondok gunung",
-    "Musim gugur di Jepang"
+    "Musim gugur di Jepang",
+    "Vila gurun",
+    "Rumah bersalju",
+    "Wisma selatan"
   ],
   "periods": [
     "Pagi",
@@ -43,15 +46,23 @@ export default {
     "Petasan",
     "Tinta ganda",
     "Lubang",
-    "Iblis"
+    "Iblis",
+    "Tinju cinta",
+    "Kupanggil bantuan",
+    "Tamat sudah",
+    "Selalu bersama"
   ],
   "info": [
     "Cipratannya menyebar luas. Bidik wajah dan pakaian untuk menambah poin.",
     "Awan bubuk warna turun perlahan dan bisa mengenai orang di sekitar.",
     "Bunyi keras dan taburan konfeti. Tanpa noda atau biaya bersih-bersih.",
     "Tinta menyembur dua kali berturut-turut.",
-    "Sekali sehari di halaman. Picu paket setelah pencuri jatuh untuk mendapat 450 poin tambahan.",
-    "Gerombolan kecoak hitam dan suara jeritan. Sekali dipicu, skor hari itu terkunci di −10.000 pt."
+    "Sekali sehari di halaman. Picu paket setelah pencuri jatuh untuk mendapat 450 poin tambahan. Skor tetap tidak mendapat bonus.",
+    "Gerombolan kecoak hitam dan suara jeritan. Sekali dipicu, skor hari itu terkunci di −10.000 pt.",
+    "Sarung tinju melesat dari kotak dan membuat pencuri tumbang. Pita warna-warni melilit tubuhnya. Biaya membersihkan pita di halaman rumah sekitar separuh dari biasanya.",
+    "Asap hitam dan polisi motor AS. Tanpa biaya kebersihan.",
+    "Sengatan, dua mobil patroli dan empat polisi. Skor tertinggi.",
+    "Hantu terus mengikutimu. Skor harian tetap −20.000 pt."
   ],
   "colors": [
     "Bawaan",
@@ -89,12 +100,12 @@ export default {
   "owned": "Sudah dibeli",
   "colorHelp": "Berlaku untuk tinta, bubuk, dan tinta ganda. Pilih “Bawaan” untuk mengembalikan warna asli masing-masing.",
   "guide": [
-    "Setiap hari ada tiga kunjungan, yaitu pagi, siang, dan malam. Lokasi berganti tiap hari dari permukiman ke pantai, pegunungan, lalu taman di Jepang pada musim gugur. Awalnya pencuri berjalan atau berlari. Skuter dorong muncul mulai hari ke‑4, motor hari ke‑7, dan mobil hari ke‑10.",
+    "Ada kunjungan pagi, siang, dan malam. Skuter muncul pada hari ke-4, motor ke-7, mobil ke-10, motor besar ke-12, pelari ke-15, dan dua orang dengan mobil kap terbuka ke-20. Empat teras muncul bergiliran. Hari ke-15 menampilkan satu dari tiga teras baru. Setelah itu, satu dari tujuh teras dipilih acak setiap hari.",
     "Picu paket saat pencuri memegangnya dan masih dalam jangkauan sinyal. Bidik wajah atau pakaiannya untuk mendapat poin.",
     "Hati-hati dengan cipratan! Jika teras, dinding, halaman, jalan masuk, mobilmu, atau orang yang lewat terkena noda, poinmu dipotong untuk biaya bersih-bersih.",
-    "Pencuri akan membuang paket dan kabur setelah paket meledak. Jika isinya tinta ganda, mereka menunggu semburan kedua. Di dalam mobil, mereka tetap memegang paket.",
+    "Dengan tinta ganda, pencuri membuang kotak setelah semprotan kedua. Kotak yang dipicu di dalam mobil tetap di sana.",
     "Jangkauan awal sinyal 5,5 m. Tingkatkan hingga 12,7 m di garasi. Petasan tidak meninggalkan noda, jadi tak ada biaya bersih-bersih.",
-    "Setelah terbuka, jebakan lubang bisa dipakai di halaman sekali sehari. Begitu pencuri jatuh, picu paket sebelum bilah kuning habis untuk mendapat 450 poin tambahan. Biaya bersih-bersih tetap berlaku.",
+    "Setelah terbuka, jebakan lubang bisa dipakai di halaman sekali sehari. Begitu pencuri jatuh, picu paket sebelum bilah kuning habis untuk mendapat 450 poin tambahan. Biaya bersih-bersih tetap berlaku. Skor tetap tidak mendapat bonus.",
     "Skor harian masuk ke saldo. Skor minimum untuk tiap peringkat adalah {ranks}. Jika skormu di bawah batas C, kamu mendapat F.",
     "Selesaikan hari ke‑11 untuk membeli Iblis di garasi seharga 100.000 pt. Bersiaplah menghadapi serangga dan jeritan. Sekali saja Iblis dipicu, skor akhir hari itu menjadi −10.000 pt. Saldo tidak bisa kurang dari nol.",
     "Buka perlengkapan baru di garasi, lalu pilih di beranda. Peningkatan menambah isi paket dan memperdalam lubang. Poin bertambah saat sasaran terkena cipratan, kaget, atau jatuh ke lubang. Poin jarak dan biaya bersih-bersih tetap sama.",
@@ -150,7 +161,10 @@ export default {
     "Awan bubuk",
     "Kena dua kali",
     "Paket dipicu setelah jatuh",
-    "Bonus peningkatan"
+    "Bonus peningkatan",
+    "KO",
+    "Tertangkap",
+    "Ditangkap dan dikawal"
   ],
   "events": [
     "Di luar jangkauan",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "skuter dorong",
     "motor",
-    "mobil"
+    "mobil",
+    "Motor besar",
+    "Pelari",
+    "Duo mobil atap terbuka"
   ],
   "next": "Lokasi berikutnya · {place}",
   "debut": "Mulai pagi, waspadai {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Gambar pratinjau Porch Pirate Trap",
   "swarm": "Kecoak hitam mengerumuni sosok yang disamarkan dengan mosaik",
+  "sharePreview": "Lihat gambar yang akan dibagikan",
   "photo": "{period} · {item} saat dipicu dan skor hari ini",
   "noPhoto": "Teras dan laporan hari ini",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Aku tak percaya!",
     "Mimpi buruk!",
     "Aduh, jangan lagi!"
-  ]
+  ],
+  "ghostTitle": "Satu kutukan menggali dua kubur",
+  "hauntedNote": "Skor harian tetap −20.000 pt."
 };

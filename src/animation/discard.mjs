@@ -1,3 +1,4 @@
+import {isKnockout} from '../game/love.mjs';
 import {porchFloor,OWN_CAR} from '../render/doorcam.mjs';
 import {smooth,lerp} from './stride.mjs';
 import {samplePose} from './pickup.mjs';
@@ -7,19 +8,24 @@ import {TYPES} from '../game/cast.mjs';
 
 const cache=new WeakMap();
 export function trajectory(actor,plan,reduced=false){
- if(!Number.isFinite(plan?.release)||actor.inCar)return null;
+ if(!Number.isFinite(plan?.release)||(actor.inCar&&!isKnockout(plan)))return null;
  if(!cache.has(plan))cache.set(plan,launch(actor,plan,reduced));
  return cache.get(plan);
 }
 // Capture the exact grip transform once, then run an independent ballistic
 // trajectory. The same carton stays where it landed during the escape.
 export function launch(a,plan,reduced=false){
- if(a.inCar||!Number.isFinite(plan?.release))return null;
- const at=plan.release,b={...a,local:Math.max(a.local,TYPES[a.id].grab+.42)};
+ if(a.inCar&&!isKnockout(plan)||!Number.isFinite(plan?.release))return null;
+ const at=plan.release,b={...a,local:Math.min(a.local+at,Math.max(a.local,TYPES[a.id].grab+.42))};
  const p=act(samplePose(b),b,plan,at,reduced);
  const {center,yaw,roll,tilt}=p.parcel;
  const [x,y,z]=center;
  const pit=plan.pitCenter;
+ if(a.inCar){
+  // The box drops off the passenger's lap into the footwell.
+  const surface=.537,flight=Math.sqrt(2*Math.max(.01,y-surface)/9.81);
+  return {at,center,yaw,roll,tilt,tx:x+.052,tz:z+.08,surface,vy:0,flight,sign:1,cabin:true};
+ }
  const reach=x-p.head[0],front=z-p.head[2];
  // Continue the throwing arm's sweep instead of reversing across the face.
  // If the driveway is occupied, deflect along its edge.
@@ -27,10 +33,16 @@ export function launch(a,plan,reduced=false){
  const bound=OWN_CAR[0]+1.40;
  let tx,tz;
  if(pit){
+  if(pit[3]){
+   // Throw over the long opening's near or far edge, away from the partner.
+   tx=Math.max(bound,pit[0]-.8);
+   tz=pit[2]+(pit[2]>1.3?-1:1)*(pit[4]+.56);
+  }else{
   const angle=Math.atan2(front,Math.abs(reach)+.18);
   tx=Math.max(bound,pit[0]+1.72*Math.cos(angle)*sign);
   const along=Math.sqrt(Math.max(0,1.72**2-(tx-pit[0])**2));
   tz=pit[2]+(front<-.12?-1:1)*along;
+  }
  }else{
   tx=x+sign*1.18;
   // Also clear the bumper if the throw starts on the road and heads
@@ -54,8 +66,8 @@ export function tossed(q,t){
  const X=lerp(x,q.tx,f)+slide*q.sign*.095,Z=lerp(z,q.tz,f)+slide*.06;
  const bounce=Math.max(0,after*(.84-4.905*after));
  const u=1-smooth(after/.22);
- const angle=f*Math.PI*q.sign;
- const floor=porchFloor(X,Z)+.13-(insidePit(q.pit,X,Z)?q.depth:0);
+ const angle=f*(q.cabin?.08:Math.PI)*q.sign;
+ const floor=q.cabin?q.surface:porchFloor(X,Z)+.13-(insidePit(q.pit,X,Z)?q.depth:0);
  const height=f<1?y+q.vy*age-4.905*age*age:floor+bounce;
  const roll=(1-f)*q.roll+angle+.25*u*Math.sin(after*19);
  const tilt=q.tilt*(1-f)+.56*Math.sin(Math.PI*f);

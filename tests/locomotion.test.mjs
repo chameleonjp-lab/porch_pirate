@@ -37,7 +37,7 @@ test('all scheduled visitors, 5 routes and 2 slots step around the pivot without
   for(let f=0;f<60*b.dur;f++){
    const t=f/60,p=pose(id,t,route,slot);
    const delta=t-b.grab;
-   if(delta<0)assert.ok(p.contact.some(Boolean)||p.steer>0);
+   if(delta<0&&id!=='runner')assert.ok(p.contact.some(Boolean)||p.steer>0);
    if(delta>.35&&delta<.845)assert.ok(gap(...p.feet)>.155,id+' pivot '+t);
    if(delta< -1.32||delta>1.38&&delta<2.55&&id!=='scooter'){
     for(const s of p.steps)if(s.style==='walk'||s.style==='stride'){

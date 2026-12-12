@@ -1,3 +1,5 @@
+import {isScene} from '../game/patrol.mjs';
+import {LOVE,loveTime} from './love.mjs';
 import {isRider} from './cast.mjs';
 import {actorAt,miss,TYPES,driverSeatAt} from './core.mjs';
 import {DOOR} from '../render/doorcam.mjs';
@@ -9,7 +11,7 @@ export {OWN_CAR} from './paint-contact.mjs';
 export function actorsAt(event,time,day,idx,antenna=0,decoy=0,load=1){
  if(!event)return [];
  const id=event.actors[0],local=time-event.delay;
- if(local<(isRider(id)?0:-1.52))return [];
+ if(local<(isRider(id)&&id!=='cruiser'?0:-1.52))return [];
  return [{...actorAt(id,local,antenna,decoy,(day*13+idx*7)%5,load),local,entered:true}];
 }
 // A passer starts beyond the edge, after the box has cleared the ground.
@@ -32,17 +34,25 @@ export function passerAt(event,time){
 export function impactContext(actor,slot,event,time,day,kit=0,plan=null,reduced=false){
  if(!actor)return {};
  const at=passerAt(event,time);
- const partner=event.crew&&actor.local<driverSeatAt(actor.id)?partnerPose(actor):null;
+ const companion=actor.id==='duo'||event.crew&&actor.local<driverSeatAt(actor.id);
+ const partner=companion?partnerPose(actor):null;
  const start=plan?.burstAt??0;
  const context={level:actor.load??1,pose:act(samplePose(actor,slot),actor,plan,start,reduced),partner,passer:at&&bystanderPose(at),pit:plan?.pitCenter,depth:plan?.depth};
- if(kit!==2&&kit!==4&&!actor.inCar){
+ if(plan?.pit&&partner)context.partner=act(partner,actor,plan,start,reduced,true);
+ if(kit===LOVE&&plan){
+  const b={...actor,local:Math.max(actor.local,TYPES[actor.id].grab+.42)};
+  const hit=act(samplePose(b,slot),b,plan,start+loveTime.hit,reduced);
+  context.streamerOrigin=hit.streamerOrigin;
+  context.streamerSeed=plan.streamerSeed;
+ }
+ if(!isScene({kit})&&kit!==LOVE&&kit!==2&&kit!==4&&!actor.inCar){
   context.movingPose=age=>{
    const lift=Math.min(age,Math.max(0,TYPES[actor.id].grab+.42-actor.local));
    const b={...actor,local:actor.local+lift},pedestrian=passerAt(event,time+age);
    return {
     pose:act(samplePose(b,slot),b,plan,start+age,reduced),
     passer:pedestrian&&bystanderPose(pedestrian),
-    partner:partner&&act(partnerPose(b),b,plan,start+age-.07,reduced,true)
+    partner:partner&&act(partnerPose(b),b,plan,start+age,reduced,true)
    };
   };
   if(kit===3){

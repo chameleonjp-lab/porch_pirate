@@ -1,5 +1,8 @@
+import {specialResult} from './ui/special-result.mjs';
+import {PATROL,SQUAD,GHOST,GHOST_RANK,isScene,available} from './game/patrol.mjs';
 import {countDayStart} from './play-start.mjs';
 import {L,n,locale,fmt,keepUnits,dayLabel,periodLabel,achievement,resultLabel,languages,setLanguage,localize} from './i18n/index.mjs';
+import {isKnockout,LOVE} from './game/love.mjs';
 import {DEVIL,DEVIL_DAY,DEVIL_RANK,dailyScore,devilAvailable} from './game/devil.mjs';
 import {chooseColor,tintable} from './game/palette.mjs';
 import {colorPicker,colorShopLink} from './ui/paint-picker.mjs';
@@ -11,8 +14,9 @@ import {chargedCount,popTimes,SECOND_BURST} from './game/paint-contact.mjs';
 import {burstInPit,performanceFor} from './animation/performance.mjs';
 import {project} from './render/doorcam.mjs';
 import {actorsAt,expireShots,impactContext,passerAt,passerEnd,shotAction} from './game/play-rules.mjs';
+import {syncTaunt} from './audio/taunts.mjs';
 import {drawTake} from './audio/reactions.mjs';
-import {landingSound,createGameAudio,movementCues,reactionSound,repeatImpact,spokenLine} from './audio/game-audio.mjs';
+import {playStory,sceneSound,landingSound,createGameAudio,movementCues,reactionSound,repeatImpact,spokenLine} from './audio/game-audio.mjs';
 import {samplePose} from './animation/pickup.mjs';
 import {createColorPop} from './render/color-pop.mjs';
 import {PIT_COST,LOAD_COST,loadBonus,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,kitIds,paintColor,TYPES,DECOYS,ANTENNA,daySpec,outcome,grades,rank,nextGrade,order,LABEL} from './game/core.mjs';
@@ -25,7 +29,7 @@ ui.devilLayers=scene.devilLayers;
 const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage;
 let adRequested=false;
 let acting=0,streetLead=0,pitUsed=false;
-let talk=null,foley=[],spray=null,visualClock=0;
+let heckle,talk=null,foley=[],spray=null,visualClock=0;
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 const progress=progressStore();let data=progress.read();
 let selected=0,zoomOn=false,speed=false,modalType='',paused=false,frameTime=performance.now(),phase='home',eventIdx=0,active=0,spent=[],outcomes=[],t=0,shown=0,day=daySpec(data.day),fx=0;
@@ -90,7 +94,7 @@ function setupHome(){
  setSound();storageNotice();
  eventIdx=0;pitUsed=false;spent=[];outcomes=[];t=fx=0;
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
- phase='home';paused=false;speed=false;zoomOn=false;active=0;talk=null;foley=[];ui.reaction.hidden=true;shown=0;day=daySpec(data.day);scene.setup({...day,...day.events[eventIdx]});ui.start.hidden=false;refreshHome();
+ phase='home';paused=false;speed=false;zoomOn=false;active=0;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;shown=0;day=daySpec(data.day);scene.setup({...day,...day.events[eventIdx]});ui.start.hidden=false;refreshHome();
 }
 function refreshHome(){
  prepareHome();
@@ -101,7 +105,7 @@ function refreshHome(){
  ui.kit.value=String(selected);setPaint();ui.zoom.hidden=!data.zoom;paintUI([]);
 }
 function setPaint(){
- ui.paintLevel.textContent=selected===DEVIL?L.fixed:fmt(L.gear,{n:data.load});
+ ui.paintLevel.textContent=selected===DEVIL?L.fixed:selected===GHOST?'−20,000 pt':fmt(L.gear,{n:data.load});
  const hue=paintColor(data,selected);
  ui.kit.parentElement?.style?.setProperty?.('--paint',hue);
  ui.paintPick.hidden=!data.colorMask||!tintable(selected);
@@ -143,6 +147,10 @@ function openRules(){
  const ranks=grades.slice(1).map(g=>locale==='ja'?g.rank+'が'+points(g.min):g.rank+' '+n(g.min)).join(locale==='ja'?'、':' · ');
  const body=L.guide.map(text=>paragraph(fmt(text,{ranks})));
  body[2].className='cleanupWarning';
+ const offer=id=>L.kits[id]+' ('+n(KITS[id].price)+' pt)';
+ body.push(paragraph(offer(LOVE)+' · '+L.info[LOVE]));
+ body.push(paragraph([PATROL,SQUAD,GHOST].map(offer).join(' → ')));
+ for(const id of [PATROL,SQUAD,GHOST])body.push(paragraph(L.kits[id]+' · '+L.info[id]));
  setModal('rules','PORCH PIRATE TRAP',L.rules,body,[button(L.close,()=>{closeModal();paused=false;scheduleFrame()},true)]);
 }
 function upgradePreview(lv,full){
@@ -187,7 +195,7 @@ function openShop(message=''){
     rangeFor(signal)+' m'+(maxSignal?'':' → '+rangeFor(signal+1)+' m')+' · '+(signal>=4?L.carOK:L.carReq),maxSignal]
   ]],
   [L.unlock,[
-   ...kitIds.map(i=>{
+   ...kitIds.filter(i=>available(data.owned,i)).map(i=>{
     const k=KITS[i],locked=i===DEVIL&&!devilAvailable(data.day);
     return [L.kits[i],k.price,'kit',i,(locked?L.lock+' ':'')+L.info[i],data.owned.includes(i),locked];
    }),
@@ -248,8 +256,9 @@ function start(){
  if(phase==='home'&&progress.read()!==data){
   setupHome();warn(L.refreshed);return;
  }
- photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx]});frameTime=performance.now();
+ photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx]});frameTime=performance.now();
  if(selected===DEVIL)sounds.prepareTerror();
+ if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
  warn(L.started);paintUI([]);ui.scene.focus();scheduleFrame();
  recordStart();
  // Load only the local helper, once play has started. A blocked or late
@@ -261,7 +270,7 @@ function start(){
 }
 function nextEvent(){
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
- if(eventIdx>=day.events.length-1){summary();return}eventIdx++;t=0;active=0;spent=[];talk=null;foley=[];ui.reaction.hidden=true;fx=0;phase='play';scene.setup({...day,...day.events[eventIdx]});
+ if(eventIdx>=day.events.length-1){summary();return}eventIdx++;t=0;active=0;spent=[];talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;phase='play';scene.setup({...day,...day.events[eventIdx]});
 }
 function cleanup(reports){
  const byPlace=new Map();
@@ -296,10 +305,10 @@ function finishOne(r,slot,a,kit=selected,line=null){
   const at=samplePose(a,slot).parcel.center,depth=project(at,zoomOn)?.depth??6;
   const color=paintColor(data,kit);
   scene.splash(t,color,slot,r,at,{visual:visualClock});
-  const audio={inside:a.inCar,depth,pan:Math.max(-.6,Math.min(.6,(project(at)?.x-.5)*2||0)),crew:a.inCar&&!!TYPES[a.id].car};
+  const audio={inside:a.inCar,depth,pan:Math.max(-.6,Math.min(.6,(project(at)?.x-.5)*2||0)),actorId:a.id,crew:!!TYPES[a.id].car};
   const liftLeft=Math.max(0,TYPES[a.id].grab+.42-a.local);
   acting=0;talk={...line,color,slot,fx:audio,said:false,liftLeft};
-  photo.start(talk);warn(line.cry);reactionSound(sounds,line,audio,a.id);
+  photo.start(talk);warn(isKnockout(line)?L.kits[LOVE]:line.cry);reactionSound(sounds,line,audio,a.id);
  }
  phase='resolve';fx=talk?.duration??.28;
 }
@@ -312,13 +321,14 @@ function followUp(){
  outcomes[outcomes.length-1]=pitCombo(outcomes.at(-1),box);
  spray=box.spray;fx=talk.duration-acting;
  scene.splash(t,talk.color,active,box,spray.at,{visual:visualClock});
+ if(selected===LOVE||isScene({kit:selected}))sounds.stop();
  if(selected===DEVIL){
   sounds.stop();reactionSound(sounds,talk,talk.fx,a.id);
   warn(L.devilWarning);paintUI(actorsNow());return true;
  }
  repeatImpact(sounds,talk,talk.fx);
  const total=outcomes.at(-1);
- warn(fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
+ warn(total.ghost?L.hauntedNote:fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
 }
 function fire(kit=selected){
  if(phase==='resolve'&&kit===selected)return followUp();
@@ -341,16 +351,12 @@ function summary(){
  });
  const {credit,repeated,restored,atLimit}=result,grade=rank(total),next=nextGrade(total);
  const notice=restored?L.restored:atLimit?L.dayLimit:'';
- if(grade===DEVIL_RANK){
-  const stamp=document.createElement('section');stamp.className='devilStamp';
-  const seal=document.createElement('strong');seal.textContent=grade;
-  const label=document.createElement('span');label.textContent=L.today;
-  const value=document.createElement('b');value.textContent=n(total)+' pt';
-  stamp.append(seal,label,value);
+ if(grade===DEVIL_RANK||grade===GHOST_RANK){
+  const stamp=specialResult(grade,L.today,n(total));
   const body=[stamp];
   sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
   if(sharing)body.push(sharing.area);
-  body.push(paragraph(L.fixedNote),
+  body.push(paragraph(grade===GHOST_RANK?L.hauntedNote:L.fixedNote),
    row(L.change,n(credit)+' pt','loss'),row(L.balance,n(data.cash)+' pt'),
    row(L.best,n(data.bestV2)+' pt'));
   if(notice)body.push(paragraph(notice));
@@ -359,7 +365,7 @@ function summary(){
   if(progress.warning)body.push(paragraph(progress.warning));
   showReport(body,grade);return;
  }
- const debut={4:L.vehicles[0],7:L.vehicles[1],10:L.vehicles[2]}[data.day];
+ const debut={4:L.vehicles[0],7:L.vehicles[1],10:L.vehicles[2],12:L.vehicles[3],15:L.vehicles[4],20:L.vehicles[5]}[data.day];
  const body=[row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
  if(!notice)body.unshift(paragraph(fmt(L.next,{place:L.locations[daySpec(data.day).location]})+(debut?' '+fmt(L.debut,{vehicle:debut}):'')));
  sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
@@ -399,7 +405,7 @@ function refreshReportGarage(save){
  reportGarage.setAttribute('aria-description',levels.join(' · '));
 }
 function showReport(body,grade){
- const devil=grade===DEVIL_RANK;
+ const devil=grade===DEVIL_RANK||grade===GHOST_RANK;
  reportGarage=button(L.goGarage,()=>{closeModal();setupHome();openShop()});
  refreshReportGarage(data);
  const actions=[button(L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),reportGarage];
@@ -407,8 +413,8 @@ function showReport(body,grade){
  // Keep the dialog's accessible heading, including when the ad is blocked.
  ui.dialogTitle.className=devil?'':'sr';
  const summaryLabel=dayLabel(String(day.n).padStart(2,'0'))+
-  (devil?' / '+L.special:' · '+n(shown)+' pt · '+fmt(L.rankText,{rank:grade}));
- paintUI([]);setModal('summary',summaryLabel,devil?achievement():L.report,body,actions);
+  (devil?' / '+(grade===GHOST_RANK?L.kits[GHOST]:L.special):' · '+n(shown)+' pt · '+fmt(L.rankText,{rank:grade}));
+ paintUI([]);setModal('summary',summaryLabel,devil?achievement(grade):L.report,body,actions);
  if(sharing)ui.dialogActions.append(sharing.status);
  if(!devil){
   try{disposeAd=mountResultAd?.(ui.dialogBody,L)}catch{/* The result must remain usable. */}
@@ -425,14 +431,18 @@ function displayChanged(available){
 }
 function resume(){
  if(displayLost||modalType!=='pause')return;
- closeModal();sounds.enable(data.sound);if(selected===DEVIL)sounds.prepareTerror();paused=false;paintUI(actorsNow());ui.scene.focus();scheduleFrame();
+ closeModal();sounds.enable(data.sound);if(selected===DEVIL)sounds.prepareTerror();
+ if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
+ paused=false;paintUI(actorsNow());ui.scene.focus();scheduleFrame();
+ if(phase==='resolve'&&talk)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0),true);
+ if(phase==='resolve'&&isScene(talk))sceneSound(sounds,talk,talk.fx,acting-(talk.burstAt??0));
  if(phase==='resolve'&&talk?.said&&acting>=talk.delay&&acting-talk.delay<talk.mouth.length*.05/talk.rate)
   spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id,acting-talk.delay);
 }
 function togglePause(){
  if(modalType==='pause'){resume();return}
  if(!['play','resolve','recap'].includes(phase)||ui.dialog.open)return;
- paused=true;cancelFrame();sounds.enable(false);colorPop.clear();ui.reaction.hidden=true;
+ paused=true;cancelFrame();if(heckle)heckle.played=false;sounds.enable(false);colorPop.clear();ui.reaction.hidden=true;
  showPause();
 }
 function showPause(){
@@ -467,7 +477,7 @@ function paintUI(as){
  ui.pit.textContent=ui.pit.disabled?L.kits[4]:L.drop;
  ui.trigger.disabled=!can&&!follow;
  const payload=L.kits[selected];
- ui.trigger.textContent=keepUnits(follow?(selected===DEVIL?fmt(L.fire,{item:payload}):L.burst):can?fmt(L.fire,{item:payload}):phase==='resolve'?(talk?(talk.kit===PIT?L.events[6]:L.phases[2]):L.phases[3]):spent[active]?L.done:fmt(L.wait,{item:payload}));
+ ui.trigger.textContent=keepUnits(follow?(selected===DEVIL||selected===LOVE||isScene({kit:selected})?fmt(L.fire,{item:payload}):L.burst):can?fmt(L.fire,{item:payload}):phase==='resolve'?(talk?(talk.kit===PIT?L.events[6]:L.phases[2]):L.phases[3]):spent[active]?L.done:fmt(L.wait,{item:payload}));
  if(playing){
   ui.target.hidden=!a||a.entered===false;
   if(a)ui.target.textContent=spent[active]?L.done:(ev.crew?L.pair+' ｜ ':'')+({A:L.zones[0],B:L.zones[1],C:a.distance<6.95?L.zones[1]:L.zones[2],D:L.phases[6]})[a.zone];
@@ -504,6 +514,7 @@ function frame(ms){
    const lift=Math.min(dt,talk?.liftLeft||0);
    if(lift){t+=lift;talk.liftLeft-=lift}
    acting+=dt;streetLead+=dt-lift;fx-=dt;
+   if(talk)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0));
    if(talk&&acting>=talk.release)landingSound(sounds,actorsNow()[active],talk,acting,motionPreference.matches);
    if(talk?.kit===3&&!talk.second&&acting-(talk.burstAt??0)>=SECOND_BURST){
     talk.second=true;repeatImpact(sounds,talk,talk.fx,true);
@@ -513,16 +524,16 @@ function frame(ms){
     spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id);
    }
    if(fx<=0){
-    if(talk?.kit===DEVIL)acting=talk.duration-.01;
+    if(talk?.kit===DEVIL||isKnockout(talk)||isScene(talk))acting=talk.duration-.01;
     else{talk=null;closeup(ui)}
     closeEvent();
    }
-  }else if(phase==='recap'&&talk?.kit===DEVIL){
+  }else if(phase==='recap'&&(talk?.kit===DEVIL||isKnockout(talk)||isScene(talk))){
    // Hold the unconscious pose instead of resuming the escape route.
    fx+=dt;if(fx>1.5)nextEvent();
   }else if(phase==='recap'){
    const event=day.events[eventIdx];
-   const stop=Math.max(event.delay+Math.max(actorsNow()[0]?.end??0,TYPES[event.actors[0]].dur)+(event.crew?.72:.42),passerEnd(event)-streetLead);
+   const stop=Math.max(event.delay+Math.max(actorsNow()[0]?.end??0,TYPES[event.actors[0]].dur)+(event.crew?1.8:1.35),passerEnd(event)-streetLead);
    t+=dt*(speed?2:1.26);fx+=dt;
    if(t>=stop&&fx>(outcomes.at(-1)?.penalty?2.55:1.44))nextEvent();
   }
@@ -535,12 +546,13 @@ function frame(ms){
  if(!paused&&!document.hidden&&!talk&&(phase==='play'||phase==='recap'))for(let slot=0;slot<as.length;slot++){
   const a=as[slot];
   if(!a.entered)continue;
+  heckle=syncTaunt(a,heckle,sounds,data.sound);
   if(data.sound)for(const cue of movementCues(a,samplePose(a,slot),foley[slot],day.n+eventIdx+slot*3))sounds.play(cue.name,cue);
   foley[slot]=a.local;
  }
  const focus=!paused?closeup(ui,as[active],talk,acting,zoomOn,motionPreference.matches):null;
  if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,plan:talk,actTime:acting,passer:passerAt(day.events[eventIdx],t+streetLead)});
- if(!paused&&talk&&spray&&talk.kit!==DEVIL)colorPop.draw(spray,acting-(talk.burstAt??0),zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
+ if(!paused&&talk&&spray&&talk.kit!==DEVIL&&!isKnockout(talk)&&!isScene(talk))colorPop.draw(spray,acting-(talk.burstAt??0),zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
  else colorPop.clear();
  if(talk&&!paused)photo.afterFrame(ui,as[active],talk,acting,zoomOn,focus,motionPreference.matches,day.events[eventIdx].period);
  // Update action boundaries in the same frame as the simulation. The
@@ -630,7 +642,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)suspend();
  else if(phase==='summary'){
   refreshReportGarage(progress.read());
-  if(rank(shown)===DEVIL_RANK&&data.sound){sounds.stop();sounds.fanfare(DEVIL_RANK)}
+  if([DEVIL_RANK,GHOST_RANK].includes(rank(shown))&&data.sound){sounds.stop();sounds.fanfare(rank(shown))}
  }
 });
 window.addEventListener('pagehide',suspend);

@@ -30,7 +30,10 @@ export default {
     "Quartiere verde",
     "Casa al mare",
     "Baita in montagna",
-    "Autunno in Giappone"
+    "Autunno in Giappone",
+    "Villa nel deserto",
+    "Casa innevata",
+    "Villa del Sud"
   ],
   "periods": [
     "Mattina",
@@ -43,15 +46,23 @@ export default {
     "Petardi",
     "Doppio getto",
     "Fossa",
-    "Diavolo"
+    "Diavolo",
+    "Pugno d’amore",
+    "Ho chiamato aiuto",
+    "È finita",
+    "Sempre insieme"
   ],
   "info": [
     "Schizza in tutte le direzioni. Colpisci viso e vestiti per fare più punti.",
     "La nube colorata si posa lentamente e può colpire anche chi passa.",
     "Un botto e una pioggia di coriandoli. Niente macchie o costi di pulizia.",
     "Dopo il primo getto d’inchiostro ne parte un altro.",
-    "Una volta al giorno in giardino. Attiva il pacco dopo la caduta per ottenere 450 punti extra.",
-    "Uno sciame di scarafaggi neri e tante urla. Se lo attivi, il punteggio del giorno si fissa a −10.000 pt."
+    "Una volta al giorno in giardino. Attiva il pacco dopo la caduta per ottenere 450 punti extra. Il bonus non si applica ai punteggi fissi.",
+    "Uno sciame di scarafaggi neri e tante urla. Se lo attivi, il punteggio del giorno si fissa a −10.000 pt.",
+    "Un guantone scatta fuori dalla scatola e manda il ladro al tappeto, avvolto dalle stelle filanti. Raccogliere le stelle filanti sulla tua proprietà costa circa la metà del solito.",
+    "Fumo nero e un agente americano in moto. Pulizia gratuita.",
+    "Scossa, due volanti e quattro agenti. Punteggio massimo.",
+    "Un fantasma ti segue. Punteggio fisso di −20.000 pt."
   ],
   "colors": [
     "Originale",
@@ -89,12 +100,12 @@ export default {
   "owned": "Acquistato",
   "colorHelp": "Vale per inchiostro, polvere e doppio getto. Scegli «Originale» per ripristinare il colore di ogni articolo.",
   "guide": [
-    "Ogni giorno ricevi tre visite, al mattino, a mezzogiorno e di notte. La casa cambia ogni giorno, dal quartiere verde al mare, poi in montagna e infine in Giappone, tra le foglie d’autunno. All’inizio i ladri camminano o corrono. Dal giorno 4 arrivano i monopattini, dal giorno 7 le moto e dal giorno 10 le auto.",
+    "Tre visite al giorno, al mattino, al pomeriggio e di sera. Arrivano un monopattino il giorno 4, una moto il 7, un’auto il 10, una moto di grossa cilindrata il 12, una podista il 15 e una coppia in cabrio il 20. I primi quattro ingressi si alternano. Il giorno 15 appare uno dei tre nuovi ingressi, poi ogni giorno si sorteggia tra tutti e sette.",
     "Attiva il pacco quando il ladro lo ha in mano ed è nel raggio del segnale. Colpisci il viso o i vestiti per fare punti.",
     "Occhio agli schizzi! Se sporchi l’ingresso, i muri, il giardino, il vialetto, la tua auto o i passanti, perdi punti per la pulizia.",
-    "Quando il pacco scoppia, i ladri lo buttano e scappano. Con il doppio getto aspettano il secondo spruzzo. In auto tengono il pacco in mano.",
+    "Con l’inchiostro doppio i ladri gettano il pacco dopo il secondo getto. Se si attiva in auto, il pacco resta a bordo.",
     "La portata iniziale è di 5,5 m. Nel garage puoi estenderla fino a 12,7 m. I petardi non lasciano macchie, quindi non paghi la pulizia.",
-    "Una volta sbloccata, puoi aprire la fossa in giardino una volta al giorno. Dopo la caduta, attiva il pacco prima che la barra gialla si svuoti per ottenere 450 punti extra. Le spese di pulizia restano.",
+    "Una volta sbloccata, puoi aprire la fossa in giardino una volta al giorno. Dopo la caduta, attiva il pacco prima che la barra gialla si svuoti per ottenere 450 punti extra. Le spese di pulizia restano. Il bonus non si applica ai punteggi fissi.",
     "Il punteggio del giorno si somma al saldo. I punteggi minimi per ogni grado sono {ranks}. Sotto la soglia di C ottieni F.",
     "Supera il giorno 11 per comprare Diavolo nel garage a 100.000 pt. Preparati a insetti e urla. Basta attivarlo una volta per chiudere la giornata a −10.000 pt. Il saldo non scende mai sotto zero.",
     "Sblocca gli articoli nel garage e sceglili nella schermata iniziale. I potenziamenti aumentano il contenuto dei pacchi e la profondità della fossa. Guadagni più punti per i colpi, gli spaventi e la caduta. I punti per la distanza e i costi di pulizia restano invariati.",
@@ -150,7 +161,10 @@ export default {
     "Nube di polvere",
     "Doppio colpo",
     "Pacco dopo la caduta",
-    "Bonus potenziamento"
+    "Bonus potenziamento",
+    "K.O.",
+    "Cattura",
+    "Arresto e scorta"
   ],
   "events": [
     "Fuori portata",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "monopattini",
     "moto",
-    "auto"
+    "auto",
+    "Moto pesante",
+    "Podista",
+    "Duo in cabrio"
   ],
   "next": "Prossima tappa · {place}",
   "debut": "Dal mattino vedrai anche {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Anteprima di Porch Pirate Trap",
   "swarm": "Uno sciame di scarafaggi neri avvolge una figura oscurata da un mosaico",
+  "sharePreview": "Vedi l’immagine da condividere",
   "photo": "{period} · {item} in azione e punteggio di oggi",
   "noPhoto": "Ingresso e rapporto di oggi",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Non ci credo!",
     "Che incubo!",
     "Oh no, di nuovo!"
-  ]
+  ],
+  "ghostTitle": "Una maledizione scava due fosse",
+  "hauntedNote": "Punteggio del giorno fisso a −20.000 pt."
 };

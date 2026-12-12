@@ -30,7 +30,10 @@ export default {
     "Bairro arborizado",
     "Casa de praia",
     "Chalé na montanha",
-    "Casa japonesa no outono"
+    "Casa japonesa no outono",
+    "Casa no deserto",
+    "Casa na neve",
+    "Mansão do Sul"
   ],
   "periods": [
     "Manhã",
@@ -43,15 +46,23 @@ export default {
     "Bombinhas",
     "Tinta dupla",
     "Fosso",
-    "Demônio"
+    "Demônio",
+    "Golpe de amor",
+    "Chamei reforços",
+    "Já era",
+    "Sempre juntos"
   ],
   "info": [
     "Espalha tinta por toda parte. Acerte a roupa e o rosto para ganhar mais pontos.",
     "Uma nuvem colorida que desce devagar e pode atingir quem passa.",
     "Estouro e confete. Sem manchas nem gastos com limpeza.",
     "Depois do primeiro jato de tinta, vem outro.",
-    "Uma vez por dia no jardim. Ative a caixa após a queda para ganhar mais 450 pontos.",
-    "Um enxame de baratas pretas e gritos. Ao ativar, a pontuação do dia fica em −10.000 pt."
+    "Uma vez por dia no jardim. Ative a caixa após a queda para ganhar mais 450 pontos. Pontuações fixas não recebem bônus.",
+    "Um enxame de baratas pretas e gritos. Ao ativar, a pontuação do dia fica em −10.000 pt.",
+    "Uma luva de boxe salta da caixa, nocauteia o ladrão e o cobre de serpentinas. Recolher as serpentinas no seu terreno custa cerca de metade do valor normal.",
+    "Fumaça preta e policial americano de moto. Sem custo de limpeza.",
+    "Choque, duas viaturas e quatro policiais. Maior pontuação.",
+    "Um fantasma segue você. Placar diário fixo em −20.000 pt."
   ],
   "colors": [
     "Padrão",
@@ -89,12 +100,12 @@ export default {
   "owned": "Comprada",
   "colorHelp": "Vale para tinta, pó colorido e tinta dupla. Escolha “Padrão” para voltar à cor original de cada item.",
   "guide": [
-    "Cada dia tem três visitas, de manhã, ao meio-dia e à noite. A varanda muda a cada dia. Você passa pelo bairro, pela praia, pela montanha e por um jardim japonês no outono. No início, os ladrões andam ou correm. Os patinetes chegam no dia 4, as motos no dia 7 e os carros no dia 10.",
+    "Cada dia tem visitas de manhã, à tarde e à noite. Chegam um patinete no dia 4, uma moto no dia 7, um carro no dia 10, uma moto grande no dia 12, uma corredora no dia 15 e uma dupla de conversível no dia 20. As quatro entradas se alternam até o dia 15, quando surge uma das três novas. Depois, uma das sete é sorteada por dia.",
     "Ative a caixa enquanto o ladrão estiver com ela nas mãos e ao alcance do sinal. Acerte o rosto ou a roupa para ganhar pontos.",
     "Cuidado com os respingos! Se sujar a varanda, as paredes, o jardim, a entrada da garagem, seu carro ou quem passa, você perde pontos com a limpeza.",
-    "Após o estouro, os ladrões largam a caixa e fogem. Com tinta dupla, só largam depois do segundo jato. Dentro do carro, continuam segurando a caixa.",
+    "Com tinta dupla, jogam a caixa fora após o segundo jato. Se for ativada no carro, a caixa fica lá dentro.",
     "O alcance inicial é de 5,5 m. Na garagem, você pode aumentá-lo até 12,7 m. As bombinhas não mancham, então não há gastos com limpeza.",
-    "Depois de desbloquear o fosso, use-o no jardim uma vez por dia. Após a queda, ative a caixa antes que a barra amarela se esgote para ganhar mais 450 pontos. A limpeza continua custando pontos.",
+    "Depois de desbloquear o fosso, use-o no jardim uma vez por dia. Após a queda, ative a caixa antes que a barra amarela se esgote para ganhar mais 450 pontos. A limpeza continua custando pontos. Pontuações fixas não recebem bônus.",
     "Os pontos do dia entram no seu saldo. A pontuação mínima de cada nota é {ranks}. Abaixo de C, a nota é F.",
     "Ao terminar o dia 11, você pode comprar o Demônio na garagem por 100.000 pt. Prepare-se para insetos e gritos. Basta ativar uma vez para encerrar o dia com −10.000 pt. Seu saldo nunca fica abaixo de zero.",
     "Desbloqueie itens na garagem e escolha o que usar na tela inicial. As melhorias aumentam o conteúdo da caixa e a profundidade do fosso. Você ganha mais pontos por acertos, sustos e quedas. Os pontos de distância e os custos de limpeza não mudam.",
@@ -150,7 +161,10 @@ export default {
     "Nuvem de pó",
     "Acerto duplo",
     "Caixa após a queda",
-    "Bônus de melhoria"
+    "Bônus de melhoria",
+    "Nocaute",
+    "Captura",
+    "Prisão e escolta"
   ],
   "events": [
     "Fora de alcance",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "patinetes",
     "motos",
-    "carros"
+    "carros",
+    "Moto grande",
+    "Corredora",
+    "Dupla de conversível"
   ],
   "next": "Próxima parada · {place}",
   "debut": "De manhã já vão aparecer {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Miniatura de Porch Pirate Trap",
   "swarm": "Baratas pretas cobrem uma pessoa pixelada",
+  "sharePreview": "Ver imagem para compartilhar",
   "photo": "{period} · Ativação de {item} e pontos de hoje",
   "noPhoto": "Varanda e relatório de hoje",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Não acredito!",
     "Que pesadelo!",
     "Ah, de novo não!"
-  ]
+  ],
+  "ghostTitle": "Uma maldição cava duas covas",
+  "hauntedNote": "Placar diário fixo em −20.000 pt."
 };

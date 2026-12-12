@@ -5,6 +5,13 @@ import {smooth} from '../animation/stride.mjs';
 // Jaw width, cheek volume, nose projection, chin height, iris and eyebrows.
 // All dimensions use the original face's rest space (metres).
 const faces={
+ officer:[1.07,.003,.006,.003,'#6d5732','#412924'],
+ deputy:[1.15,.006,.004,.005,'#412a1e','#21171b'],
+ cruiser:[1.32,.015,.006,-.002,'#7a9167','#904426'],
+ runner:[.89,.004,.003,.001,'#291710','#201518'],
+ duo:[1.06,.003,.004,.004,'#593325','#231a21'],
+ dj:[.95,.003,.005,.006,'#3f281e','#180f18'],
+ patrol:[1.13,.001,.009,.003,'#426782','#382921'],
  sprinter:[1.09,.002,.009,-.002,'#8d6630','#392319'],
  car_team:[1.16,.005,.005,.004,'#764c36','#2a1811'],
  cautious:[.82,.007,-.004,.006,'#697157','#74462f'],
@@ -16,9 +23,9 @@ const faces={
  partner:[.88,.006,-.002,.004,'#775035','#271b16'],
  passer:[.86,.005,.001,.003,'#678179','#48271b']
 };
-export const isWoman=id=>['cautious','scooter','partner','impostor','passer'].includes(id);
-export const isFull=id=>['scout','boss','impostor'].includes(id);
-const beard=new Set(['sprinter','car_team','boss','scout']);
+export const isWoman=id=>['runner','cautious','scooter','partner','impostor','passer'].includes(id);
+export const isFull=id=>['cruiser','scout','boss','impostor'].includes(id);
+const beard=new Set(['sprinter','car_team','boss','scout','duo','dj','cruiser']);
 const bell=x=>Math.exp(-x*x);
 
 const round=new T.SphereGeometry(1,14,9);
@@ -151,16 +158,19 @@ export function features(parent,id){
  const tongue=oval(parent,'#ae524b',0,-.043,.103,.013,.003,.0018);
  const lower=oval(parent,isWoman(id)?'#a74f44':'#925541',0,-.04,.102,.017,.0032,.0034);
  return ({expression:e,recoil,check})=>{
+  const grin=e.smirk||0;
+  mouth.rotation.z=.139*grin;teeth.rotation.z=.139*grin;lower.rotation.z=.139*grin;
+  mouth.scale.x=.023+.006*Math.abs(grin);
   for(const {socket,gaze,brow,k} of parts){
    gaze.position.set(e.gazeX*.55-.0009*k,e.gazeY+.0007,-.00095);
-   socket.scale.y=1-.986*e.blink;
-   brow.position.y=e.brow+.0014*k*check;
+   socket.scale.y=(1-.986*e.blink)*(1-.23*Math.abs(grin)-.09*grin*k);
+   brow.position.y=e.brow+.0014*k*check+.005*k*grin;
    brow.rotation.z=k*(-.038+.103*recoil-.09*check+.31*(e.anger||0));
   }
   mouth.visible=e.open>.2;mouth.scale.y=.0019+.0136*e.open;
   mouth.position.y=-.0306-.0071*e.open;
   lower.position.y=mouth.position.y-mouth.scale.y+.0008;
   lower.visible=e.open>.21;tongue.visible=e.open>.51;tongue.position.y=lower.position.y+.006;
-  teeth.visible=e.open>.39;
+  teeth.visible=e.open>.39||Math.abs(grin)>.7;
  };
 }

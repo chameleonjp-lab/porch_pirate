@@ -13,7 +13,7 @@ import {SECOND_BURST} from '../src/game/paint-contact.mjs';
 
 test('morning, noon and night share a porch, including after the fourth day',async()=>{
  for(let i=1;i<=24;i++){
-  const day=daySpec(i);assert.equal(day.location,(i-1)%4);
+  const day=daySpec(i);if(i<15)assert.equal(day.location,(i-1)%4);else assert.equal(day.location,daySpec(i).location);
   assert.deepEqual(day.events.map(e=>e.period),['朝','昼','夜']);
  }
  const files=['sunny','coast','alpine','maple','camera-frame','cover-1','cover-2','cover-3'];

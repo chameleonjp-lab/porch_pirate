@@ -34,8 +34,15 @@ const norm=a=>{const n=Math.hypot(...a);return a.map(v=>v/n);};
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const fwd=norm(minus(CAM.aim,CAM.from)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
 export function cameraBasis(){return {fwd:[...fwd],right:[...right],up:[...up]}}
-export function project(p,zoom=false){
- const d=minus(p,CAM.from),depth=dot(d,fwd),k=Math.tan((zoom?CAM.zoomFov:CAM.fov)*Math.PI/360);
+// The lens is mounted left or right of the door for each porch.
+export const lensOffsets=[0,-.124,.169,-.191,.222,-.156,.131];
+let mount=0;
+export function selectLens(location){
+ mount=lensOffsets[location]??0;
+ return [CAM.from[0]+mount,CAM.from[1],CAM.from[2]];
+}
+export function project(p,zoom=false,shift=mount){
+ const d=minus(p,[CAM.from[0]+shift,CAM.from[1],CAM.from[2]]),depth=dot(d,fwd),k=Math.tan((zoom?CAM.zoomFov:CAM.fov)*Math.PI/360);
  if(depth<=.05)return null;
  return {x:.5+dot(d,right)/(2*depth*k*CAM.aspect),y:.5-dot(d,up)/(2*depth*k),depth};
 }
@@ -45,7 +52,7 @@ export function actorPosition(a,i=0){
  else if(a.inCar){x=VIEW.lane[0]+(a.enclosed?Math.max(0,a.ratio-.965)*10:0);z=-3.15;}
 
  else{
-  const vehicle=a.id==='car_team'||a.id==='boss';
+  const vehicle=a.id==='duo'||a.id==='car_team'||a.id==='boss';
   const lane=[-.55,1.0,-1.30,.36,1.44][a.route??0];
   x=DOOR.x-.04+base*(vehicle?4.4:lane)+i*.5;z=4.17-base*7.05+i*.27;
   if(!vehicle)x+=.68*Math.sin(base*Math.PI)*(lane<0?-1:1);
