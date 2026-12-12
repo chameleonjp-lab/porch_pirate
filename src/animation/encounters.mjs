@@ -140,7 +140,7 @@ function chase(p,a,plan,t,reduced,peer){
  const end=pit?exitSpot({...plan,pitCenter:pit},peer).clear:null;
  const x=end?end[0]:q.hips[0]-.45*fall*(1-wake),z=end?end[2]:Math.min(q.hips[2],2.5);
  const spot={x,z,side:1,ground:porchFloor(x,z),origin:opening,pair:!ghost&&!!TYPES[a.id].car,outside:!!pit};
- if(end&&t>cue.wake+(ghost?0:.55)){
+ if(end&&t>cue.wake+(ghost?0:.25*plan.exit.climb)){
   const board=q.board;
   q=travelPose(x,z,Math.PI,0,true);
   q.board=board;q.parcel.visible=false;q.steer=0;
@@ -193,7 +193,7 @@ function chase(p,a,plan,t,reduced,peer){
   const fraction=ghost?0:run(u/(cue.stop-cue.run+.22));
   const X=ghost?x+dir*(radius*(1-Math.cos(corner))+Math.max(0,distance-along-radius*corner)):lerp(x,stageX,fraction);
   const Z=ghost?z-along-radius*Math.sin(corner):lerp(z,r.z,fraction);
-  const yaw=ghost?dir*(Math.PI-corner):Math.atan2(stageX-x,r.z-z);
+  const yaw=ghost?dir*(Math.PI-corner):spot.outside?.91:Math.atan2(stageX-x,r.z-z);
   let sprint=travelPose(X,Z,yaw,onFoot?go:u);
   if(onFoot&&go<.47){
    const steps=travelPose(X,Z,yaw,u,true,{length:pace,u:walk,heading:yaw,pace:.47});

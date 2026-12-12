@@ -220,7 +220,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  }
  if(plan.pitCenter){
   const {lead,out}=plan.exit;
-  const display=1-smooth((time-out+.14)/.66);
+  const display=1-smooth((time-out-.04)/1.12);
   const climb=smooth((time-lead+.32)/.62);
   const top=project(plan.pitCenter.slice(0,3),zoom);
   const span=plan.pitCenter[3]?4.46:2.93;

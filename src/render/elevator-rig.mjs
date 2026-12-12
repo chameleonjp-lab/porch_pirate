@@ -157,7 +157,7 @@ export function createElevatorRig(source,color){
    // In a supine pose the bend plane faces up, away from the ankle.
    const bend=p.pelvisPitch??0;
    const kneecap=v(Math.sin(kneeYaw)*Math.cos(bend),-Math.sin(bend),Math.cos(kneeYaw)*Math.cos(bend)).add(pos(bone['Thigh_'+s]));
-   if(p.kneePoles?.[i])kneecap.fromArray(p.kneePoles[i]);
+   if(p.kneePoles?.[i])kneecap.lerp(v().fromArray(p.kneePoles[i]),p.kneeBlend??1);
    solve(bone['Thigh_'+s],bone['Shin_'+s],bone['Foot_'+s],footTarget,kneecap);
    const shoe=qu().setFromAxisAngle(Y,p.footYaw[i]).multiply(qu().setFromAxisAngle(Xaxis,p.footPitch[i]));
    if(down)shoe.multiply(qu().setFromAxisAngle(Z,(i?.34:-.49)*down));
@@ -168,7 +168,9 @@ export function createElevatorRig(source,color){
    const shoulder=pos(bone['UpperArm_'+s]);
    const straight=hand.clone().sub(shoulder).normalize();
    const grasp=v(-side*.012,.012,-.051).applyQuaternion(boxYaw).add(hand);
-   hand.addScaledVector(straight,-.062).lerp(grasp,grip);
+   // At the lip the target is the fixed wrist, not the extended fingers.
+   const support=p.palmSupport?.[i]??0;
+   hand.addScaledVector(straight,-.062*(1-support)).lerp(grasp,grip);
    const aim=qu().setFromAxisAngle(Y,p.yaw+p.twist*.62);
    const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield),down);
    const palm=frame(hinge,forearm);
@@ -188,11 +190,17 @@ export function createElevatorRig(source,color){
     const flat=forearm.clone().setY(-.035).normalize();
     palm.slerp(frame(v(0,-side,0),flat),down);
    }
+   if(support){
+    // Both palms face the soil, fingers pointing away from the opening.
+    const flat=yaw.clone().multiply(qu().setFromAxisAngle(Xaxis,.112))
+     .multiply(qu().setFromAxisAngle(Z,-side*Math.PI/2));
+    palm.slerp(flat,support);
+   }
    qWorld(bone['Hand_'+s],palm.multiply(palms[i]));
    for(let f=2;f<=5;f++){
     for(let j=1;j<=3;j++){
      const finger=bone[`Finger${f}_${j}_${s}`];
-     if(finger)finger.rotateX(.24-.169*grip+(i===0?.72*(p.fist||0)+(f===2?-.21:.68)*(p.point||0):0));
+     if(finger)finger.rotateX(.24-.19*support-.169*grip+(i===0?.72*(p.fist||0)+(f===2?-.21:.68)*(p.point||0):0));
     }
    }
    const cap=bone['SleeveCap_'+s];if(cap)cap.quaternion.copy(bone['UpperArm_'+s].quaternion);

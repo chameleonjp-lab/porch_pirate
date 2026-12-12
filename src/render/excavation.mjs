@@ -63,23 +63,26 @@ export function excavation(){
  const shell=new T.Mesh(mesh,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:1}));
  // The photographic ground has no geometry of its own. Give it a depth-only
  // surface with a central opening, so the wall facing the lens stays buried.
- const ground=new T.Mesh(new T.RingGeometry(RADIUS*.986,3.10,n),
+ const ground=new T.Mesh(new T.RingGeometry(RADIUS*1.042,3.10,n),
   new T.MeshStandardMaterial({colorWrite:false,side:T.DoubleSide}));
  ground.rotation.x=-Math.PI/2;ground.renderOrder=-50;
  const hole=new T.Group();hole.add(ground,shell);
  hole.visible=false;shell.receiveShadow=true;
  // A cutaway in the near soil wall reveals the reaction below ground.
  // Keep the far rim, floor, physics and handholds in world space.
- let lastCut=-1,lastBearing=0;
- function section(center,cut){
+ let lastCut=-1,lastBearing=0,lastDepth=0;
+ function section(center,cut,depth){
   const bearing=Math.atan2((CAM.from[0]-center[0])/(center[3]??RADIUS),(CAM.from[2]-center[2])/(center[4]??RADIUS));
-  if(lastCut===cut&&lastBearing===bearing)return;
-  lastCut=cut;lastBearing=bearing;
+  if(lastCut===cut&&lastBearing===bearing&&lastDepth===depth)return;
+  lastCut=cut;lastBearing=bearing;lastDepth=depth;
   const pos=mesh.attributes.position;
   for(let i=0;i<n;i++){
    const near=smooth((Math.cos(2*Math.PI*i/n-bearing)-.18)/.49);
    for(let j=0;j<rings.length;j++){
-    const k=j*n+i,y=points[3*k+1];
+    // Only deepen the soil below the opening. The rim supports the same
+    // hands at every upgrade, so the top must stay at the same height.
+    const k=j*n+i,base=points[3*k+1];
+    const y=base>0?base*DEPTH/depth:base;
     pos.setY(k,y-(y+DEPTH)*near*cut*.89);
    }
   }
@@ -91,7 +94,7 @@ export function excavation(){
   hole.visible=open>.01;
   if(hole.visible){
    hole.position.fromArray(center);hole.scale.set(open*(center[3]??RADIUS)/RADIUS,open,open*(center[4]??RADIUS)/RADIUS);
-   shell.scale.y=depth/DEPTH;section(center,cut);
+   shell.scale.y=depth/DEPTH;section(center,cut,depth);
   }
  }};
 }

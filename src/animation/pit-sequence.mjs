@@ -14,7 +14,8 @@ export function pitSchedule(plan){
  const span=1.68+1.26*depth;
  const lead=k===4?windowEnd(plan)+.54:k<4?at+2.17+(k===3?SECOND_BURST:0):
   k===PATROL?at+.72:k===SQUAD?at+squadTime.wake:k===GHOST?at+ghostTime.wake:Infinity;
- const climb=k===SQUAD?.78*span:k===PATROL?.92*span:span;
+ // A prone actor has to roll onto a knee before the first pull.
+ const climb=k===SQUAD?2.45+.77*depth:k===GHOST?span+.59:k===PATROL?.92*span:span;
  const out=lead+climb;
  const pair=TYPES[plan.actorId]?.car,rider=isRider(plan.actorId);
  const variant=(plan.take??Number(plan.key?.slice(1)))||0;
