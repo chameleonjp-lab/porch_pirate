@@ -480,6 +480,38 @@ test('report highlights only affordable level increases and never buys on entry'
  }
 });
 
+test('garage shows and charges each range price once in all languages, then stops at Lv 5',async()=>{
+ const {languages,setLanguage,keepUnits,n,fmt}=await import('../src/i18n/index.mjs');
+ try{
+  for(const [code,,pack] of languages){
+   setLanguage(code);
+   let cash=14500;
+   await auditHome({day:1,owned:[0],cash});
+   get('openShop').click();
+   const offer=()=>get('dialogBody').children.find(g=>g.children[0]?.textContent===pack.range)
+    .children[1].children[1];
+   for(const [i,cost] of [1300,2400,4200,6600].entries()){
+    const buy=offer(),price=n(cost)+' pt',level=fmt(pack.antenna,{n:i+1});
+    assert.equal(buy.textContent,keepUnits(price),code);
+    assert.equal(buy.attr['aria-label'],level+' → '+(i+2)+'　'+price,code);
+    assert.equal(buy.disabled,false);
+    const before=writes.length;
+    buy.click();buy.click();await Promise.resolve();
+    cash-=cost;
+    const saved=fromJSON(raw);
+    assert.equal(writes.length,before+1);
+    assert.equal(saved.cash,cash);
+    assert.equal(saved.antenna,i+1);
+    assert.equal(saved.load,1);
+   }
+   assert.equal(cash,0);
+   assert.equal(offer().textContent,keepUnits(pack.max));
+   assert.equal(offer().disabled,true);
+   modalButton(keepUnits(pack.close)).click();
+  }
+ }finally{setLanguage('ja')}
+});
+
 test('a report follows other tabs without repeating a payout or changing the score',async()=>{
  await auditHome({day:1,owned:[0],cash:3200});
  get('begin').click();
