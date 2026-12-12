@@ -60,12 +60,12 @@ function controls(panel){
 
 test('one result action shares a prepared file and text without putting post copy or links in the report',async()=>{
  const b=browser(),panel=b.show(),{area,send}=panel;
- assert.deepEqual(area.children.map(el=>el.tag),['img','small']);
+ assert.deepEqual(area.children.map(el=>el.tag),['img']);
  assert.equal(send.textContent,'結果をシェア');
  assert.equal(send.disabled,true);assert.deepEqual(b.encode(),[1200,630,'image/jpeg',.9]);
  assert.deepEqual(b.images,[shot.image]);assert.ok(b.painted.includes('5,432 pt'));
  b.finish();
- const [image,status]=area.children;
+ const [image]=area.children,{status}=panel;
  assert.equal(send.disabled,false);assert.ok(image.src.startsWith('blob:'));
  await Promise.all([send.click(),send.click()]);
  assert.equal(b.sent.length,1);assert.equal(b.copied.length,0);
@@ -105,14 +105,19 @@ test('file-only, text-only and clipboard fallbacks need no extra result controls
   if(mode==='file')assert.ok(b.sent[0].files[0]&&!b.sent[0].text);
   if(mode==='text')assert.deepEqual(b.sent,[{text:shareMessage(url,result).text}]);
   if(mode==='clipboard')assert.deepEqual(b.copied,[shareMessage(url,result).text]);
-  assert.equal(panel.area.children.length,2);
-  assert.doesNotMatch(panel.area.children[1].textContent,/https:|#Pouch|投稿文をコピー$/);
+  assert.equal(panel.area.children.length,1);
+  assert.doesNotMatch(panel.status.textContent,/https:|#Pouch|投稿文をコピー$/);
   panel.dispose();
  }
 });
+test('keep the link if the recipient accepts text or files but rejects the combination',async()=>{
+ const b=browser();b.nav.canShare=data=>!(data.files&&data.text);
+ const p=b.show();b.finish();await p.send.click();
+ assert.deepEqual(b.sent,[{text:shareMessage(url,result).text}]);p.dispose();
+});
 test('cancellation and failure keep the same button ready for another attempt',async()=>{
  const b=browser(),p=b.show();b.finish();
- const status=p.area.children[1];
+ const status=p.status;
  b.nav.share=async()=>{throw new DOMException('cancel','AbortError')};await p.send.click();
  assert.equal(status.textContent,'');assert.equal(p.send.disabled,false);
  b.nav.share=async()=>{throw Error('blocked')};await p.send.click();

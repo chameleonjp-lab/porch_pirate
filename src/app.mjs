@@ -390,6 +390,7 @@ function showReport(body,grade){
  const summaryLabel=dayLabel(String(day.n).padStart(2,'0'))+
   (devil?' / '+L.special:' · '+n(shown)+' pt · '+fmt(L.rankText,{rank:grade}));
  paintUI([]);setModal('summary',summaryLabel,devil?achievement():L.report,body,actions);
+ if(sharing)ui.dialogActions.append(sharing.status);
  if(!devil){
   try{disposeAd=mountResultAd?.(ui.dialogBody,L)}catch{/* The result must remain usable. */}
   ui.dialog.scrollTop=0;

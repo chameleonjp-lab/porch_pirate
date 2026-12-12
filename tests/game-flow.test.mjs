@@ -13,6 +13,7 @@ class E extends EventTarget {
  showModal(){this.open=true;}
  close(){this.open=false;}
  click(){if(!this.disabled)this.dispatchEvent(new Event('click'));}
+ remove(){}
  getContext(){return null;}
  getBoundingClientRect(){return {width:402,height:700};}
 }
@@ -21,6 +22,16 @@ const frames=new Map(),ids=new Map(),writes=[];
 const get=id=>{if(!ids.has(id))ids.set(id,new E(id));return ids.get(id);};
 const doc=new EventTarget();
 Object.assign(doc,{hidden:false,body:{classList:{toggle(){}}},getElementById:get,createElement:k=>new E(k)});
+get('scene').ownerDocument=doc;
+doc.defaultView={navigator:{}};
+doc.querySelector=()=>null;
+const checkReportActions=()=>{
+ const actions=get('dialogActions').children.filter(e=>e.tag==='button');
+ assert.deepEqual(actions.map(b=>b.textContent),['次の日の準備へ','ガレージ','結果をシェア']);
+ assert.equal(actions[2].disabled,false);
+ const panel=get('dialogBody').children.find(e=>e.className==='share-result');
+ assert.deepEqual(panel.children.map(e=>e.tag),['img']);
+};
 globalThis.document=doc;globalThis.window=new EventTarget();
 Object.defineProperty(globalThis,'performance',{value:{now:()=>stamp},configurable:true});
 globalThis.matchMedia=()=>({matches:false});
@@ -73,6 +84,7 @@ test('actual game: one double for the crew, visibility pauses timer, no extra aw
  assert.ok(step(60,()=>get('dialogTitle').textContent==='監視レポート'));
  assert.equal(writes.length,1);
  assert.equal(starts,1,'visitors, pause, resume and reporting do not start a new day');
+ checkReportActions();
  assert.equal(writes[0].day,11);
  assert.equal(writes[0].best,9876);
  step(6);assert.equal(writes.length,1);
@@ -336,6 +348,7 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  assert.match(get('recapNote').textContent,/具現化した悪意.*-10,000/);
  assert.ok(step(52,()=>get('dialog').open));
  assert.match(get('dialogTitle').textContent,/具現化した悪意/);
+ checkReportActions();
  assert.equal(get('dialogBody').children[0].children[0].textContent,'-SS');
  assert.equal(fromJSON(raw).cash,900);assert.equal(fromJSON(raw).bestV2,7481);
  assert.equal(fromJSON(raw).day,13);

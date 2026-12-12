@@ -566,8 +566,8 @@ body:not(.watching) .camera{min-width:0}
 .report #dialogBody{margin-top:12px}
 .report .dialog-actions,.report .share-result{grid-template-columns:minmax(0,1fr)}
 .report .dialog-actions .send-photo{min-height:48px}
-.report .share-result:has(img[hidden]):has(small:empty){display:none}
-.report .share-result small:empty{display:none}
+.report .share-result:has(img[hidden]),.share-status:empty{display:none}
+.share-status{font-size:.9rem;color:var(--muted);text-align:center;overflow-wrap:anywhere}
 #rulesOverview{margin-top:12px}
 .result-ad{
  margin:0 calc(-1 * var(--sheet-pad)) 22px;

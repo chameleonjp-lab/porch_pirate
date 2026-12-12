@@ -236,7 +236,7 @@ export function shareReport(ui,photo,day,score,rank){
  const area=doc.createElement('div');area.className='share-result';
  const image=doc.createElement('img');image.alt=alt;image.width=1200;image.height=630;image.hidden=true;
  const status=doc.createElement('small');status.setAttribute('role','status');
- area.append(image,status);
+ status.className='share-status';area.append(image);
  const send=doc.createElement('button');send.className='send-photo';
  send.textContent=L.sharing[2];send.disabled=true;
  let current=true,objectURL,payload;
@@ -270,6 +270,8 @@ export function shareReport(ui,photo,day,score,rank){
   try{
    const name='porch-day-'+day+(blob.type==='image/png'?'.png':'.jpg');
    payload=filePayload(nav,new File([blob],name,{type:blob.type}),message.text);
+   // Keep the link if a browser accepts text and files separately.
+   if(payload&&!payload.text&&nav.canShare({text:message.text}))payload={text:message.text};
   }catch{/* Text sharing still works on browsers without File. */}
  }
  const picture=photo??{image:ui.scene.querySelector('canvas.background')};
@@ -278,5 +280,5 @@ export function shareReport(ui,photo,day,score,rank){
   if(!scoreCard(card,picture,logo,day,score,rank))throw Error('card');
   card.toBlob(ready,'image/jpeg',.9);
  }catch{ready(null)}
- return {area,send,dispose};
+ return {area,send,status,dispose};
 }
