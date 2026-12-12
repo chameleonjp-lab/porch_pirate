@@ -30,5 +30,6 @@ test('the public game and its guide have no preview route',async()=>{
  const app=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(html+app,/\.\/review\//);
  assert.doesNotMatch(app,/今だ！|自宅の外まで待つ|dataset\.(perfect|edge)/);
- assert.match(app,/清掃費/);
+ assert.match(app,/L\.cleanup/);
+ assert.equal((await import('../src/i18n/ja.mjs')).default.cleanup,'清掃費');
 });

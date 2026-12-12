@@ -32,22 +32,23 @@
 <main class="shell"><div class="frame">
 <div class="guides" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <header class="top">
+ <button id="language" aria-haspopup="dialog" data-aria="language">🌏language</button>
  <div class="camera"><i></i> REC <span id="locationName">緑の住宅街</span></div>
  <div class="tools"><span class="balance"><i aria-hidden="true">P</i><strong id="cash">0 pt</strong></span>
- <button id="shareHome" aria-label="ゲームをシェア" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-4.5 4.5L12 2l4.5 4.5M6 10H4v11h16V10h-2"/></svg><span>シェア</span></button>
+ <button id="shareHome" data-aria="shareGame" aria-label="ゲームをシェア" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-4.5 4.5L12 2l4.5 4.5M6 10H4v11h16V10h-2"/></svg><span data-label="share">シェア</span></button>
  <button id="sound" aria-label="音あり" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z"/><path class="waves" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
- <button id="controls" aria-label="一時停止とメニュー" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button></div>
+ <button id="controls" data-aria="menu" aria-label="一時停止とメニュー" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button></div>
 </header>
-<section class="studio" aria-label="監視ゲーム">
+<section class="studio" data-aria="game" aria-label="監視ゲーム">
  <div class="feed">
-  <div id="scene" tabindex="-1" aria-label="架空の玄関、前庭と路肩のカメラ映像"></div>
+  <div id="scene" tabindex="-1" data-aria="scene" aria-label="架空の玄関、前庭と路肩のカメラ映像"></div>
   <div id="colorLayer" aria-hidden="true"></div><div class="lensrim" aria-hidden="true"></div><p id="reaction" class="reaction" hidden></p>
  </div>
  <div class="stats"><strong id="day">DAY 01</strong><span id="visit"></span><b><span id="score">0</span> pt</b></div>
  <div class="shortcuts"><button id="zoom" hidden aria-pressed="false">ズーム</button><button id="speed" disabled aria-pressed="false">通常速度</button></div>
  <div class="console">
   <p id="recapNote" class="recap-note" hidden></p>
-  <div class="readout"><span id="target" hidden></span><progress id="signal" value="0" max="100" aria-label="信号"></progress><span id="signalText">—</span></div>
+  <div class="readout"><span id="target" hidden></span><progress id="signal" value="0" max="100" data-aria="signal" aria-label="信号"></progress><span id="signalText">—</span></div>
   <div class="live-actions">
   <button id="pit" disabled hidden>落とし穴</button>
   <button id="trigger" disabled>待機中</button></div>
@@ -62,11 +63,11 @@
    <img src="./assets/art/wordmark.svg" alt="置き配トラップ | Porch Pirate" width="580" height="390">
   </h1>
   <div class="menu">
-   <div class="loadout"><label class="field"><svg aria-hidden="true"><use href="#paint"/></svg><span id="paintLevel">装備 Lv 1</span><select aria-label="箱の中身" id="kit" disabled><option value="0">インク</option></select></label>
-    <button id="paintPick" hidden><i class="pigment" aria-hidden="true"></i>色</button>
+   <div class="loadout"><label class="field"><svg aria-hidden="true"><use href="#paint"/></svg><span id="paintLevel">装備 Lv 1</span><select data-aria="box" aria-label="箱の中身" id="kit" disabled><option value="0">インク</option></select></label>
+    <button id="paintPick" hidden><i class="pigment" aria-hidden="true"></i><span data-label="color">色</span></button>
    </div>
    <button class="primary" id="begin" disabled>読み込み中…</button>
-   <div class="links"><button id="openShop"><svg aria-hidden="true"><use href="#garage"/></svg>ガレージ</button><button id="rules"><svg aria-hidden="true"><use href="#book"/></svg>遊び方</button></div>
+   <div class="links"><button id="openShop"><svg aria-hidden="true"><use href="#garage"/></svg><span data-label="garage">ガレージ</span></button><button id="rules"><svg aria-hidden="true"><use href="#book"/></svg><span data-label="rules">遊び方</span></button></div>
   </div>
  </div>
 </section>

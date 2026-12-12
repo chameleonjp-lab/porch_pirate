@@ -1,3 +1,4 @@
+import {L} from '../i18n/index.mjs';
 import {DEVIL} from '../game/devil.mjs';
 import {faint,terrorPlan} from './faint.mjs';
 // A performance has its own clock. The route, steering and door clocks are
@@ -12,10 +13,10 @@ import {smooth,lerp,mix,angle,offset} from './stride.mjs';
 export const reactions=['protest','panic','duck','stare','curse','shout'];
 const scripts={
  // Start of spoken line, end of acting, initial cry.
- protest:[1.08,3.47,'おいっ！'], panic:[.93,3.40,'うわああっ！'],
- duck:[1.03,3.89,'うわっ！'], stare:[1.83,3.78,'……'],
- curse:[1.16,3.51,'はあっ！？'], shout:[.94,3.23,'うわああっ！'],
- cabin:[.97,3.18,'うわっ！']
+ protest:[1.08,3.47,0], panic:[.93,3.40,1],
+ duck:[1.03,3.89,2], stare:[1.83,3.78,3],
+ curse:[1.16,3.51,4], shout:[.94,3.23,5],
+ cabin:[.97,3.18,6]
 };
 export function performanceFor(a,cue,turn=0,override){
  const sex=['impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
@@ -26,10 +27,11 @@ export function performanceFor(a,cue,turn=0,override){
  const role=override||reactions[turn%reactions.length];
  const options=Object.keys(readings).filter(k=>k[0]===sex&&readings[k][2]===role);
  const key=Number.isInteger(cue?.take)?sex+String(cue.take).padStart(2,'0'):options[turn%options.length]||sex+'07';
- const [text,mouth,direction,feeling,english]=readings[key];
+ const [,mouth,direction,feeling,english]=readings[key];
  let kind=boarding?'cabin':override||direction;
  if(kind==='duck'&&(riding||cue?.kit===4||TYPES[a.id]?.car&&a.local>TYPES[a.id].dur-2.25))kind='panic';
- const [start,min,cry]=scripts[kind];
+ const [start,min,cryIndex]=scripts[kind];
+ const cry=L.cries[cryIndex],text=L.lines[Number(key.slice(1))];
  const rate=a.id==='scout'?.95:a.id==='boss'?.94:a.id==='scooter'?1.04:1;
  const delay=Math.max(start,cue?.kit===3?SECOND_BURST+.49:0,cue?.kit===4?1.25:0);
  const pit=cue?.kit===4;

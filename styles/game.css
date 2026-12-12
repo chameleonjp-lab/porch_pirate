@@ -369,7 +369,7 @@ dialog:has(.storeGroup) .dialog-actions{position:sticky;bottom:0;background:line
 .paintSample{display:flex;position:relative;isolation:isolate;align-items:center;min-height:90px;background:linear-gradient(112deg,#050e1d 40%,#243950 65%,#6e879b);border:1px solid #d2eeff33;border-radius:12px;overflow:hidden;padding:12px 14px}
 .paintSample strong,.paintSample span{display:block;text-shadow:0 1px 4px #01070eff}
 .paintSample strong{font-size:1.125rem}.paintSample span{font-weight:800;color:#ffe285}
-.paintSample canvas{width:51%;position:absolute;right:-3px;z-index:-1}
+.paintSample canvas{width:51%;position:absolute;right:0;z-index:-1}
 .paintChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0;gap:7px}
 .paintChoice{flex-direction:column;gap:4px;padding:10px 0 8px;color:#edf5ff;border:1.5px solid #adc9e339;font-size:.89rem;letter-spacing:-.025em}
 .paintChoice .pigment{width:30px;height:30px;margin-bottom:3px}
@@ -424,3 +424,108 @@ dialog:has(.devilStamp) h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
 dialog:has(.devilStamp) .share-result :is(a,.send-photo){background:#381a28;border-color:#d99399}
 dialog:has(.devilStamp) .share-result :is(small,.post-text span){color:#efc9c9}
 dialog:has(.devilStamp) .primary{background:#ffbcab;border-color:#ffded3;box-shadow:0 4px #a44651}
+
+/* Keep language selection available on the cover, outside the game controls. */
+#language{pointer-events:auto;flex:none;gap:0;min-height:44px;padding:6px 13px;
+ font:700 .91rem/1.2 system-ui,sans-serif;border-radius:24px;background:#081522ed;
+ border-color:#c3e9ff80;box-shadow:0 2px 7px #05081244}
+.watching #language,.report #language{display:none}
+body:not(.watching) .camera{margin-inline:14px auto;letter-spacing:0}
+.languages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:8px}
+.languages button{font-size:.94rem;padding:8px 5px;line-height:1.3}
+.languages [aria-pressed=true]{border-color:#50e6ff;color:#9ef1ff;background:#12364a;box-shadow:inset 0 0 0 1px #50e6ff}
+dialog:has(.languages) .dialog-actions{position:sticky;bottom:0;margin-top:8px;background:#0c1727;padding:6px 0}
+@container game (width < 830px){
+ body:not(.watching) .camera{display:none}
+}
+@container game (width < 415px){
+ #language{font-size:.8rem;padding-inline:8px}
+ .top{left:calc(var(--left) + 6px);right:calc(var(--right) + 6px)}
+ .balance{font-size:.78rem;letter-spacing:0}
+ .tools{gap:5px}
+}
+@container game (width < 360px){
+ #language{font-size:.77rem;padding-inline:6px}
+ .balance{font-size:.68rem}
+ .top{left:12px;right:12px}
+ .tools{gap:4px}
+ .tools #shareHome,.tools #sound{min-width:44px;width:44px;min-height:44px}
+ .languages{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .languages button{font-size:.86rem}
+}
+
+/* Wrap phrases at native word boundaries. Never separate a total from its unit. */
+.sheet,.menu,.studio{line-break:strict;overflow-wrap:break-word}
+:lang(ko){word-break:keep-all}
+.sheet p,.detail small{text-wrap:pretty}
+button,.reaction,.recap-note,dialog h2,.storeGroup h3,.detail>span,summary,.share-intent{text-wrap:balance}
+.sheet button,.links button,#begin,#trigger,#pit,#target{white-space:normal;line-height:1.3;min-width:0}
+.sheet :is(button,span,a,small,strong,h2,h3),.menu,.links,.links span{min-width:0;max-width:100%}
+.links button{padding:6px 5px;gap:6px}
+#trigger{flex:1 1 0;padding-inline:6px}
+#pit{max-width:40%;padding-inline:7px}
+#signalText,.detail>strong,.storeGroup button:not(.owned),.paintChoice small,.balance{white-space:nowrap}
+#target{font-family:system-ui,sans-serif}
+.storeGroup .detail button{max-width:41%;font-size:.86rem}
+.storeGroup .detail button:not(.owned){min-width:max-content}
+.storeGroup .detail .owned{white-space:normal}
+.sheet :is(button,small,span,h2,h3){overflow-wrap:anywhere}
+.sheet .upgradePreview>div{grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;white-space:normal}
+.upgradePreview>div>:not(:first-child){white-space:nowrap}
+.sheet .paintChoices{grid-template-columns:repeat(auto-fit,minmax(min(95px,100%),1fr))}
+.paintChoice{padding-inline:3px}
+.sheet .colorShop{flex-wrap:wrap}
+dialog:has(.paintChoices) .points{position:static}
+.devilStamp span{letter-spacing:0}
+@container game (width < 535px) or (aspect-ratio >= 13/10){
+ .field{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0 0 0 10px}
+ .field svg{display:none}
+ #paintLevel{position:absolute;top:4px;left:10px;pointer-events:none;font-size:.76rem;line-height:1.2}
+ #kit{width:100%;padding:17px 27px 2px 0;min-height:46px;font-size:1rem;text-align:left;text-align-last:left;background-position:calc(100% - 8px) center}
+ #kit:disabled{padding-right:0}
+ .field:has(select:enabled){cursor:pointer}
+ .stats{gap:6px;letter-spacing:0;font-size:.83rem}
+ .live-actions{flex-wrap:nowrap}
+ #trigger,#pit{font-size:.91rem}
+}
+@container game (width < 460px){
+ #begin{font-size:1.1rem;letter-spacing:0}
+ .links button{font-size:.9rem}
+ .links svg{display:none}
+ .stats{font-size:.79rem}
+ .sheet .upgradePreview>div{grid-template-columns:1fr auto 1fr;gap:1px 10px}
+ .upgradePreview span:first-child{grid-column:1/-1;font-weight:650}
+ .upgradePreview>div>strong{grid-column:3}
+ .upgradePreview span:nth-child(2){text-align:left}
+ .upgradePreview>div:has(>strong:nth-child(2)){display:flex;justify-content:space-between}
+ .sheet .upgradePreview{gap:7px}
+ .sheet .paintChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sheet .detail{gap:7px}
+ .storeGroup .detail button{font-size:.8rem;padding-inline:5px}
+ dialog h2{font-size:1.38rem}
+ .share-result .share-controls{grid-template-columns:minmax(0,1fr)}
+ .sheet .detail small{font-size:.82rem}
+}
+@container game (width < 375px){
+ .links button{font-size:.82rem}
+ #paintPick{font-size:.81rem;gap:4px}
+ #paintPick .pigment{width:16px;height:16px}
+ #trigger,#pit{font-size:.84rem}
+ .sheet .detail:has(>button){flex-wrap:wrap;align-items:end}
+ .storeGroup .detail>span{flex:1 1 140px}
+ .storeGroup .detail button{margin-left:auto}
+ .devilStamp{column-gap:8px}
+}
+/* Short landscape displays reserve extra room for the guide label. */
+@container game (height < 335px) and (width >= 555px){
+ .cover .intro{width:min(61cqw,420px)}
+ .menu{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+ .links button{font-size:.82rem;line-height:1.2}
+ .links #rules{flex:1.28}
+ #begin{padding-inline:5px;letter-spacing:0;font-size:.95rem}
+}
+@container game (height >= 335px) and (width >= 555px) and (height < 455px){
+ .cover .intro{width:max(282px,min(45cqw,84cqh))}
+ .links svg{display:none}
+}
+.links button span{overflow-wrap:normal}

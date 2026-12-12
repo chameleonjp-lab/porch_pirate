@@ -1,4 +1,5 @@
-import {DEVIL,DEVIL_TITLE,DEVIL_RANK,devilTime} from '../game/devil.mjs';
+import {L,locale,fmt,dayLabel,periodLabel,achievement} from '../i18n/index.mjs';
+import {DEVIL,DEVIL_RANK,devilTime} from '../game/devil.mjs';
 import {gameURL} from './public-url.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
 import {project,VIEW} from '../render/doorcam.mjs';
@@ -96,15 +97,15 @@ export function scoreCard(canvas,picture,logo,day,score,rank){
  fade.addColorStop(0,bg);fade.addColorStop(1,bg+'00');
  g.fillStyle=fade;g.fillRect(554,0,140,630);
  if(logo?.naturalWidth)g.drawImage(logo,68,10,426,286);
- else {g.fillStyle='white';g.font='900 62px sans-serif';g.fillText('置き配トラップ',42,186)}
+ else {g.fillStyle='white';g.font='900 62px sans-serif';g.fillText(locale==='ja'?'置き配トラップ':'Porch Pirate',42,186)}
  g.fillStyle='#e0eeff';g.font='bold 40px system-ui,sans-serif';
- g.fillText('DAY '+day+(picture.period?'  /  '+picture.period:''),60,339,480);
+ g.fillText(dayLabel(day)+(picture.period?'  /  '+periodLabel(picture.period):''),60,339,480);
  g.fillStyle=devil?'#ff6475':'#ffcf4a';g.font='900 80px system-ui,sans-serif';
  g.fillText(score+' pt',56,438,480);
  g.fillStyle=devil?'#ffb2ae':'#40e4fa';g.font='800 45px system-ui,sans-serif';
- g.fillText('RANK '+rank,59,508,472);
+ g.fillText(fmt(L.rankText,{rank}),59,508,472);
  g.fillStyle='white';g.font='bold 39px system-ui,sans-serif';
- g.fillText(devil?DEVIL_TITLE:KITS[picture.kit]?.name??'監視レポート',60,584,472);
+ g.fillText(devil?L.devilTitle:L.kits[picture.kit]??L.report,60,584,472);
  return true;
 }
 export function filePayload(nav,file,text){
@@ -114,15 +115,17 @@ export function filePayload(nav,file,text){
  try{if(nav.canShare({files:[file]}))return {files:[file]}}catch{}
  return null;
 }
-const title='置き配トラップ | Porch Pirate';
+
 const tags='#置き配トラップ\n#PorchPirate';
 
 // Use a clean game URL, never the location of a preview, query or session.
 export function shareMessage(link,result=null){
  const {day,score,rank,period,kit}=result??{};
- const subtitle=result?'\nDay '+day+'　'+score+' pt（'+rank+'ランク）'+
-  (period&&KITS[kit]?'\n'+period+'の箱　'+KITS[kit].name:''):'';
- const body=title+subtitle+(rank===DEVIL_RANK?'\n称号「'+DEVIL_TITLE+'」':'')+'\n'+tags;
+ const title=locale==='ja'?'置き配トラップ | Porch Pirate':'Porch Pirate';
+ const grade=fmt(L.rankText,{rank});
+ const subtitle=result?'\n'+dayLabel(day)+'　'+score+' pt'+(locale==='ja'?'（'+grade+'）':' · '+grade)+
+  (period&&KITS[kit]?'\n'+fmt(L.boxText,{period:periodLabel(period),item:L.kits[kit]}):''):'';
+ const body=title+subtitle+(rank===DEVIL_RANK?'\n'+achievement():'')+'\n'+tags;
  const url=new URL('./',link).href;
  return {body,text:body+'\n'+url,url,x:'https://twitter.com/intent/tweet?'+new URLSearchParams({text:body,url})};
 }
@@ -138,12 +141,12 @@ function sharePanel(doc,result,description,name){
  const caption=item('div',message.body);caption.className='post-text';caption.tabIndex=0;
  const link=item('span','\n'+message.url);caption.append(link);
  const controls=item('div');controls.className='share-controls';
- const status=item('small','画像を準備しています…');status.setAttribute('role','status');
- const copy=item('button','投稿文をコピー');
- const send=item('button',result?'結果をシェア':'サムネ付きでシェア');send.className='send-photo';send.disabled=true;
- const x=item('a',result?'Xの投稿画面へ（画像は手動で添付）':'Xでリンクをシェア');
+ const status=item('small',L.sharing[0]);status.setAttribute('role','status');
+ const copy=item('button',L.sharing[1]);
+ const send=item('button',result?L.sharing[2]:L.sharing[3]);send.className='send-photo';send.disabled=true;
+ const x=item('a',result?L.sharing[4]:L.sharing[5]);
  x.hidden=!!result;x.href=message.x;x.target='_blank';x.rel='noopener noreferrer';x.className='share-intent';
- const save=item('a','画像を保存');save.download=name;save.target='_blank';save.rel='noopener';save.hidden=true;
+ const save=item('a',L.sharing[6]);save.download=name;save.target='_blank';save.rel='noopener';save.hidden=true;
  controls.append(send,save,copy,x);
  area.append(image,caption,controls,status);
  let current=true,objectURL,abort=null;
@@ -156,19 +159,19 @@ function sharePanel(doc,result,description,name){
  copy.addEventListener('click',async()=>{
   try{
    await nav.clipboard.writeText(message.text);
-   status.textContent='ハッシュタグとURLを含む投稿文をコピーしました。';
+   status.textContent=L.sharing[7];
   }catch{
    const selection=doc.getSelection?.();
    if(selection){const range=doc.createRange();range.selectNodeContents(caption);selection.removeAllRanges();selection.addRange(range)}
-   status.textContent='上の投稿文を選択してコピーしてください。';
+   status.textContent=L.sharing[8];
   }
  });
- const manual='画像を保存して、投稿画面で添付してください。';
+ const manual=L.sharing[9];
  function fail(){
   if(!current)return;
   send.hidden=true;image.hidden=true;copy.className='full';
-  x.hidden=false;x.textContent='Xで投稿文とリンクだけをシェア';
-  status.textContent='画像を準備できませんでした。投稿文はコピーできます。';
+  x.hidden=false;x.textContent=L.sharing[10];
+  status.textContent=L.sharing[11];
  }
  function ready(blob){
   if(!current)return;
@@ -184,12 +187,12 @@ function sharePanel(doc,result,description,name){
   const payload=filePayload(nav,file,message.text);
   if(!payload){
    send.hidden=true;x.hidden=false;
-   status.textContent='このブラウザでは画像を自動添付できません。'+manual;
+   status.textContent=L.sharing[12]+' '+manual;
    return;
   }
   // A result never silently redirects to a text-only web intent.
-  const prompt=payload.text?'画像を添付して共有先を開きます。投稿文が入らない場合はコピーできます。':
-   'この端末は画像だけを渡せます。先に投稿文をコピーしてください。';
+  const prompt=payload.text?L.sharing[13]:
+   L.sharing[14];
   status.textContent=prompt;
   send.disabled=false;
   send.addEventListener('click',async()=>{
@@ -200,7 +203,7 @@ function sharePanel(doc,result,description,name){
     status.textContent=prompt;
    }catch(e){
     if(e?.name!=='AbortError'){
-     status.textContent='共有先を開けませんでした。'+manual;x.hidden=false;
+     status.textContent=L.sharing[15]+' '+manual;x.hidden=false;
     }
    }finally{send.disabled=false}
   });
@@ -214,7 +217,7 @@ function sharePanel(doc,result,description,name){
  return {area,dispose,ready,fail,loadThumbnail};
 }
 export function shareHome(doc){
- const panel=sharePanel(doc,null,'置き配トラップ | Porch Pirate のサムネイル','porch-pirate.jpg');
+ const panel=sharePanel(doc,null,L.thumbnail,'porch-pirate.jpg');
  panel.loadThumbnail();
  return panel;
 }
@@ -222,7 +225,8 @@ export function shareReport(ui,photo,day,score,rank){
  const doc=ui.scene.ownerDocument;
  if(!doc)return null;
  const result={day,score,rank,period:photo?.period,kit:photo?.kit};
- const alt=rank===DEVIL_RANK?'悪魔　'+DEVIL_TITLE+'　'+score+' pt（-SSランク）'+(photo?'　モザイクをかけた人物に群がる黒いゴキブリ':''):photo?photo.period+'に'+KITS[photo.kit].name+'が炸裂した場面と今日の得点':'今日の玄関と監視レポート';
+ const alt=rank===DEVIL_RANK?[L.kits[DEVIL],L.devilTitle,score+' pt',fmt(L.rankText,{rank}),photo?L.swarm:''].join(' '):
+  photo?fmt(L.photo,{period:periodLabel(photo.period),item:L.kits[photo.kit]}):L.noPhoto;
  const panel=sharePanel(doc,result,alt,'porch-day-'+day+'.jpg');
  // Misses and pit-only days still have a score. Use the real empty porch
  // rather than attributing a hit to someone who was never splashed.
