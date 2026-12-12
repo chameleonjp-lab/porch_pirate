@@ -3,6 +3,7 @@ export default {
   "ad": "Anúncio",
   "restored": "O jogo restaurado foi mantido. Este resultado não foi salvo.",
   "dayLimit": "Último dia. Você pode bater seu recorde sem alterar seu saldo.",
+  "overview": "Porch Pirate Trap é um jogo 3D grátis para uma pessoa. Vigie a entrada pela câmera no navegador e escolha quando ativar a caixa.",
   "language": "Idioma",
   "close": "Fechar",
   "shareGame": "Compartilhar jogo",
@@ -269,7 +270,7 @@ export default {
     "Só é possível compartilhar a imagem. Copie o texto antes.",
     "Não foi possível abrir o menu de compartilhamento."
   ],
-  "thumbnail": "Miniatura de Porch Pirate",
+  "thumbnail": "Miniatura de Porch Pirate Trap",
   "swarm": "Baratas pretas cobrem uma pessoa pixelada",
   "photo": "{period} · Ativação de {item} e pontos de hoje",
   "noPhoto": "Varanda e relatório de hoje",

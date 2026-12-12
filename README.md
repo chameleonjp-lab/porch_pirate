@@ -1,1 +1,1 @@
-# 置き配トラップ | Porch Pirate
+# 置き配トラップ〜Porch Pirate Trap〜

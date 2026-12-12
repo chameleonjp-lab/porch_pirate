@@ -5,8 +5,8 @@ export function renderPage(html,configured){
  // GitHub may report http while a certificate is being provisioned.
  const url=String(configured).replace(/^http:/,'https:').replace(/\/?$/,'/');
  if(!sites.some(site=>url===site+project))throw Error('Unexpected Pages URL: '+url);
- const original=sites[0]+project;
- if(html.split(original).length!==6)throw Error('Check canonical, Open Graph and X metadata');
+ const original=sites[1]+project;
+ if(html.split(original).length!==8)throw Error('Check canonical, Open Graph X and JSON-LD metadata');
  return html.replaceAll(original,url);
 }
 

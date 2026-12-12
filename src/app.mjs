@@ -43,8 +43,9 @@ function row(label,value,cls=''){const r=document.createElement('div');r.classNa
 function paragraph(text){const p=document.createElement('p');p.textContent=keepUnits(text);return p}
 function setModal(type,label,title,body,actions){
  const scroll=ui.dialog.open&&type==='shop'&&modalType===type?ui.dialog.scrollTop:0;
+ $('rulesOverview').hidden=type!=='rules';
  modalType=type;ui.dialogEyebrow.textContent=label;ui.dialogTitle.textContent=title;ui.dialogBody.replaceChildren(...body);ui.dialogActions.replaceChildren(...actions);
- // Start a long report at the photo. WebKit can scroll to a focused
+ // Start a long report at its heading. WebKit can scroll to a focused
  // next-day button after showModal, even after scrollTop is reset.
  ui.dialogTitle.autofocus=type==='summary';
  if(type==='summary')ui.dialogTitle.tabIndex=-1;
@@ -137,7 +138,7 @@ function openRules(){
  const ranks=grades.slice(1).map(g=>locale==='ja'?g.rank+'が'+points(g.min):g.rank+' '+n(g.min)).join(locale==='ja'?'、':' · ');
  const body=L.guide.map(text=>paragraph(fmt(text,{ranks})));
  body[2].className='cleanupWarning';
- setModal('rules','PORCH PIRATE',L.rules,body,[button(L.close,()=>{closeModal();paused=false;scheduleFrame()},true)]);
+ setModal('rules','PORCH PIRATE TRAP',L.rules,body,[button(L.close,()=>{closeModal();paused=false;scheduleFrame()},true)]);
 }
 function upgradePreview(lv,full){
  const preview=document.createElement('div');
@@ -224,7 +225,7 @@ function openShop(message=''){
   }
   body.push(group);
  });
- setModal('shop','PORCH PIRATE',L.garage,body,[button(L.close,closeModal,true)]);
+ setModal('shop','PORCH PIRATE TRAP',L.garage,body,[button(L.close,closeModal,true)]);
  if(message){ui.dialog.scrollTop=0;warn(message)}
 }
 function actorsNow(){
@@ -349,7 +350,7 @@ function summary(){
   else if(repeated)body.push(paragraph(L.settled));
   else if(credit>total)body.push(paragraph(L.floor));
   if(progress.warning)body.push(paragraph(progress.warning));
-  showReport(body,grade,atLimit||restored);return;
+  showReport(body,grade);return;
  }
  const debut={4:L.vehicles[0],7:L.vehicles[1],10:L.vehicles[2]}[data.day];
  const body=[row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
@@ -377,22 +378,19 @@ function summary(){
   for(const p of r.parts.filter(p=>p.value<0))d.append(row(L.cleanup+'　'+partName(p.key),points(p.value),'loss'));
   body.push(d)
  }
- showReport(body,grade,atLimit||restored);
+ showReport(body,grade);
 }
-function showReport(body,grade,stay){
+function showReport(body,grade){
  const devil=grade===DEVIL_RANK;
- const actions=[button(stay?L.home:L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),
-  button(L.goGarage,()=>{closeModal();setupHome();openShop()})];
- if(devil)actions.push(button(data.sound?L.mute:L.unmute,e=>{
-  ui.sound.click();
-  if(data.sound)sounds.fanfare(grade);
-  e.currentTarget.textContent=data.sound?L.mute:L.unmute;
- }));
+ const actions=[button(L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),
+  button(L.garage,()=>{closeModal();setupHome();openShop()})];
+ if(sharing)actions.push(sharing.send);
  // Keep the dialog's accessible heading, including when the ad is blocked.
  ui.dialogTitle.className=devil?'':'sr';
  const summaryLabel=dayLabel(String(day.n).padStart(2,'0'))+
   (devil?' / '+L.special:' · '+n(shown)+' pt · '+fmt(L.rankText,{rank:grade}));
  paintUI([]);setModal('summary',summaryLabel,devil?achievement():L.report,body,actions);
+ if(sharing)ui.dialogActions.append(sharing.status);
  if(!devil){
   try{disposeAd=mountResultAd?.(ui.dialogBody,L)}catch{/* The result must remain usable. */}
   ui.dialog.scrollTop=0;
@@ -430,7 +428,7 @@ function showPause(){
  ];
  if(data.zoom)actions.splice(2,0,button(zoomOn?L.unzoom:L.zoom,e=>{zoomOn=!zoomOn;e.currentTarget.textContent=zoomOn?L.unzoom:L.zoom;paintUI(actorsNow())}));
  const note=displayLost?L.lostNote:L.pauseNote;
- setModal('pause','PORCH PIRATE',displayLost?L.lost:L.paused,[row(L.score,ui.score.textContent+' pt'),row(L.signal,ui.signalText.textContent),paragraph(note)],actions);
+ setModal('pause','PORCH PIRATE TRAP',displayLost?L.lost:L.paused,[row(L.score,ui.score.textContent+' pt'),row(L.signal,ui.signalText.textContent),paragraph(note)],actions);
 }
 function setSpeed(){if(!['play','recap'].includes(phase)||paused)return;speed=!speed;paintUI(actorsNow())}
 function paintUI(as){
@@ -560,12 +558,12 @@ language.addEventListener('click',()=>{
   choice.setAttribute('aria-pressed',String(code===locale));
   list.append(choice);
  }
- setModal('language','PORCH PIRATE',L.language,[list],[button(L.close,closeModal)]);
+ setModal('language','PORCH PIRATE TRAP',L.language,[list],[button(L.close,closeModal)]);
 });
 $('shareHome').addEventListener('click',()=>{
  if(phase!=='home'||ui.dialog.open)return;
  sharing=shareHome(document);
- setModal('share','PORCH PIRATE',L.shareGame,[sharing.area],[button(L.close,closeModal)]);
+ setModal('share','PORCH PIRATE TRAP',L.shareGame,[sharing.area],[button(L.close,closeModal)]);
 });
 ui.controls.addEventListener('click',togglePause);
 ui.trigger.addEventListener('click',()=>fire());

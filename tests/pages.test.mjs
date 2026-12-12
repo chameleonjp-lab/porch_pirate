@@ -10,13 +10,13 @@ test('publish the correct static URL and image before and after migration',()=>{
  for(const base of [old,next]){
   for(const configured of [base,base.slice(0,-1),base.replace('https:','http:')]){
    const output=renderPage(html,configured);
-   assert.equal(output.split(base).length,6);
+   assert.equal(output.split(base).length,8);
    assert.ok(output.includes('rel="canonical" href="'+base+'"'));
    assert.ok(output.includes('"og:url" content="'+base+'"'));
    for(const key of ['og:image','og:image:secure_url','twitter:image']){
-    assert.ok(output.includes('"'+key+'" content="'+base+'assets/art/share-frame.jpg"'));
+    assert.ok(output.includes('"'+key+'" content="'+base+'assets/art/share-frame.jpg?v=2"'));
    }
-   assert.equal(output.replaceAll(base,old),html);
+   assert.equal(output.replaceAll(base,next),html);
   }
  }
 });
@@ -24,7 +24,7 @@ test('reject unrelated deployment targets and incomplete metadata',()=>{
  for(const base of [undefined,'',next+'other/',next+'?a',next+'#x','https://chameleonjp.com.example/porch_pirate/','https://chameleonjp.com/']){
   assert.throws(()=>renderPage(html,base));
  }
- assert.throws(()=>renderPage(html.replace(old,'./'),next));
+ assert.throws(()=>renderPage(html.replace(next,'./'),next));
 });
 test('the public game and its guide have no preview route',async()=>{
  const app=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
@@ -32,4 +32,22 @@ test('the public game and its guide have no preview route',async()=>{
  assert.doesNotMatch(app,/今だ！|自宅の外まで待つ|dataset\.(perfect|edge)/);
  assert.match(app,/L\.cleanup/);
  assert.equal((await import('../src/i18n/ja.mjs')).default.cleanup,'清掃費');
+});
+
+test('the public title, accessible artwork, rules, game data and social preview agree without running the game',async()=>{
+ const {languages}=await import('../src/i18n/index.mjs');
+ const title='置き配トラップ〜Porch Pirate Trap〜';
+ const logo=await readFile(new URL('../assets/art/wordmark.svg',import.meta.url),'utf8');
+ assert.ok(logo.includes('<title>'+title+'</title>'));
+ for(const base of [old,next]){
+  const page=renderPage(html,base);
+  const data=JSON.parse(page.match(/<script type="application\/ld\+json">([^]*?)<\/script>/)[1]);
+  assert.equal(data['@type'],'VideoGame');assert.equal(data.name,title);
+  assert.equal(data.url,base);assert.equal(data.image,base+'assets/art/share-frame.jpg?v=2');
+  assert.deepEqual(data.inLanguage,languages.map(([code])=>code));
+  for(const piece of ['<title>'+title+'</title>', 'alt="'+title+'"', languages[0][2].overview,
+    'name="description" content="'+data.description+'"', 'property="og:title" content="'+title+'"',
+    'name="twitter:title" content="'+title+'"'])assert.ok(page.includes(piece),piece);
+  assert.doesNotMatch(page,/<script[^>]+src="https?:|<link[^>]+rel="preload"[^>]+share-frame/);
+ }
 });

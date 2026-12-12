@@ -3,6 +3,7 @@ export default {
   "ad": "广告",
   "restored": "为保护已恢复的存档，本次结果未保存。",
   "dayLimit": "已达到天数上限。仍可刷新个人纪录，持有点数保持不变。",
+  "overview": "Porch Pirate Trap 是一款免费的单人 3D 网页游戏。通过门口的摄像头盯紧包裹，选准时机触发机关。",
   "language": "语言",
   "close": "关闭",
   "shareGame": "分享游戏",
@@ -269,7 +270,7 @@ export default {
     "此设备只能分享图片，请先复制文字。",
     "无法打开分享菜单。"
   ],
-  "thumbnail": "Porch Pirate 缩略图",
+  "thumbnail": "Porch Pirate Trap 缩略图",
   "swarm": "成群的黑蟑螂爬满了打着马赛克的人物",
   "photo": "{period} · 触发{item}的瞬间和今日得分",
   "noPhoto": "今天的门廊和监控报告",

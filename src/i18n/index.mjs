@@ -37,6 +37,7 @@ export function initialLanguage(win){
 }
 export let locale='ja',L=ja;
 let numbers=new Intl.NumberFormat('ja');
+export const gameTitle=()=>locale==='ja'?'置き配トラップ〜Porch Pirate Trap〜':'Porch Pirate Trap';
 export const n=value=>numbers.format(value);
 export const fmt=(pattern,values)=>pattern.replace(/\{(\w+)\}/g,(_,id)=>values[id]);
 export const dayLabel=day=>fmt(L.day,{n:day});
@@ -68,7 +69,7 @@ export function setLanguage(code,win){
 }
 export function localize(doc){
  doc.documentElement.lang=locale;
- doc.title=locale==='ja'?'置き配トラップ | Porch Pirate':'Porch Pirate';
+ doc.title=gameTitle();
  for(const node of doc.querySelectorAll('[data-label]'))node.textContent=L[node.dataset.label];
  for(const node of doc.querySelectorAll('[data-aria]'))node.setAttribute('aria-label',L[node.dataset.aria]);
  const lab=doc.getElementById('otherGames');

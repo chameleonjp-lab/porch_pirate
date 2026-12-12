@@ -421,8 +421,8 @@ dialog:has(.devilStamp) h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
 .devilStamp strong{grid-row:span 2;font:italic 900 clamp(2.15rem,11vw,3.6rem)/1 Georgia,serif;color:#ff6378;letter-spacing:-.055em}
 .devilStamp span{color:#ffbfbb;font-size:.8rem;letter-spacing:.12em}
 .devilStamp b{font:800 clamp(1.15rem,5.6vw,1.68rem)/1.1 ui-monospace,monospace;white-space:nowrap}
-dialog:has(.devilStamp) .share-result :is(a,.send-photo){background:#381a28;border-color:#d99399}
-dialog:has(.devilStamp) .share-result :is(small,.post-text span){color:#efc9c9}
+dialog:has(.devilStamp) .send-photo{background:#381a28;border-color:#d99399;color:#fff4ec}
+dialog:has(.devilStamp) .share-status{color:#efc9c9}
 dialog:has(.devilStamp) .primary{background:#ffbcab;border-color:#ffded3;box-shadow:0 4px #a44651}
 
 /* Keep language selection available on the cover, outside the game controls. */
@@ -564,6 +564,11 @@ body:not(.watching) .camera{min-width:0}
 .report .eyebrow{display:block;letter-spacing:.04em;overflow-wrap:anywhere;line-height:1.5}
 .report #dialogTitle.sr{margin:0;padding:0}
 .report #dialogBody{margin-top:12px}
+.report .dialog-actions,.report .share-result{grid-template-columns:minmax(0,1fr)}
+.report .dialog-actions .send-photo{min-height:48px}
+.report .share-result:has(img[hidden]),.share-status:empty{display:none}
+.share-status{font-size:.9rem;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+#rulesOverview{margin-top:12px}
 .result-ad{
  margin:0 calc(-1 * var(--sheet-pad)) 22px;
  display:grid;grid-template-columns:1fr auto;align-items:center;

@@ -3,6 +3,7 @@ export default {
   "ad": "광고",
   "restored": "복원한 기록을 보호하기 위해 이번 결과는 저장하지 않았습니다.",
   "dayLimit": "마지막 날입니다. 최고 기록만 갱신할 수 있고 보유 포인트는 변하지 않습니다.",
+  "overview": "Porch Pirate Trap은 혼자 즐기는 무료 3D 브라우저 게임입니다. 현관 카메라로 택배를 지켜보다가 원하는 순간에 장치를 작동하세요.",
   "language": "언어",
   "close": "닫기",
   "shareGame": "게임 공유",
@@ -269,7 +270,7 @@ export default {
     "이 기기에서는 이미지만 공유할 수 있어요. 글을 먼저 복사하세요.",
     "공유 메뉴를 열지 못했어요."
   ],
-  "thumbnail": "Porch Pirate 미리보기 이미지",
+  "thumbnail": "Porch Pirate Trap 미리보기 이미지",
   "swarm": "모자이크 처리된 인물에게 검은 바퀴벌레 떼가 달라붙은 모습",
   "photo": "{period} · {item} 작동 장면과 오늘 점수",
   "noPhoto": "오늘의 현관과 감시 보고서",

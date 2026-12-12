@@ -3,6 +3,7 @@ export default {
   "ad": "Publicité",
   "restored": "La sauvegarde restaurée est conservée. Ce résultat n’a pas été enregistré.",
   "dayLimit": "Dernier jour. Tu peux battre ton record sans modifier ton solde.",
+  "overview": "Porch Pirate Trap est un jeu 3D gratuit en solo sur navigateur. Surveillez le colis avec la caméra et choisissez quand déclencher le piège.",
   "language": "Langue",
   "close": "Fermer",
   "shareGame": "Partager le jeu",
@@ -269,7 +270,7 @@ export default {
     "Seule l’image peut être partagée. Copie le texte d’abord.",
     "Impossible d’ouvrir le menu de partage."
   ],
-  "thumbnail": "Miniature de Porch Pirate",
+  "thumbnail": "Miniature de Porch Pirate Trap",
   "swarm": "Une nuée de cafards noirs recouvre une silhouette pixellisée",
   "photo": "{period} · Piège activé ({item}) et score du jour",
   "noPhoto": "Perron et rapport du jour",
