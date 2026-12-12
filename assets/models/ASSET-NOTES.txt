@@ -1,0 +1,38 @@
+Human: Elevator Jump public/models/subject-low.glb, commit f82cc203c7029c13177275c33282f011856a54bd
+https://github.com/chameleonjp-lab/elevator_jump/blob/f82cc203c7029c13177275c33282f011856a54bd/assets/RIGHTS.md
+SHA-256 b8d1c90bceba69f17e92de1e029696bf229a1214e56d78f4cecbc72aa230cd64.
+MakeHuman core mesh and included sources are CC0 1.0, Data Collection AB, Joel Palmius, Jonas Hauquier.
+The tailored suit, hair and rig are original Elevator Jump project assets, reused in Porch Pirate.
+No Elevator Jump physics, game code or audio is reused.
+
+Detailed playable model: public/models/subject.glb at the same commit and under the same terms.
+SHA-256 55924bba943a1d1f63483ee270b803ef3a96c3e32dd2101601c5ba392ca9f175.
+The original low model remains the load fallback. The game customises the face, clothing, bones and expressions locally.
+
+Sound effects: Kenney, Impact Sounds (CC0 1.0), https://kenney.nl/assets/impact-sounds
+Source mirror https://github.com/iree-gd/iree.gd/tree/9db7d7069a9ad75c77e9b5657d1ae5bdf615a6bc/sample/assets/audio/impact
+footstep_{concrete,wood,grass}_00{0..4}.ogg. Trimmed, levelled, re-timed and layered in tools/footsteps.py.
+Voice reaction clips from Warfork Free Soundpacks, cc0 directory
+Caine and MaxCarnage, Team Forbidden LLC
+CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+License https://github.com/TeamForbiddenLLC/warfork-free-soundpacks#cc0
+Originals https://github.com/TeamForbiddenLLC/warfork-free-soundpacks/tree/master/cc0/sounds/players
+m = male, f = female. 1 = gasp.ogg, 2 = pain100.ogg, 3 = death.ogg (shortened).
+Clip edits for use as startled vocal reactions: trim, highpass, fade, level-match, convert to 24 kHz mono 16-bit WAV.
+The files in cc-by-sa-30-us, cc-by-sa-40-warsow and proprietary commercial releases are not used.
+
+The English dialogue (assets/sound/say-*.wav) is synthesized offline from original
+lines with Kokoro-82M v1.0, voice presets am_fenrir, am_michael, am_puck, af_bella, af_heart, af_nicole.
+https://huggingface.co/hexgrad/Kokoro-82M
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+tools/lines.py builds the short PCM clips and the syllable amplitude tracks.
+No voice model or network speech service is used at play time.
+The gasps and yells are still from the free sound pack above.
+
+assets/art/camera-frame.webp and assets/art/share-frame.jpg are rendered in tools/cover.mjs
+from the in-game sprinter, parcel, environment, paint, and reaction pose.
+
+Version 17. The forty edited dialogue takes combine the original English
+lines with excerpts of the above CC0 actor breaths and yells, vocal dynamics,
+and early reflections. tools/scene-audio.py builds the replacement takes
+from the original lines.py output, and regenerates the jaw envelopes.

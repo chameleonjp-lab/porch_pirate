@@ -1,0 +1,214 @@
+import {SECOND_BURST} from '../game/paint-contact.mjs';
+import {project,VIEW} from '../render/doorcam.mjs';
+import {act} from '../animation/performance.mjs';
+import {samplePose} from '../animation/pickup.mjs';
+import {carTravel,KITS,PIT} from '../game/core.mjs';
+
+export function photoTime(plan){
+ if(!plan||plan.kit===PIT)return Infinity;
+ return (plan.burstAt??0)+(plan.kit===3?SECOND_BURST:0)+.42;
+}
+export function subjectCrop(actor,plan,age,zoom,focus,reduced){
+ const pose=act(samplePose(actor),actor,plan,age,reduced);
+ const anchor=actor.inCar?[VIEW.lane[0]+carTravel(actor),1.04,VIEW.lane[2]]:
+  pose.head.map((x,i)=>x*.68+pose.hips[i]*.32);
+ const center=project(anchor,zoom),scale=focus?.scale??1;
+ const size=Math.min(1,(actor.inCar?3.94:1.76)*scale/(center.depth*(zoom?1.35:2.035)));
+ const clamp=v=>Math.max(0,Math.min(1-size,v-size/2));
+ return {size,x:clamp(.5+(center.x-.5)*scale+(focus?.dx??0)),y:clamp(.5+(center.y-.5)*scale+(focus?.dy??0))};
+}
+// Snapshot synchronously after the actual render, while the WebGL drawing
+// buffer is valid. The 3D models already include the camera transform.
+export function snapshot(ui,actor,plan,age,zoom,focus,reduced){
+ const canvases=ui.scene.querySelectorAll?.('canvas');
+ if(!canvases?.length)return null;
+ const photo=document.createElement('canvas');photo.width=photo.height=720;
+ const g=photo.getContext('2d');if(!g)return null;
+ const {size,x,y}=subjectCrop(actor,plan,age,zoom,focus,reduced);
+ const side=720/size;
+ g.imageSmoothingQuality='high';
+ g.scale(side,side);g.translate(-x,-y);
+ const draw=c=>{
+  if(!c)return;
+  g.save();
+  if(focus&&!c.classList.contains('models')){
+   g.translate(.5+focus.dx,.5+focus.dy);g.scale(focus.scale,focus.scale);g.translate(-.5,-.5);
+  }
+  g.drawImage(c,0,0,1,1);g.restore();
+ };
+ for(const name of ['background','ground','models','column'])draw(ui.scene.querySelector('.'+name));
+ // Powder can hide the whole face. Preserve the actual stains beneath the mist.
+ if(plan.kit===1)g.globalAlpha=.14;
+ draw(ui.colorLayer.querySelector('canvas'));
+ return photo;
+}
+
+// Keep at most one picture until the player leaves today's report.
+// Never export the DOM, a person's details, storage or a whole play history.
+export function dayPhoto(capture=snapshot){
+ let pending=false,latest=null;
+ return {
+  start(plan){if(photoTime(plan)<Infinity){pending=true;latest=null}},
+  afterFrame(ui,actor,plan,age,zoom,focus,reduced,period){
+   if(!pending||!actor||age<photoTime(plan))return;
+   pending=false;
+   try{
+    const image=capture(ui,actor,plan,age,zoom,focus,reduced);
+    if(image)latest={image,period,kit:plan.kit};
+   }catch{latest=null}
+  },
+  take(){const last=latest;latest=null;pending=false;return last},
+  clear(){latest=null;pending=false}
+ };
+}
+export function scoreCard(canvas,picture,logo,day,score,rank){
+ canvas.width=1200;canvas.height=630;
+ const g=canvas.getContext('2d');if(!g)return false;
+ g.fillStyle='#071425';g.fillRect(0,0,1200,630);
+ if(picture.image)g.drawImage(picture.image,554,-8,646,646);
+ else{
+  g.fillStyle='#12334b';g.fillRect(554,0,646,630);
+  g.fillStyle='#ffce45';g.font='900 245px system-ui,sans-serif';g.fillText(rank,785,398,320);
+ }
+ const fade=g.createLinearGradient(554,0,694,0);
+ fade.addColorStop(0,'#071425');fade.addColorStop(1,'#07142500');
+ g.fillStyle=fade;g.fillRect(554,0,140,630);
+ if(logo?.naturalWidth)g.drawImage(logo,68,10,426,286);
+ else {g.fillStyle='white';g.font='900 62px sans-serif';g.fillText('置き配トラップ',42,186)}
+ g.fillStyle='#e0eeff';g.font='bold 40px system-ui,sans-serif';
+ g.fillText('DAY '+day+(picture.period?'  /  '+picture.period:''),60,339,480);
+ g.fillStyle='#ffcf4a';g.font='900 80px system-ui,sans-serif';
+ g.fillText(score+' pt',56,438,480);
+ g.fillStyle='#40e4fa';g.font='800 45px system-ui,sans-serif';
+ g.fillText('RANK '+rank,59,508,472);
+ g.fillStyle='white';g.font='bold 39px system-ui,sans-serif';
+ g.fillText(KITS[picture.kit]?.name??'監視レポート',60,584,472);
+ return true;
+}
+export function filePayload(nav,file,text){
+ if(!file||!nav.share||!nav.canShare)return null;
+ const payload={files:[file],text};
+ try{if(nav.canShare(payload))return payload}catch{}
+ try{if(nav.canShare({files:[file]}))return {files:[file]}}catch{}
+ return null;
+}
+const title='置き配トラップ | Porch Pirate';
+const tags='#置き配トラップ\n#PorchPirate';
+
+// Use a clean game URL, never the location of a preview, query or session.
+export function shareMessage(link,result=null){
+ const {day,score,rank,period,kit}=result??{};
+ const subtitle=result?'\nDay '+day+'　'+score+' pt（'+rank+'ランク）'+
+  (period&&KITS[kit]?'\n'+period+'の箱　'+KITS[kit].name:''):'';
+ const body=title+subtitle+'\n'+tags;
+ const url=new URL('./',link).href;
+ return {body,text:body+'\n'+url,url,x:'https://twitter.com/intent/tweet?'+new URLSearchParams({text:body,url})};
+}
+
+// The file must be ready before the click. In particular, awaiting a JPEG
+// encoder or a fetch in that click can lose the sharing gesture on phones.
+function sharePanel(doc,result,description,name){
+ const nav=doc.defaultView.navigator;
+ const message=shareMessage(doc.querySelector('link[rel=canonical]').href,result);
+ const item=(tag,text)=>{const e=doc.createElement(tag);if(text)e.textContent=text;return e};
+ const area=item('div');area.className='share-result';
+ const image=item('img');image.alt=description;image.width=1200;image.height=630;
+ const caption=item('div',message.body);caption.className='post-text';caption.tabIndex=0;
+ const link=item('span','\n'+message.url);caption.append(link);
+ const controls=item('div');controls.className='share-controls';
+ const status=item('small','画像を準備しています…');status.setAttribute('role','status');
+ const copy=item('button','投稿文をコピー');
+ const send=item('button',result?'結果をシェア':'サムネ付きでシェア');send.className='send-photo';send.disabled=true;
+ const x=item('a',result?'Xの投稿画面へ（画像は手動で添付）':'Xでリンクをシェア');
+ x.hidden=!!result;x.href=message.x;x.target='_blank';x.rel='noopener noreferrer';x.className='share-intent';
+ const save=item('a','画像を保存');save.download=name;save.target='_blank';save.rel='noopener';save.hidden=true;
+ controls.append(send,save,copy,x);
+ area.append(image,caption,controls,status);
+ let current=true,objectURL,abort=null;
+ const dispose=()=>{
+  if(!current)return;
+  current=false;abort?.abort();
+  if(objectURL)URL.revokeObjectURL(objectURL);
+  area.remove();
+ };
+ copy.addEventListener('click',async()=>{
+  try{
+   await nav.clipboard.writeText(message.text);
+   status.textContent='ハッシュタグとURLを含む投稿文をコピーしました。';
+  }catch{
+   const selection=doc.getSelection?.();
+   if(selection){const range=doc.createRange();range.selectNodeContents(caption);selection.removeAllRanges();selection.addRange(range)}
+   status.textContent='上の投稿文を選択してコピーしてください。';
+  }
+ });
+ const manual='画像を保存して、投稿画面で添付してください。';
+ function fail(){
+  if(!current)return;
+  send.hidden=true;image.hidden=true;copy.className='full';
+  x.hidden=false;x.textContent='Xで投稿文とリンクだけをシェア';
+  status.textContent='画像を準備できませんでした。投稿文はコピーできます。';
+ }
+ function ready(blob){
+  if(!current)return;
+  if(!blob?.size||!['image/jpeg','image/png'].includes(blob.type)){fail();return}
+  try{
+   objectURL=URL.createObjectURL(blob);
+   save.href=objectURL;image.src=objectURL;save.hidden=false;
+  }catch{fail();return}
+  const filename=blob.type==='image/png'?name.replace(/\.jpg$/,'.png'):name;
+  save.download=filename;
+  let file;
+  try{file=new File([blob],filename,{type:blob.type})}catch{}
+  const payload=filePayload(nav,file,message.text);
+  if(!payload){
+   send.hidden=true;x.hidden=false;
+   status.textContent='このブラウザでは画像を自動添付できません。'+manual;
+   return;
+  }
+  // A result never silently redirects to a text-only web intent.
+  const prompt=payload.text?'画像を添付して共有先を開きます。投稿文が入らない場合はコピーできます。':
+   'この端末は画像だけを渡せます。先に投稿文をコピーしてください。';
+  status.textContent=prompt;
+  send.disabled=false;
+  send.addEventListener('click',async()=>{
+   if(send.disabled||!current)return;
+   send.disabled=true;
+   try{
+    await nav.share(payload);
+    status.textContent=prompt;
+   }catch(e){
+    if(e?.name!=='AbortError'){
+     status.textContent='共有先を開けませんでした。'+manual;x.hidden=false;
+    }
+   }finally{send.disabled=false}
+  });
+ }
+ function loadThumbnail(){
+  abort=new AbortController();
+  fetch(new URL('../../assets/art/share-frame.jpg',import.meta.url),{signal:abort.signal})
+   .then(response=>{if(!response.ok)throw Error('thumbnail');return response.blob()})
+   .then(ready,fail);
+ }
+ return {area,dispose,ready,fail,loadThumbnail};
+}
+export function shareHome(doc){
+ const panel=sharePanel(doc,null,'置き配トラップ | Porch Pirate のサムネイル','porch-pirate.jpg');
+ panel.loadThumbnail();
+ return panel;
+}
+export function shareReport(ui,photo,day,score,rank){
+ const doc=ui.scene.ownerDocument;
+ if(!doc)return null;
+ const result={day,score,rank,period:photo?.period,kit:photo?.kit};
+ const alt=photo?photo.period+'に'+KITS[photo.kit].name+'が炸裂した場面と今日の得点':'今日の玄関と監視レポート';
+ const panel=sharePanel(doc,result,alt,'porch-day-'+day+'.jpg');
+ // Misses and pit-only days still have a score. Use the real empty porch
+ // rather than attributing a hit to someone who was never splashed.
+ const picture=photo??{image:ui.scene.querySelector('canvas.background')};
+ const card=doc.createElement('canvas'),logo=doc.querySelector('#start-title img');
+ try{
+  if(!scoreCard(card,picture,logo,day,score,rank))throw Error('card');
+  card.toBlob(panel.ready,'image/jpeg',.9);
+ }catch{panel.fail()}
+ return panel;
+}

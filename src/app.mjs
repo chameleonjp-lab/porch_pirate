@@ -1,0 +1,403 @@
+import {dayPhoto,shareReport,shareHome} from './ui/share.mjs';
+import {progressStore,settleDay} from './save/progress.mjs';
+import {closeup} from './ui/closeup.mjs';
+import {canBurst,windowStart,windowEnd} from './render/excavation.mjs';
+import {chargedCount} from './game/paint-contact.mjs';
+import {burstInPit,performanceFor} from './animation/performance.mjs';
+import {project} from './render/doorcam.mjs';
+import {actorsAt,inkLevel,expireShots,impactContext,passerAt,passerEnd,shotAction} from './game/play-rules.mjs';
+import {SECOND_BURST} from './game/paint-contact.mjs';
+import {drawTake} from './audio/reactions.mjs';
+import {landingSound,createGameAudio,movementCues,reactionSound,repeatImpact,spokenLine} from './audio/game-audio.mjs';
+import {samplePose} from './animation/pickup.mjs';
+import {createColorPop} from './render/color-pop.mjs';
+import {PIT_COST,LOAD_COST,LOCATIONS,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,TYPES,DECOYS,ANTENNA,daySpec,outcome,preciseAim,rank,order,LABEL} from './game/core.mjs';
+// Keep the game clock and input handlers usable independently of the renderer.
+export function mountGame(makeScene){
+const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
+const scene=makeScene(ui.scene),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
+const photo=dayPhoto();let sharing=null;
+let acting=0,streetLead=0,pitUsed=false;
+let talk=null,foley=[],spray=null,visualClock=0;
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+const progress=progressStore();let data=progress.read();
+let selected=0,zoomOn=false,speed=false,modalType='',paused=false,frameTime=performance.now(),phase='home',eventIdx=0,active=0,spent=[],outcomes=[],t=0,shown=0,day=daySpec(data.day),fx=0;
+const n=x=>x.toLocaleString('ja-JP'), warn=(value)=>ui.announce.textContent=value;
+function storageNotice(){
+ const note=$('saveNotice');
+ note.hidden=!progress.warning;note.textContent=progress.warning;
+ if(progress.warning)warn(progress.warning);
+}
+function setSound(){ui.sound.setAttribute('aria-label',data.sound?'音あり':'消音');ui.sound.setAttribute('aria-pressed',String(data.sound))}
+function button(text,fn,primary=false){let b=document.createElement('button');b.textContent=text;if(primary)b.className='primary';b.addEventListener('click',fn);return b}
+function row(label,value,cls=''){const r=document.createElement('div');r.className='detail';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;b.className=cls;r.append(a,b);return r}
+function paragraph(text){const p=document.createElement('p');p.textContent=text;return p}
+function setModal(type,label,title,body,actions){
+ const scroll=ui.dialog.open&&type==='shop'&&modalType===type?ui.dialog.scrollTop:0;
+ modalType=type;ui.dialogEyebrow.textContent=label;ui.dialogTitle.textContent=title;ui.dialogBody.replaceChildren(...body);ui.dialogActions.replaceChildren(...actions);
+ if(!ui.dialog.open)ui.dialog.showModal();
+ ui.dialogActions.querySelector('button')?.focus({preventScroll:true});
+ ui.dialog.scrollTop=scroll;
+}
+function closeModal(){
+ if(modalType==='share'){sharing?.dispose();sharing=null}
+ ui.dialog.close();modalType='';frameTime=performance.now()}
+let retry=false,loadTimer;
+function prepareHome(){
+ const ready=scene.ready;
+ retry=false;ui.begin.disabled=!!ready;
+ const label='Day '+data.day+' を始める';
+ $('locationName').textContent=LOCATIONS[day.location];
+ $('coverArt').style.backgroundImage=day.location?'url(./assets/art/cover-'+day.location+'.webp)':'url(./assets/art/camera-frame.webp)';
+ ui.begin.textContent=ready?'読み込み中…':label;
+ clearTimeout(loadTimer);
+ if(ready)loadTimer=setTimeout(()=>{
+  if(ready!==scene.ready||phase!=='home')return;
+  retry=true;ui.begin.disabled=false;ui.begin.textContent='読み込みをやり直す';
+ },18000);
+ ready?.then(ok=>{
+  if(phase!=='home'||ready!==scene.ready)return;
+  clearTimeout(loadTimer);retry=!ok;ui.begin.disabled=false;
+  ui.begin.textContent=ok?label:'映像を再読み込み';
+ });
+}
+function setupHome(){
+ if(modalType!=='share'){sharing?.dispose();sharing=null}
+ photo.clear();
+ cancelFrame();
+ data=progress.read();if(!data.owned.includes(selected))selected=0;
+ setSound();storageNotice();
+ eventIdx=0;pitUsed=false;spent=[];outcomes=[];t=fx=0;
+ sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
+ phase='home';paused=false;speed=false;zoomOn=false;active=0;talk=null;foley=[];ui.reaction.hidden=true;shown=0;day=daySpec(data.day);scene.setup({...day,...day.events[eventIdx]});ui.start.hidden=false;prepareHome();
+ ui.kit.replaceChildren(...KITS.map((k,i)=>{
+  const o=document.createElement('option');o.value=i;
+  o.textContent=data.owned.includes(i)?k.name:k.name+'（未解放）';return o;
+ }));
+ ui.kit.value=String(selected);setPaint();ui.zoom.hidden=!data.zoom;paintUI([]);
+}
+function setPaint(){
+ ui.paintLevel.textContent='中身 Lv '+data.load;
+ ui.kit.parentElement?.style?.setProperty?.('--paint',KITS[selected].color);
+}
+function openRules(){
+ if(phase!=='home'){paused=true;ui.pause.textContent='一時停止'}
+ const demo=document.createElement('a');demo.href='./review/reactions.html';demo.textContent='叫び声・悲鳴・怒号を動画で確認する';
+ setModal('rules','PLAY GUIDE','遊び方',[
+  paragraph('朝・昼・夜の3回で1日。玄関は住宅街、海辺、山あい、紅葉の和風邸宅の順に毎日変わります。'),
+  paragraph('相手が荷物を持ったら箱を発動できます。水色で発動でき、家の近くでは0.7倍です。黄緑の「今だ！」は1.32倍、橙は圏外寸前で0.74倍。車は2人が乗り、ドアが閉まったら狙い目です。'),
+  paragraph('箱が炸裂すると、相手は箱を投げ捨てて逃げます。2段インクの場合は2発目の後に投げ、車内では手放しません。'),
+  paragraph('顔と服に付いた範囲で加点します。家や庭、自家用車、通行人を汚すと減点。爆竹なら清掃の減点はありません。'),
+  paragraph('落とし穴は解放後、前庭で1日1回。落下後、黄色いボタンのゲージがなくなる前に「箱を炸裂！」を押すと、命中点に450点が加わります。清掃の減点もあります。'),
+  paragraph('1日の得点がそのまま所持ポイントに加わります。4,100点でSランクです。ガレージで中身や設備を解放したり、インクの量を増やしたりできます。ポイントを使っても記録は残ります。'),demo
+ ],[button('閉じる',()=>{closeModal();paused=false;scheduleFrame()},true)]);
+}
+function openShop(highlight=-1,message=''){
+ if(phase!=='home')return;
+ if(progress.read()!==data)setupHome();
+ const lv=data.load,signal=inkLevel(data.day,data.antenna),full=lv===9;
+ const body=[paragraph('所持ポイント　'+n(data.cash)+' pt')];body[0].className='points';
+ if(progress.warning)body.push(paragraph(progress.warning));
+ if(message){const note=paragraph(message);note.className='notice';body.push(note)}
+ const loadText=full?'最大量です。インク '+chargedCount(0,lv)+' 粒':'インク '+chargedCount(0,lv)+' → '+chargedCount(0,lv+1)+' 粒。粉や2段インク、紙吹雪も増えます。';
+ const sets=[
+  ['中身の量',[[full?'中身 Lv 9':'中身 Lv '+lv+' → '+(lv+1),LOAD_COST[lv+1],'load',lv+1,loadText,full]]],
+  ['箱の中身と落とし穴',[
+   ...KITS.map((k,i)=>[k.name,k.price,'kit',i,k.style,data.owned.includes(i)]),
+   ['落とし穴',PIT_COST,'pit',0,'前庭で1日1回。落下後の箱の発動で追加450点。',data.pit]
+  ]],
+  ['カメラと信号',[
+   ['信号範囲 Lv '+Math.min(5,data.antenna+2),ANTENNA[data.antenna+1],'antenna',data.antenna+1,'受付距離 '+rangeFor(signal)+' m'+(data.antenna<4?' → '+rangeFor(signal+1)+' m':''),data.antenna===4],
+   ['予測ガイド',3600,'guide',0,'相手の足元に目印を表示します。',data.guide],
+   ['ズーム',3200,'zoom',0,'カメラを拡大できます。',data.zoom]
+  ]],
+  ['段ボールの配送ラベル',DECOYS.slice(1).map((x,n)=>[...x,'decoy',n+1,'開封中のボーナス時間が長くなります。',data.decoy>=n+1])]
+ ];
+ const section=highlight>=0?1:-1;
+ let focus;
+ sets.forEach(([title,rows],idx)=>{
+  const group=document.createElement('div');group.className='storeGroup';
+  const heading=document.createElement('h3');heading.textContent=title;group.append(heading);
+  for(const [label,cost,kind,i,sub,owned] of rows){
+   const r=document.createElement('div');r.className='detail';
+   const l=document.createElement('span');l.textContent=label;
+   if(kind==='kit'){
+    const dot=document.createElement('i');dot.className='swatch';dot.style.background=KITS[i].color;l.prepend(dot);
+    if(section===idx&&i===highlight){r.className+=' highlight';focus=r}
+   }
+   const small=document.createElement('small');small.textContent=sub;l.append(small);
+   const b=button(owned?'解放済み':n(cost)+' pt',()=>{
+    if(modalType!=='shop'||phase!=='home')return;
+    let paid=false;
+    data=progress.update(prev=>{
+     const next=order(prev,kind,i);paid=next!==prev;return next;
+    });
+    if(!paid){setupHome();openShop(-1,'最新の所持ポイントと解放状況を確認してください。');return}
+    if(kind==='kit')selected=i;
+    setupHome();
+    openShop(-1,kind==='load'?'中身を Lv '+data.load+' に強化しました。':label+(kind==='kit'?'を解放して装備しました。':'を解放しました。'));
+   });
+   b.disabled=owned||data.cash<cost||(kind==='decoy'&&i!==data.decoy+1);
+   if(!owned)b.setAttribute('aria-label',label+'　'+n(cost)+' pt');
+   if(owned)b.className='owned';
+   r.append(l,b);group.append(r);
+  }
+  body.push(group);
+ });
+ setModal('shop','GARAGE','ガレージ',body,[button('閉じる',closeModal,true)]);
+ focus?.scrollIntoView?.({block:'center'});
+ if(message){ui.dialog.scrollTop=0;warn(message)}
+}
+function actorsNow(){
+ return actorsAt(day.events[eventIdx],t,day.n,eventIdx,data.antenna,data.decoy).map(a=>({...a,load:data.load}));
+}
+function start(){
+ if(phase!=='home'&&modalType!=='pause')return;
+ if(phase==='home'&&(ui.begin.disabled||ui.dialog.open))return;
+ if(phase==='home'&&progress.read()!==data){
+  setupHome();warn('別の画面の記録を反映しました。');return;
+ }
+ photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx]});frameTime=performance.now();warn('監視を開始');paintUI([]);ui.scene.focus();scheduleFrame();
+}
+function nextEvent(){
+ sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
+ if(eventIdx>=day.events.length-1){summary();return}eventIdx++;t=0;active=0;spent=[];talk=null;foley=[];ui.reaction.hidden=true;fx=0;phase='play';scene.setup({...day,...day.events[eventIdx]});
+}
+function closeEvent(){
+ if(phase!=='resolve')return;
+ phase='recap';fx=0;
+ const batch=outcomes.filter(x=>x.event===eventIdx);
+ const now=batch.reduce((a,x)=>a+x.score,0), headline=batch.find(x=>x.fail)?.title??batch.find(x=>!x.miss)?.title??batch[0]?.title??'見送り';
+ ui.target.textContent=headline+'　'+n(now)+' pt';ui.target.hidden=false;ui.recapNote.textContent=ui.target.textContent;warn(ui.target.textContent);
+}
+function finishOne(r,slot,a,kit=selected,line=null){
+ if(phase!=='play'||spent[slot])return;
+ spent[slot]=true;
+ const {spray:emission,...report}=r;
+ spray=emission;outcomes.push({...report,event:eventIdx});
+ if(a&&line&&spray){
+  const at=samplePose(a,slot).parcel.center,depth=project(at,zoomOn)?.depth??6;
+  const color=KITS[kit]?.color??'#966747';
+  scene.splash(t,color,slot,r,at,{visual:visualClock});
+  const audio={inside:a.inCar,depth,pan:Math.max(-.6,Math.min(.6,(project(at)?.x-.5)*2||0)),crew:a.inCar&&!!TYPES[a.id].car};
+  const liftLeft=Math.max(0,TYPES[a.id].grab+.42-a.local);
+  acting=0;talk={...line,color,slot,fx:audio,said:false,liftLeft};
+  photo.start(talk);warn(line.cry);reactionSound(sounds,line,audio,a.id);
+ }
+ phase='resolve';fx=talk?.duration??.28;
+}
+function followUp(){
+ if(paused||ui.dialog.open||phase!=='resolve'||!canBurst(talk,acting)||!data.owned.includes(selected))return false;
+ const a=actorsNow()[active],ev=day.events[eventIdx];
+ talk=burstInPit(talk,selected,acting);photo.start(talk);talk.color=KITS[selected].color;
+ const context=impactContext(a,active,ev,t+streetLead,day,selected,talk,motionPreference.matches);
+ const box=outcome(a,selected,context,day);
+ outcomes[outcomes.length-1]=pitCombo(outcomes.at(-1),box);
+ spray=box.spray;fx=talk.duration-acting;
+ scene.splash(t,talk.color,active,box,spray.at,{visual:visualClock});
+ repeatImpact(sounds,talk,talk.fx);
+ const total=outcomes.at(-1);
+ warn('落下後に箱を発動。ボーナス450点、清掃減点'+n(total.penalty)+'点。今回の合計は'+n(total.score)+'点。');paintUI(actorsNow());return true;
+}
+function fire(kit=selected){
+ if(phase==='resolve'&&kit===selected)return followUp();
+ if(phase!=='play'||paused||ui.dialog.open)return false;
+ const a=actorsNow()[active],event=day.events[eventIdx];
+ if(shotAction(a,kit,spent[active])==='none'||kit===PIT&&(!data.pit||pitUsed||!canPit(a))||kit!==PIT&&!data.owned.includes(kit))return false;
+ const line=performanceFor(a,{take:drawTake(),kit});
+ const context=impactContext(a,active,event,t,day,kit,line,motionPreference.matches);
+ const report=outcome(a,kit,context,day);
+ if(kit===PIT){pitUsed=true;line.pitCenter=report.spray.at}
+ finishOne(report,active,a,kit,line);
+ paintUI(actorsNow());return true;
+}
+function summary(){
+ phase='summary';const total=outcomes.reduce((sum,r)=>sum+r.score,0);
+ shown=total;
+ let result;
+ data=progress.update(prev=>{
+  result=settleDay(prev,day.n,total);return result.data;
+ });
+ const {credit,repeated}=result;
+ const body=[paragraph('次の玄関は「'+LOCATIONS[daySpec(data.day).location]+'」です。'),row('今日の得点',n(total)+' pt'),row('ランク',rank(total)),row('獲得ポイント','+'+n(credit)+' pt','plus'),row('所持ポイント',n(data.cash)+' pt'),row('自己ベスト',n(data.bestV2)+' pt')];
+ sharing=shareReport(ui,photo.take(),day.n,n(total),rank(total));
+ if(sharing)body.unshift(sharing.area);
+ if(repeated)body.push(paragraph('この日のポイントは別の画面で受け取り済みです。'));
+ else if(credit<total)body.push(paragraph('所持上限の10億ポイントまで加えました。得点と自己ベストはそのまま残ります。'));
+ if(progress.warning)body.push(paragraph(progress.warning));
+ for(const r of outcomes){
+  const d=document.createElement('details');d.className='items';const k=document.createElement('summary');k.textContent=day.events[r.event].period+'　'+r.title+' ／ '+n(r.score)+'\u00a0pt';d.append(k);
+  if(r.miss)d.append(paragraph('発動前に範囲外に出ました。'));
+  for(const p of r.parts.filter(p=>p.value>0))d.append(row(LABEL[p.key],'+'+n(p.value),'plus'));
+  for(const b of r.bonuses)d.append(row(b.label,'×'+b.x,b.x>1?'plus':'loss'));
+  for(const p of r.parts.filter(p=>p.value<0))d.append(row(LABEL[p.key],n(p.value),'loss'));
+  body.push(d)
+ }
+ paintUI([]);setModal('summary','DAY '+String(day.n).padStart(2,'0')+' / REPORT','監視レポート',body,[button('次の日の準備へ',()=>{closeModal();setupHome();ui.begin.focus()},true),button('ガレージへ',()=>{closeModal();setupHome();openShop()})]);
+}
+function togglePause(){
+ if(!['play','resolve','recap'].includes(phase)&&modalType!=='pause')return;
+ const resume=()=>{
+  closeModal();sounds.enable(data.sound);paused=false;paintUI(actorsNow());ui.scene.focus();scheduleFrame();
+  if(phase==='resolve'&&talk?.said&&acting>=talk.delay&&acting-talk.delay<talk.mouth.length*.05/talk.rate)
+   spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id,acting-talk.delay);
+ };
+ if(modalType==='pause'){resume();return}
+ if(ui.dialog.open)return;paused=true;cancelFrame();sounds.enable(false);colorPop.clear();ui.reaction.hidden=true;
+ const actions=[
+  button('監視に戻る',resume,true),
+  button(data.sound?'音を消す':'音を出す',e=>{ui.sound.click();e.currentTarget.textContent=data.sound?'音を消す':'音を出す'}),
+  button(speed?'通常速度に戻す':'早送り 2×',e=>{speed=!speed;e.currentTarget.textContent=speed?'通常速度に戻す':'早送り 2×'}),
+  button('この日を最初から',start),
+  button('ホームへ',()=>{closeModal();setupHome();ui.begin.focus()})
+ ];
+ if(data.zoom)actions.splice(2,0,button(zoomOn?'ズーム解除':'ズーム',e=>{zoomOn=!zoomOn;e.currentTarget.textContent=zoomOn?'ズーム解除':'ズーム';paintUI(actorsNow())}));
+ setModal('pause','PEEPHOLE PAUSED','一時停止中',[row('得点',ui.score.textContent+' pt'),row('信号',ui.signalText.textContent),paragraph('監視に戻ると、同じ場面から再開します。')],actions);
+}
+function setSpeed(){if(!['play','recap'].includes(phase)||paused)return;speed=!speed;paintUI(actorsNow())}
+function paintUI(as){
+ const playing=phase==='play', underway=['play','resolve','recap'].includes(phase), a=as[active], ev=day.events[eventIdx];
+ document.body.classList.toggle('acting',phase==='resolve'&&!!talk);document.body.classList.toggle('report',phase==='summary');document.body.classList.toggle('watching',underway);ui.controls.hidden=!underway;ui.recapNote.hidden=phase!=='recap'||paused;
+ ui.visit.textContent=ev.period;ui.day.textContent='DAY '+String(day.n).padStart(2,'0');ui.score.textContent=n(phase==='summary'?shown:outcomes.reduce((x,r)=>x+r.score,0));ui.cash.textContent=n(data.cash)+' pt';
+ ui.phaseBadge.textContent=phase==='home'?'スタンバイ':phase==='recap'?'リプレイ':phase==='resolve'?(talk?'発動！':'圏外'):phase==='summary'?'監視完了':!as.length?'動きに注目':a?.zone==='D'?'車内チャンス':'監視中';
+ ui.pause.disabled=!underway;ui.speed.disabled=!underway;ui.speed.textContent=speed?'早送り 2×':'通常速度';ui.speed.setAttribute('aria-pressed',String(speed));ui.zoom.hidden=!data.zoom;ui.zoom.setAttribute('aria-pressed',String(zoomOn));ui.zoom.textContent=zoomOn?'ズーム解除':'2× ズーム';
+
+ const prev=as.length? a?.signal??0:0;
+ ui.signal.value=prev;ui.signalText.textContent=underway&&a?(prev===0?'圏外':a.distance.toFixed(1)+' / '+a.limit+' m'):'—';
+ const can=playing&&!paused&&shotAction(a,selected,spent[active])!=='none';
+ const follow=phase==='resolve'&&canBurst(talk,acting)&&!paused;
+ document.body.classList.toggle('combo',!!follow);
+ ui.pit.hidden=!data.pit||pitUsed||!playing;
+ ui.pit.disabled=ui.pit.hidden||!can||!canPit(a);
+ ui.pit.textContent=ui.pit.disabled?'落とし穴':'落とす！';
+ ui.trigger.disabled=!can&&!follow;ui.trigger.dataset.edge=String(!!(can&&a.signal<=3&&!preciseAim(a)));
+ ui.trigger.dataset.perfect=String(!!(can&&preciseAim(a)));
+ const payload=selected===3?'2段インク':KITS[selected].name;
+ ui.trigger.textContent=follow?'箱を炸裂！ ボーナス＋450 pt':can?(preciseAim(a)?'今だ！ ×1.32':ui.trigger.dataset.edge==='true'?'圏外寸前 ×0.74':payload+' 発動'):phase==='resolve'?(talk?(talk.kit===PIT?'落とし穴！':'発動！'):'圏外'):spent[active]?'この荷物は終了':payload+' 待機中';
+ if(playing){
+  ui.target.hidden=!a||a.entered===false;
+  if(a)ui.target.textContent=spent[active]?'この荷物は終了':(ev.crew?'2人組 ｜ ':'')+({A:'玄関',B:'前庭',C:'路肩',D:'車内'})[a.zone];
+  ui.hint.textContent=!a?'カメラを確認。次の来訪を待っています。':spent[active]?'発動済みです。':!a.active?'まだ待つ。荷物を持ち去る動きを見よう。':preciseAim(a)?'今がチャンス！':a.zone==='A'||a.zone==='B'?'家の近くです。':a.enclosed?'ドアが閉まりました。':prev<20?'まもなく圏外。今が最後のチャンス。':'家の外に出ました。押すか、さらに待つか。';
+ }else if(phase==='resolve')ui.hint.textContent=follow?'ゲージがなくなる前に箱を発動できます。':'';
+ else if(phase==='recap')ui.hint.textContent=eventIdx===2?'まもなく今日の結果を表示します。':'次の来訪まで、あと少し。';
+ else if(phase==='summary')ui.hint.textContent='';
+ else if(phase==='home'){ui.target.hidden=true;ui.hint.textContent='荷物を持ったら発動できます。自宅の外まで待つほど高得点。'}
+}
+let frameId=null;
+function cancelFrame(){
+ if(frameId!==null)cancelAnimationFrame(frameId);
+ frameId=null;
+}
+function scheduleFrame(){
+ if(frameId!==null||paused||phase==='home'||phase==='summary')return;
+ frameId=requestAnimationFrame(frame);
+}
+function frame(ms){
+ frameId=null;
+ if(paused||phase==='home'||phase==='summary')return;
+ const dt=Math.min(phase==='resolve'?.125:.08,Math.max(0,(ms-frameTime)/1000));frameTime=ms;
+ if(!paused&&!document.hidden){
+  visualClock+=dt*1000;
+  if(phase==='play'){
+   t+=dt*(speed?2:1);
+   for(const {slot,actor,result,time} of expireShots({event:day.events[eventIdx],day,index:eventIdx,now:t,antenna:data.antenna,decoy:data.decoy,spent})){
+    if(phase!=='play')break;
+    if(actor)t=time;
+    finishOne(result,slot,actor);
+   }
+
+  }else if(phase==='resolve'){
+   const lift=Math.min(dt,talk?.liftLeft||0);
+   if(lift){t+=lift;talk.liftLeft-=lift}
+   acting+=dt;streetLead+=dt-lift;fx-=dt;
+   if(talk&&acting>=talk.release)landingSound(sounds,actorsNow()[active],talk,acting,motionPreference.matches);
+   if(talk?.kit===3&&!talk.second&&acting-(talk.burstAt??0)>=SECOND_BURST){
+    talk.second=true;repeatImpact(sounds,talk,talk.fx,true);
+   }
+   if(talk&&!talk.said&&acting>=talk.delay){
+    talk.said=true;warn(talk.text);
+    spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id);
+   }
+   if(fx<=0){talk=null;closeup(ui);closeEvent()}
+  }else if(phase==='recap'){
+   const event=day.events[eventIdx];
+   const stop=Math.max(event.delay+(actorsNow()[0]?.end??TYPES[event.actors[0]].dur)+(event.crew?.72:.42),passerEnd(event)-streetLead);
+   t+=dt*(speed?2:1.26);fx+=dt;
+   if(t>=stop&&fx>1.44)nextEvent();
+  }
+ }
+ if(phase==='play'||phase==='recap'){
+  const fade=phase==='play'?Math.min(1,t/.3):1;
+  ui.scene.style.opacity=String(fade);
+ }else ui.scene.style.opacity='1';
+ const as=phase==='home'||phase==='summary'?[]:actorsNow();
+ if(!paused&&!document.hidden&&(phase==='play'||phase==='recap'))for(let slot=0;slot<as.length;slot++){
+  const a=as[slot];
+  if(!a.entered)continue;
+  if(data.sound)for(const cue of movementCues(a,samplePose(a,slot),foley[slot],day.n+eventIdx+slot*3))sounds.play(cue.name,cue);
+  foley[slot]=a.local;
+ }
+ const focus=!paused?closeup(ui,as[active],talk,acting,zoomOn,motionPreference.matches):null;
+ if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,plan:talk,actTime:acting,passer:passerAt(day.events[eventIdx],t+streetLead)});
+ if(!paused&&talk&&spray)colorPop.draw(spray,acting-(talk.burstAt??0),zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0);
+ else colorPop.clear();
+ if(talk&&!paused)photo.afterFrame(ui,as[active],talk,acting,zoomOn,focus,motionPreference.matches,day.events[eventIdx].period);
+ // Update action boundaries in the same frame as the simulation. The
+ // distance readout can be throttled, the button's multiplier cannot.
+ if(phase!=='home'&&phase!=='summary'&&!paused){
+  const a=as[active],follow=phase==='resolve'&&canBurst(talk,acting);
+  const cue=[phase,eventIdx,a?.active,a?.zone,preciseAim(a),a?.signal<=3,phase==='play'&&data.pit&&!pitUsed&&canPit(a),follow].join('/');
+  if(cue!==lastCue||ms-uiStateThrottle>=49){
+   paintUI(as);lastCue=cue;uiStateThrottle=ms;
+  }
+  if(follow){
+   const remaining=(windowEnd(talk)-acting)/(windowEnd(talk)-windowStart);
+   ui.trigger.style.setProperty?.('--remaining',String(remaining));
+  }
+ }
+ scheduleFrame();
+}
+let uiStateThrottle=0,lastCue='';
+$('shareHome').addEventListener('click',()=>{
+ if(phase!=='home'||ui.dialog.open)return;
+ sharing=shareHome(document);
+ setModal('share','PORCH PIRATE','ゲームをシェア',[sharing.area],[button('閉じる',closeModal)]);
+});
+ui.controls.addEventListener('click',togglePause);
+ui.trigger.addEventListener('click',()=>fire());
+ui.pit.addEventListener('click',()=>fire(PIT));
+ui.speed.addEventListener('click',setSpeed);ui.pause.addEventListener('click',togglePause);ui.rules.addEventListener('click',openRules);ui.begin.addEventListener('click',()=>retry?location.reload():start());ui.openShop.addEventListener('click',()=>openShop());
+ui.kit.addEventListener('change',()=>{const i=Number(ui.kit.value);if(data.owned.includes(i)){selected=i;setPaint()}else{ui.kit.value=String(selected);openShop(i)}});
+ui.zoom.addEventListener('click',()=>{zoomOn=!zoomOn;paintUI(actorsNow())});
+ui.sound.addEventListener('click',()=>{
+ const sound=!data.sound;
+ const saved=progress.update(prev=>({...prev,sound}));
+ // Keep the current day's loadout fixed even when another tab is in the garage.
+ if(phase==='home'){
+  const changed=saved.day!==data.day||saved.cash!==data.cash;
+  data=saved;if(changed)setupHome();storageNotice();
+ }else data={...data,sound};
+ setSound();sounds.enable(sound&&!paused&&phase!=='home');
+});
+ui.dialog.addEventListener('cancel',e=>{e.preventDefault();if(modalType==='pause')togglePause();else if(modalType==='rules'){closeModal();paused=false;scheduleFrame()}else if(modalType==='shop'||modalType==='share')closeModal()});
+window.addEventListener('keydown',e=>{
+ if(e.repeat&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();return}
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;const interactive=e.target instanceof HTMLElement&&!!e.target.closest('button,select,input,summary,[contenteditable]');
+ if(e.code==='Escape'&&!ui.dialog.open){togglePause();return}
+ if(ui.dialog.open)return;
+ if((e.code==='Space'||e.code==='Enter')&&!interactive&&(phase==='play'||canBurst(talk,acting))){e.preventDefault();fire()}
+ if(e.code==='ShiftLeft'&&!interactive)setSpeed();
+ if(e.code==='KeyZ'&&data.zoom&&!interactive){zoomOn=!zoomOn;paintUI(actorsNow())}
+});
+function suspend(){
+ if(['play','resolve','recap'].includes(phase)&&!ui.dialog.open)togglePause();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+window.addEventListener('pagehide',suspend);
+window.addEventListener('storage',()=>{
+ if(phase!=='home'||progress.read()===data)return;
+ setupHome();
+ if(modalType==='shop')openShop(-1,'別の画面の記録を反映しました。');
+});
+setupHome();
+}
