@@ -1,3 +1,5 @@
+import {sceneAge} from '../animation/pit-sequence.mjs';
+import {words} from '../i18n/index.mjs';
 import {sentence} from '../audio/story.mjs';
 import {post} from '../animation/officer-step.mjs';
 import {officerPose} from '../animation/patrol.mjs';
@@ -89,7 +91,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  const p=act(samplePose(a),a,plan,time,reduced);
  const arrest=isScene(plan),devil=plan.kit===DEVIL,ko=isKnockout(plan),cabin=a.inCar&&!arrest&&!devil&&!ko;
  const subject=cabin?[VIEW.lane[0]+carTravel(a)-.38,1.46,VIEW.lane[2]]:p.head;
- const age=time-(plan.burstAt??0);
+ const age=sceneAge(plan,time-(plan.burstAt??0));
  const awaitDriver=plan.kit===GHOST&&!a.inCar&&['ride','backseat','chase'].includes(plan.ghostRoute)?
   smooth((age-5.1)/1.16)*(1-smooth((age-8.43)/1.56)):0;
  const wide=ko?smooth((age-loveTime.fall+.47)/.95):devil?smooth((age-devilTime.fall+.4)/.83):0;
@@ -132,7 +134,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   center[1]=lerp(center[1],p.dispatch.ground+.81,span);
  }
  const paired=TYPES[a.id]?.car;
- if(paired&&plan.pitCenter?.[3]&&(!arrest||age<.27)){
+ if(paired&&plan.pitCenter?.[3]&&time<plan.exit.lead&&(!arrest||age<.27)){
   center[0]=plan.pitCenter[0];center[2]=plan.pitCenter[2];
  }else if(paired&&(arrest||ko||devil)){
   const showFriend=1-smooth((age-(plan.kit===SQUAD?4.14:plan.kit===PATROL?1.1:1.92))/.89);
@@ -216,11 +218,22 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   const fit=Math.min(width*.78/(size*Math.max(.001,span)),height*.57/(size*Math.max(.001,rise)));
   enlargement=lerp(enlargement,Math.min(enlargement,fit),together);
  }
+ if(plan.pitCenter){
+  const {lead,out}=plan.exit;
+  const display=1-smooth((time-out+.14)/.66);
+  const climb=smooth((time-lead+.32)/.62);
+  const top=project(plan.pitCenter.slice(0,3),zoom);
+  const span=plan.pitCenter[3]?4.46:2.93;
+  const limit=Math.min(width*.93/span,height*.78/(plan.depth+1.84))*lens*top.depth/size;
+  enlargement=lerp(enlargement,Math.min(enlargement,limit),display);
+  f.x=lerp(f.x,lerp(top.x,head.x,climb*.32),display);
+  f.y=lerp(f.y,lerp(top.y,head.y,.37),display);
+ }
  const scale=1+factor*Math.max(0,enlargement-1);
  const targetY=height<500?.53:.458;
  // With reduced motion, keep the lens fixed and pan only far enough
  // to keep the face and carton inside a narrow crop.
- const desiredX=reduced&&(ko||arrest)?-Math.sign(f.x-.5)*Math.max(0,Math.abs(f.x-.5)*size-width*.13):
+ const desiredX=reduced&&(ko||arrest||plan.pitCenter)?-Math.sign(f.x-.5)*Math.max(0,Math.abs(f.x-.5)*size-width*.13):
   follow*(1-factor)-size*(f.x-.5)*scale*factor;
  let dx=lane&&!arrest?desiredX:clamp(desiredX,Math.max(0,(size*scale-width)*.5));
  if((arrest&&plan.kit===GHOST)||devil){
@@ -266,6 +279,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   }
  }else if(reply)speaker=friendHead();
  const text=reply||caption(plan,time);
+ if(officer)label.dataset.speaker=words.tabs[6];
  label.dataset.tone=officer?'police':reply?'companion':line?.who==='thief'?'thief':'';
  label.hidden=!text;
  if(!text)return optical;

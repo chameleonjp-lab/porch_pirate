@@ -1,3 +1,4 @@
+import {exitSpot} from './pit-sequence.mjs';
 import {PATROL,SQUAD,GHOST,timeFor,squadTime} from '../game/patrol.mjs';
 import {TYPES} from '../game/cast.mjs';
 import {sceneLines} from '../audio/reactions.mjs';
@@ -73,6 +74,7 @@ export function travelPose(x,z,yaw,t,walk=false,progress=null){
 }
 export function arrestRoute(spot){
  const x=spot.x,z=Math.min(spot.z,2.5);
+ if(spot.outside)return {x:x+(spot.pair?.61:0),z,dir:1,pair:spot.pair};
  const dir=x< -3?1:-1;
  if(spot.pair)return {x:Math.max(-2.22,Math.min(-1.94,x)),z:Math.max(1,Math.min(1.68,z-.68)),dir,pair:true};
  return {x:x+dir*1.66,z:Math.max(-.46,z-.96),dir};
@@ -133,9 +135,16 @@ function chase(p,a,plan,t,reduced,peer){
  const hit=ghost?0:smooth((t-.08)/.16)*(1-smooth((t-1.07)/.32));
  const fall=smooth((t-cue.fall+1.08)/1.08),wake=smooth((t-cue.wake)/.95);
  const ride=p.steer,opening=p.parcel.center.slice();
- const q=knockout(p,a,{...plan,pit:false},Math.min(.57,t)+1.72*fall*(1-wake),reduced);
- const x=q.hips[0]-.45*fall*(1-wake),z=Math.min(q.hips[2],2.5);
- const spot={x,z,side:1,ground:porchFloor(x,z),origin:opening,pair:!ghost&&!!TYPES[a.id].car};
+ let q=knockout(p,a,plan,Math.min(.57,t)+1.72*fall*(1-wake),reduced);
+ const pit=plan.site??plan.pitCenter;
+ const end=pit?exitSpot({...plan,pitCenter:pit},peer).clear:null;
+ const x=end?end[0]:q.hips[0]-.45*fall*(1-wake),z=end?end[2]:Math.min(q.hips[2],2.5);
+ const spot={x,z,side:1,ground:porchFloor(x,z),origin:opening,pair:!ghost&&!!TYPES[a.id].car,outside:!!pit};
+ if(end&&t>cue.wake+(ghost?0:.55)){
+  const board=q.board;
+  q=travelPose(x,z,Math.PI,0,true);
+  q.board=board;q.parcel.visible=false;q.steer=0;
+ }
  q.parcel.visible=!peer&&t<cue.burst;q.sitting=0;q.seated=false;
  q.expression.blink=fall*(1-smooth((t-cue.wake)/.21));
  const jit=hit*(reduced?.12:1)*(.68*Math.sin(54*t)+.32*Math.sin(79*t+.71));

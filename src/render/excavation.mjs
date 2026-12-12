@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three/three.module.min.js';
-import {OWN_CAR,PORCH,porchFloor} from './doorcam.mjs';
+import {CAM,OWN_CAR,PORCH,porchFloor} from './doorcam.mjs';
 import {smooth} from '../animation/stride.mjs';
 import {noise} from './realism.mjs';
 export const RADIUS=1.08,DEPTH=.96;
@@ -14,7 +14,7 @@ export function pitOrigin([x,,z],parked,board,partner){
   const rx=1.72,rz=1.29;
   x=(x+partner[0])*.5;z=(z+partner[2])*.5;
   if(parked)x=Math.max(x,OWN_CAR[0]+.96+rx*1.16);
-  z=Math.max(-.67,Math.min(z,PORCH.stepOne-rz*1.16));
+  z=Math.max(.16,Math.min(z,PORCH.stepOne-rz*1.16));
   return [x,porchFloor(x,z),z,rx,rz];
  }
  const lip=RADIUS*1.16;
@@ -24,13 +24,13 @@ export function pitOrigin([x,,z],parked,board,partner){
  return [x,porchFloor(x,z),z];
 }
 export const windowStart=plan=>Math.max(.6,.095+Math.sqrt(2*(plan.depth??DEPTH)/9.81));
-export const windowEnd=plan=>plan.duration-1.38;
+export const windowEnd=plan=>4.14+pitExtra(plan.load??1);
 export const canBurst=(plan,t)=>!!plan?.pit&&plan.burstAt==null&&t>=windowStart(plan)&&t<windowEnd(plan);
 export function sinkAt(t,duration,depth=DEPTH){
  const down=Math.max(0,t-.095),land=Math.sqrt(2*depth/9.81);
  const impact=Math.max(0,down-land);
  const rebound=.035*Math.sin(Math.PI*Math.min(1,impact/.155));
- return (Math.min(depth,4.905*down**2)-rebound)*(1-smooth((t-duration+1.17)/.84));
+ return Math.min(depth,4.905*down**2)-rebound;
 }
 export const insidePit=(pit,x,z)=>!!pit&&Math.hypot((x-pit[0])/(pit[3]??RADIUS),(z-pit[2])/(pit[4]??RADIUS))<1;
 export function excavation(){
@@ -68,12 +68,30 @@ export function excavation(){
  ground.rotation.x=-Math.PI/2;ground.renderOrder=-50;
  const hole=new T.Group();hole.add(ground,shell);
  hole.visible=false;shell.receiveShadow=true;
- return {hole,update(center,age,duration,depth=DEPTH){
-  const open=smooth(age/.154)*(1-smooth((age-duration+.33)/.31));
+ // A cutaway in the near soil wall reveals the reaction below ground.
+ // Keep the far rim, floor, physics and handholds in world space.
+ let lastCut=-1,lastBearing=0;
+ function section(center,cut){
+  const bearing=Math.atan2((CAM.from[0]-center[0])/(center[3]??RADIUS),(CAM.from[2]-center[2])/(center[4]??RADIUS));
+  if(lastCut===cut&&lastBearing===bearing)return;
+  lastCut=cut;lastBearing=bearing;
+  const pos=mesh.attributes.position;
+  for(let i=0;i<n;i++){
+   const near=smooth((Math.cos(2*Math.PI*i/n-bearing)-.18)/.49);
+   for(let j=0;j<rings.length;j++){
+    const k=j*n+i,y=points[3*k+1];
+    pos.setY(k,y-(y+DEPTH)*near*cut*.89);
+   }
+  }
+  pos.needsUpdate=true;mesh.computeVertexNormals();
+  ground.visible=cut<.001;
+ }
+ return {hole,update(center,age,duration,depth=DEPTH,cut=0){
+  const open=smooth(age/.154);
   hole.visible=open>.01;
   if(hole.visible){
    hole.position.fromArray(center);hole.scale.set(open*(center[3]??RADIUS)/RADIUS,open,open*(center[4]??RADIUS)/RADIUS);
-   shell.scale.y=depth/DEPTH;
+   shell.scale.y=depth/DEPTH;section(center,cut);
   }
  }};
 }

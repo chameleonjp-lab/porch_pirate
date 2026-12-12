@@ -29,7 +29,7 @@ export function createColorPop(root){
     point[0]+=travel;
    }
    const hole=spray.hole;
-   if(hole&&point[1]<hole[1]){
+   if(hole&&point[1]<hole[1]&&!insidePit(hole,point[0],point[2])){
     const t=(hole[1]-point[1])/(CAM.from[1]-point[1]);
     if(!insidePit(hole,point[0]+(CAM.from[0]-point[0])*t,point[2]+(CAM.from[2]-point[2])*t))continue;
    }

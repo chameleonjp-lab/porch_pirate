@@ -44,7 +44,7 @@ test('all couriers get one clean knockout, with contact audio, camera timing and
   assert.equal(result.spray.particles.length,0);
   assert.equal(dailyScore([result]),result.score);
   assert.equal(photoTime(plan),cue.photo);
-  assert.equal(caption(plan,.2),'');assert.match(caption(plan,1.1),/K\.O\./);
+  assert.equal(caption(plan,.2),'');assert.match(caption(plan,1.1),/ノックアウト/);
   assert.ok(pose(cue.hit).parcel.visible);assert.ok(!pose(cue.release).parcel.visible);
   assert.deepEqual(trajectory(a,plan).center,pose(cue.release).parcel.center);
   const rest=pose(plan.duration-.01);
@@ -71,7 +71,8 @@ test('a pit can trigger Love Tap only once and retains the current pose at the t
   assert.equal(photoTime(combo),at+cue.photo);
   const end=act(samplePose(a),a,combo,combo.duration-.01);
   assert.equal(end.expression.blink,1);assert.ok(end.sink>0);
-  assert.ok(end.head[1]>.1);
+  const floor=line.pitCenter[1]-line.depth;
+  assert.equal(end.sink,line.depth);assert.ok(end.head[1]>floor+.1&&end.head[1]<floor+.65);
  }
  const box=outcome(a,LOVE),total=pitCombo(pit,box);
  assert.equal(total.score,pit.score+box.parts.filter(x=>x.key!=='timing').reduce((n,p)=>n+p.value,0)+450);

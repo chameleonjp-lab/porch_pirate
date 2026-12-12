@@ -1,7 +1,6 @@
-import {alternate} from './story-en.mjs';
-import {scripts} from './story-lines.mjs';
 import {shuffledTakes,lineFor} from './reactions.mjs';
-import {locale} from '../i18n/index.mjs';
+import {pitSentence,pitSchedule} from '../animation/pit-sequence.mjs';
+import {words} from '../i18n/index.mjs';
 import {isRider,TYPES} from '../game/cast.mjs';
 import {departAt} from '../animation/haunted-drive.mjs';
 import {withCompanion,replyWindow} from './partner.mjs';
@@ -34,7 +33,7 @@ export function withStory(a,b){
  };
  const cue=(group,who,start,end)=>{
   const n=draw(pool+group,10);
-  const text=locale==='ja'?scripts[group][n]:alternate[group][n];
+  const text=words[group][n];
   b.script.push({who,start,end,text,n,group});
   return n;
  };
@@ -107,10 +106,11 @@ export function withStory(a,b){
   effect(when,'reaction-'+voice,k>=5?.45:.51,.34,k>=5?1.08:.98);
   b.effects.at(-1).end=Math.min(end,k<=4&&b.burstAt==null?b.delay:Infinity);
  }
- return b;
+ return pitSchedule(b);
 }
 export function sentence(b,time){
  if(!b?.script)return;
+ const pit=pitSentence(b,time);if(pit)return pit;
  const t=time-(b.burstAt??0);
  if(t<0)return sentence(b.prior,time);
  return b.script.findLast(c=>t>=c.start&&t<c.end);

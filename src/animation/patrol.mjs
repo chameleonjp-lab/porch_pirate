@@ -1,3 +1,4 @@
+import {exitSpot} from './pit-sequence.mjs';
 import {patrolTime as cue} from '../game/patrol.mjs';
 import {CAM,VIEW,PORCH,porchFloor} from '../render/doorcam.mjs';
 import {angle,smooth,mix,offset,lerp} from './stride.mjs';
@@ -8,6 +9,10 @@ const hatHeight=id=>['motorbike','cruiser','scooter'].includes(id)?.044:0;
 function base(p,a,plan,t,peer){
  if(a.inCar)movePose(p,trackedCarX(a,t));
  const [x,,z]=p.hips;
+ if(plan.pitCenter&&!plan.linked){
+  const [x,ground,z]=exitSpot({...plan,pitCenter:plan.site??plan.pitCenter},peer).clear;
+  return {x,ground,z:z-(peer?.43:0),origin:p.parcel.center.slice(),side:1};
+ }
  if(peer&&plan.partnerDispatch&&!plan.linked){
   const first=plan.partnerDispatch;
   // Stagger along the curb as well as in depth, so the second surrender
@@ -30,7 +35,7 @@ function base(p,a,plan,t,peer){
 export function surrender(p,a,plan,t,reduced,peer=false){
  const spot=base(p,a,plan,t,peer);
  const {x,z,ground,side}=spot;
- const leave=smooth((t-.22)/1.04),shock=smooth((t-.18)/.17)*(1-smooth((t-.43)/.7));
+ const leave=plan.pitCenter?smooth((t-.94)/.94):smooth((t-.22)/1.04),shock=smooth((t-.18)/.17)*(1-smooth((t-.43)/.7));
  const lift=smooth((t-2.23)/.81),cover=smooth((t-3.02)/.62);
  const kneel=smooth((t-3.73)/.87),lay=smooth((t-4.48)/1.06),flat=smooth((t-4.95)/.61);
  const yaw=p.yaw+angle(p.yaw,side*.91)*leave;
@@ -48,7 +53,7 @@ export function surrender(p,a,plan,t,reduced,peer=false){
  const parcel=p.parcel;
  parcel.visible=!peer&&t<cue.burst;
  for(let i=0;i<2;i++){
-  const k=2*i-1,step=smooth((t-.22-.27*i)/.72);
+  const k=2*i-1,step=plan.pitCenter?leave:smooth((t-.22-.27*i)/.72);
   const target=local(k*(.14+.04*lay),0,-.036*k-.42*kneel-.464*lay);
   target[1]=ground+.079+.034*kneel+.123*Math.sin(Math.PI*step);
   p.feet[i]=mix(p.feet[i],target,step);

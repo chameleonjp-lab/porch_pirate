@@ -1,3 +1,5 @@
+import {leavePit,stageSpecial} from './pit-climb.mjs';
+import {sceneAge} from './pit-sequence.mjs';
 import {riderResponse} from './rider-response.mjs';
 import {withStory,sentence} from '../audio/story.mjs';
 import {companionReply} from '../audio/partner.mjs';
@@ -74,9 +76,13 @@ function secondAct(plan,kit,age){
   duration:Math.max(plan.duration-pitExtra(plan.load),age+3.24,delay+plan.mouth.length*.05/plan.rate+.74)};
 }
 export function caption(plan,age){
- if(!plan||age<.08||age>=plan.duration-.52)return '';
+ if(!plan||age<.08||age>=plan.duration)return '';
  const say=sentence(plan,age);
  if(say)return say.text;
+ if(age>=plan.duration-.52)return '';
+ // Keep short pauses silent between authored cues, instead of flashing
+ // an old line about the initial fall between two escape captions.
+ if(plan.pitCenter&&plan.kit<=4&&(plan.burstAt!=null||age>=plan.exit.lead-1.02))return '';
  if(isScene(plan))return encounterCaption(plan,age);
  if(isKnockout(plan))return age>=plan.delay+.15&&age<plan.delay+1.04?plan.text:'';
  if(plan.kit===DEVIL)return age>=plan.delay&&age<plan.delay+3?plan.cry:'';
@@ -97,7 +103,14 @@ function syllable(plan,t){
 // Local-space targets avoid long interpolation paths across the body when
 // the hit is from behind. The lead foot takes the turn in two small steps.
 export function act(p,a,plan,t,reduced=false,peer=false){
- const pose=direct(p,a,plan,t,reduced,peer);
+ let pose;
+ if(plan?.pitCenter&&t>0&&t<plan.duration){
+  if(plan.prior&&t<=plan.burstAt)return act(p,a,plan.prior,t,reduced,peer);
+  const age=t-(plan.burstAt??0);
+  const clock=(plan.burstAt??0)+sceneAge(plan,age);
+  pose=direct(p,a,plan,clock,reduced,peer);
+  pose=special(plan.kit)?stageSpecial(pose,a,plan,t,reduced,peer):leavePit(pose,a,plan,t,reduced,peer);
+ }else pose=direct(p,a,plan,t,reduced,peer);
  const cue=sentence(plan,t);
  if(cue?.who==='police'||peer&&cue?.who==='thief'||!peer&&(cue?.who==='companion'||!cue&&companionReply(plan,t)))pose.expression.open=0;
  else if((peer&&companionReply(plan,t))||cue?.who===(peer?'companion':'thief'))pose.expression.open=.34+.27*Math.cos(26*t);

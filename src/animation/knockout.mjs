@@ -1,3 +1,4 @@
+import {words} from '../i18n/index.mjs';
 import {LOVE,loveTime as cue} from '../game/love.mjs';
 import {newSeed} from '../game/paint-contact.mjs';
 import {carTravel} from '../game/core.mjs';
@@ -7,7 +8,7 @@ import {supports} from './faint.mjs';
 
 export function knockoutPlan(sex,at=0){
  return {kit:LOVE,streamerSeed:newSeed(),kind:'knockout',key:sex+'-ko',rate:1,delay:at+cue.hit,
-  duration:at+cue.end,release:at+cue.release,cry:'K.O.!',text:'K.O.!',mouth:'',said:false};
+  duration:at+cue.end,release:at+cue.release,cry:words.tabs[7],text:words.tabs[7],mouth:'',said:false};
 }
 
 // Follow the last stretch of the lane in the reaction shot. Keep the
@@ -43,9 +44,9 @@ export function knockout(p,a,plan,t,reduced){
  const yaw=p.yaw+angle(p.yaw,face-1.03)*rise;
  const turn=yaw+angle(yaw,-1.57)*step;
  const [waist,back,skull]=supports[a.id]??supports.sprinter;
- const sink=pit?lerp(p.sink??0,.49+.18*fold,rise):0;
+ const sink=pit?plan.depth:0;
  const lift=.036*kick-.049*Math.sin(Math.PI*step);
- const height=lerp(.963+lift,pit?.72:waist,fold);
+ const height=lerp(.963+lift,pit?.32:waist,fold);
  const hips=mix(start,[x+(pit?.12:.23)*snap+(pit?.24:.22)*fold,floor+height-sink,z-travel*step],rise);
  const local=(side,y,fwd)=>offset(hips,turn,side,y,fwd);
  const slope=pit?0:Math.asin((waist-back)/.378)*land;
@@ -61,7 +62,7 @@ export function knockout(p,a,plan,t,reduced){
  const box=p.parcel;
  const reach=['boss','scout','impostor','cruiser'].includes(a.id)?.50:.445;
  // After launch, the loose ends do not chase the dropped parcel.
- const streamerOrigin=offset([x,porchFloor(x,z)+.963-(pit?.49:0),z],face-1.03,-.025,.291,reach);
+ const streamerOrigin=offset([x,porchFloor(x,z)+.963-(pit?plan.depth:0),z],face-1.03,-.025,.291,reach);
  box.center=mix(box.center,local(-.025,.165-.105*letGo,reach+.065*letGo),rise);
  box.yaw+=angle(box.yaw,turn)*rise;
  box.tilt=lerp(box.tilt,-.13-.12*letGo,rise);
@@ -73,7 +74,7 @@ export function knockout(p,a,plan,t,reduced){
   const foot=local(k*(.133+.076*slide),0,k*.06*(1-slide)+(pit?.44:i?.88:.854)*slide);
   foot[2]+=travel*(step-plant);
   foot[1]=lerp(porchFloor(x,z),porchFloor(x,endZ),plant)+.078+.032*slide+
-    .105*Math.sin(Math.PI*plant)+.034*spring-(pit?lerp(sink,Math.min(1,plan.depth),slide):0);
+    .105*Math.sin(Math.PI*plant)+.034*spring-(pit?sink:0);
   p.feet[i]=mix(p.feet[i],foot,rise);
   p.footYaw[i]+=angle(p.footYaw[i],turn+k*(.12+.1*slide))*rise;
   p.footPitch[i]=lerp(p.footPitch[i],pit?0:-(i?1.33:1.21)*slide,rise);

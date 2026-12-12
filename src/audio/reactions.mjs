@@ -14,25 +14,25 @@ export function shuffledTakes(random=Math.random,count=20){
  };
 }
 export const drawTake=shuffledTakes(Math.random,80);
-import {retorts} from './retorts.mjs';
+import {dialogueFor} from '../i18n/dialogue.mjs';
 export function retortFor(kind,sex,index){
  const pool='action-'+kind+sex;
  if(!groups.has(pool))groups.set(pool,shuffledTakes(Math.random,10));
  const n=index??groups.get(pool)(),voice=lineFor('extra',sex,n);
- const [ja,en]=retorts[kind]?.[n]??replies.extra[n];
- return {...voice,text:locale==='ja'?ja:en,english:en};
+ const group='line_'+kind;
+ return words[group]?{...voice,text:words[group][n],english:dialogueFor('en')[group][n]}:voice;
 }
 
 import {replies} from './replies.mjs';
-import {locale} from '../i18n/index.mjs';
+import {words} from '../i18n/index.mjs';
 import {PATROL,SQUAD} from '../game/patrol.mjs';
 const groups=new Map();
 export function lineFor(group,sex,index){
  const pool=group+sex;
  if(!groups.has(pool))groups.set(pool,shuffledTakes(Math.random,10));
  const n=index??groups.get(pool)();
- const [ja,en,m,f]=replies[group][n];
- return {text:locale==='ja'?ja:en,english:en,mouth:sex==='m'?m:f,file:['smoke','zap','chill'].includes(group)?'scene-'+({smoke:7,zap:8,chill:9})[group]+'-'+sex:'cue-'+group+'-'+sex+n};
+ const [,en,m,f]=replies[group][n];
+ return {text:words['line_'+group][n],english:en,mouth:sex==='m'?m:f,file:['smoke','zap','chill'].includes(group)?'scene-'+({smoke:7,zap:8,chill:9})[group]+'-'+sex:'cue-'+group+'-'+sex+n};
 }
 export function sceneLines(kit,sex){
  const [group,follow,second]=kit===PATROL?['smoke','bike',3.3]:

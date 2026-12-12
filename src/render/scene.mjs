@@ -1,3 +1,4 @@
+import {sceneAge} from '../animation/pit-sequence.mjs';
 import {sentence} from '../audio/story.mjs';
 import {makeSquad} from './squad.mjs';
 import {makeSpirit} from './spirit.mjs';
@@ -98,7 +99,7 @@ export function makeScene(root,onDisplayChange){
    const fittings=entrance(site);world.add(fittings);entries.set(site,fittings);
   }
   for(const [index,m] of entries)m.visible=site===index;
-  day=info;marks=[];redraw=true;
+  day=info;marks=[];pit.hole.visible=false;redraw=true;
   ready=Promise.all([bodyReady,stage.setup(day),garageReady]).then(([body,plate])=>body&&plate,()=>false);
   const night=day.weather==='night',rain=day.weather==='rain',sunset=day.weather==='evening';
   sun.intensity=night?1.23:rain?.83:sunset?2.6:2.2;
@@ -160,9 +161,13 @@ export function makeScene(root,onDisplayChange){
   if(patrol)patrol.root.visible=false;
   if(unit)unit.root.visible=false;
   if(spirit)spirit.root.visible=false;
-  pit.hole.visible=false;
-  if(params.plan?.pit&&params.actTime<params.plan.duration&&(!arrest||elapsed<780)){
-   pit.update(params.plan.pitCenter??spray.at,arrest?params.plan.duration-1.17+elapsed/920:ko?Math.min(params.actTime,params.plan.duration-.5):params.actTime,params.plan.duration,params.plan.depth);
+  // The open excavation belongs to the visit, including the result strip.
+  // Only setup() clears it for a new visitor.
+  if(params.plan?.pit){
+   const plan=params.plan;
+   const away=plan.exit?.out??Infinity;
+   const reveal=smooth((params.actTime-.18)/.52)*(1-smooth((params.actTime-away+.64)/.66));
+   pit.update(plan.pitCenter??spray.at,params.actTime,plan.duration,plan.depth,reveal);
   }
   if(bike)bike.root.visible=false;
   if(cruiser)cruiser.root.visible=false;
@@ -243,7 +248,7 @@ export function makeScene(root,onDisplayChange){
    if(!p.boarded&&(arrest||duo||terror||ko||!a.inCar||!vehicleState(a).rearSeat))placeActor(a.id,p,mark?.carrier,!!params.guide&&select===i,sat(age/.115));
    if(arrest&&p.dispatch&&params.plan.kit===GHOST){
     if(!spirit){spirit=makeSpirit();world.add(spirit.root)}
-    spirit.update(p,elapsed/1000,params.reduced);
+    spirit.update(p,sceneAge(params.plan,elapsed/1000),params.reduced);
    }
    if(arrest&&p.dispatch&&params.plan.kit===SQUAD){
     if(!unit){unit=makeSquad();world.add(unit.root)}

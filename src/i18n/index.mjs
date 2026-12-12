@@ -1,5 +1,6 @@
 // The lab uses this order and these language tags in links to games.
 import {GHOST_RANK} from '../game/patrol.mjs';
+import {dialogueFor} from './dialogue.mjs';
 import ja from './ja.mjs';
 import en from './en.mjs';
 import es from './es.mjs';
@@ -36,7 +37,7 @@ export function initialLanguage(win){
  try{return canonical(win.localStorage.getItem(key))||canonical(win.localStorage.getItem('chameleonjp_lab_language'))||'ja'}
  catch{return 'ja'}
 }
-export let locale='ja',L=ja;
+export let locale='ja',L=ja,words=dialogueFor('ja');
 let numbers=new Intl.NumberFormat('ja');
 export const gameTitle=()=>locale==='ja'?'置き配トラップ〜Porch Pirate Trap〜':'Porch Pirate Trap';
 export const n=value=>numbers.format(value);
@@ -57,7 +58,7 @@ export function resultLabel(name){
 export function setLanguage(code,win){
  const chosen=languages.find(row=>row[0]===code);
  if(!chosen)return false;
- locale=chosen[0];L=chosen[2];numbers=new Intl.NumberFormat(locale);
+ locale=chosen[0];L=chosen[2];words=dialogueFor(locale);numbers=new Intl.NumberFormat(locale);
  if(win){
   try{win.localStorage.setItem(key,locale)}catch{}
   try{

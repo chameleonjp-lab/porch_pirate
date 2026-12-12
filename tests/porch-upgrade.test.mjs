@@ -115,15 +115,16 @@ test('cartons cleared before boarding avoid the car and never eject from the cab
 test('physical opening, free fall, one follow-up from below grade and one combo award for each loadout',()=>{
  const a=actorAt('sprinter',4.32,0,0,3),day=daySpec(4),e=day.events[0];
  assert.ok(canPit(a));assert.ok(RADIUS>=1&&DEPTH>.9);assert.ok(sinkAt(.21,5.52)<.1);
- assert.equal(sinkAt(1.2,5.52),DEPTH);assert.equal(sinkAt(5.52,5.52),0);
+ assert.equal(sinkAt(1.2,5.52),DEPTH);assert.equal(sinkAt(5.52,5.52),DEPTH);
  const pit=outcome(a,4,{seed:128},day);
  const plan=performanceFor(a,{kit:4,pitCenter:pit.spray.at},0,'shout');
- assert.equal(launch(a,plan),null);assert.equal(canBurst(plan,.5),false);
+ assert.ok(launch(a,plan).at>4.14);assert.equal(canBurst(plan,.5),false);
  assert.equal(canBurst(plan,1.3),true);assert.equal(canBurst(plan,4.15),false);
  const mesh=excavation();mesh.update(plan.pitCenter,1,plan.duration);assert.ok(mesh.hole.visible);
  const surface=mesh.hole.children.find(k=>k.material.vertexColors);surface.geometry.computeBoundingBox();
  assert.ok(surface.geometry.boundingBox.min.y<-.9);assert.ok(surface.geometry.boundingBox.max.y>0);
- mesh.update(plan.pitCenter,5.52,plan.duration);assert.equal(mesh.hole.visible,false);
+ mesh.update(plan.pitCenter,plan.duration+3,plan.duration);assert.equal(mesh.hole.visible,true);
+ assert.deepEqual(mesh.hole.scale.toArray(),[1,1,1]);
  for(const kit of [0,1,2,3]){
   const next=burstInPit(plan,kit,1.3);assert.ok(!canBurst(next,1.32));
   const ctx=impactContext(a,0,e,a.local+e.delay+1.3,day,kit,next);
