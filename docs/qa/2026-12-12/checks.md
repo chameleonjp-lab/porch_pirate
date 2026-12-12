@@ -6,7 +6,7 @@
 
 ## 自動検査
 
-Node.js 24で `node --test --test-concurrency=2 tests/*.test.mjs` を実行します。修正に対応する検査を9件追加し、合計191件が成功しました。テストの記録と通信は本番から分離します。
+Node.js 24で `node --test --test-concurrency=2 tests/*.test.mjs` を実行します。修正に対応する検査を10件追加し、合計192件が成功しました。テストの記録と通信は本番から分離します。
 
 | 対象 | 検査したこと |
 | --- | --- |
