@@ -35,7 +35,8 @@ export const periods=['朝','昼','夜'];
 const signalRanges=[5.5,7,8.5,10.2,12.7];
 export const rangeFor=level=>signalRanges[level-1];
 export const reachesCabin=limit=>limit>=signalRanges[3];
-export const DECOYS=[['Chameleon.JP 段ボール',0],['優先配送ラベル',3000],['特急配送ラベル',6500]];
+// Name, price and total bonus percent for the one label on the box.
+export const DECOYS=[['Chameleon.JP 段ボール',0,0],['優先配送ラベル',3000,6],['特急配送ラベル',6500,12]];
 export const ANTENNA=[0,4200,8000,14000,22000];
 const S='sprinter',C='car_team',Q='cautious',K='scooter',M='motorbike',F='impostor',P='scout',B='boss';
 // Each new vehicle first arrives in the morning, then joins the rotation.
@@ -109,7 +110,7 @@ export function actorAt(id,t,antenna=0,decoy=0,route=0,load=1){
  // Short-range antennas give a timing opportunity in the yard, before
  // the car can be reached. The scene's physical curb stays at 6.95 m.
  const zone=local<b.grab+.26?'A':inCar?'D':distance<Math.min(6.95,limit-1.85)?'B':'C';
- return {id,local,end,route,load,limit,distance,ratio,signal,active,zone,inCar,enclosed,opening:local>=b.look[0]&&local<=b.look[1]+decoy*.23,
+ return {id,local,end,route,load,limit,distance,ratio,signal,active,zone,inCar,enclosed,decoy,
   stage:local<b.grab-1.15?'approach':local<b.grab?'inspect':local>=end?'escape':inCar?'seated':'flee'};
 }
 export function canPit(a){
@@ -131,8 +132,15 @@ export function preciseAim(a){
  const left=a.limit-a.distance;
  return a.zone==='C'&&left>=.5&&left<=Math.max(1.32,(a.limit-2.24)*.19);
 }
-export const timingRates={early:.55,precise:1.32,edge:.6};
-export const atEdge=a=>!!a?.active&&a.signal<=5&&!preciseAim(a);
+export const timingRates={early:.55,precise:1.32,closed:1.15,low:1.12};
+// Use the same integer as the meter. Zero is already out of range.
+export const lowSignal=a=>!!a?.active&&a.signal>0&&a.signal<10;
+// All rates are whole percentages. Multiply their integer factors first so
+// a half point (e.g. 890 × 115 / 100) cannot round down to the previous point.
+function applyRates(base,bonuses){
+ const total=bonuses.reduce((v,b)=>v*Math.round(b.x*100),base);
+ return Math.round(total/100**bonuses.length);
+}
 export function outcome(a,kit=0,e={},day={}){
  if(!a?.active||a.stage==='escape'||kit===PIT&&!canPit(a))return miss('範囲外');
  if(kit===GHOST){
@@ -169,7 +177,7 @@ export function outcome(a,kit=0,e={},day={}){
  };
  const early=a.zone==='A'||a.zone==='B';
  const precise=preciseAim(a);
- const edge=atEdge(a);
+ const low=lowSignal(a);
  const distance=Math.round(95+395*clamp((a.distance-2.4)/7.1,0,1));
  add('timing',pit?250:distance);
  if(pit){
@@ -206,16 +214,17 @@ export function outcome(a,kit=0,e={},day={}){
  add('upgrade',Math.round(effect*loadBonus(level)/100));
  if(!pit){
   if(precise)bonuses.push({label:'狙いどころ',x:timingRates.precise});
-  else if(edge)bonuses.push({label:'圏外寸前',x:timingRates.edge});
   else if(early)bonuses.push({label:'早押し',x:timingRates.early});
-  if(a.enclosed)bonuses.push({label:'ドアが閉じた後',x:1.09});
-  if(a.opening&&!a.inCar&&kit!==2&&hits.face)bonuses.push({label:'開封中',x:1.12});
+  if(a.enclosed)bonuses.push({label:'車のドアが閉じた後',x:timingRates.closed});
+  const tag=DECOYS[a.decoy];
+  if(tag?.[2])bonuses.push({label:tag[0],x:(100+tag[2])/100,delivery:true});
  }
+ if(low)bonuses.push({label:'電波の残りが10%未満',x:timingRates.low});
  const base=parts.reduce((s,p)=>s+Math.max(0,p.value),0);
  const penalty=parts.reduce((s,p)=>s-Math.min(0,p.value),0);
- const score=Math.max(0,Math.round(base*bonuses.reduce((n,b)=>n*b.x,1))-penalty);
+ const score=Math.max(0,applyRates(base,bonuses)-penalty);
  return {score,base,penalty,parts,bonuses,fail:false,spray,
-  title:pit?'落とし穴！':precise?'絶好のタイミング！':a.enclosed?'車内で発動':early?'早すぎた！':edge?'圏外寸前':KITS[kit].name};
+  title:pit?'落とし穴！':precise?'絶好のタイミング！':a.enclosed?'車内で発動':early?'早すぎた！':low?'電波の残りが10%未満':KITS[kit].name};
 }
 export const miss=(title)=>({title,score:0,base:0,penalty:0,parts:[],bonuses:[],fail:false,miss:true});
 export const grades=[
@@ -232,10 +241,16 @@ export function pitCombo(pit,box){
   const {spray,...report}=box;
   return {...report,event:pit.event};
  }
- const parts=[...pit.parts,...box.parts.filter(p=>p.key!=='timing'),{key:'combo',value:450,cells:1}];
+ // The fall owns the signal bonus. Only the box's effects get its label
+ // multiplier. Neither applies to the fixed follow-up or cleanup.
+ const hits=box.parts.filter(p=>p.key!=='timing');
+ const delivery=box.bonuses.filter(b=>b.delivery);
+ const boxBase=hits.reduce((sum,p)=>sum+Math.max(0,p.value),0);
+ const parts=[...pit.parts,...hits,{key:'combo',value:450,cells:1}];
  const base=parts.reduce((sum,p)=>sum+Math.max(0,p.value),0);
  const penalty=parts.reduce((sum,p)=>sum-Math.min(0,p.value),0);
- return {...pit,parts,base,penalty,score:Math.max(0,base-penalty),title:'落とし穴 ＋ '+KITS[box.spray.kit].name};
+ const score=pit.score+applyRates(boxBase,delivery)+450-box.penalty;
+ return {...pit,parts,base,penalty,bonuses:[...pit.bonuses,...delivery],score:Math.max(0,score),title:'落とし穴 ＋ '+KITS[box.spray.kit].name};
 }
 export const initial=()=>({v:3,day:1,cash:0,best:0,bestV2:0,colorMask:0,paint:0,owned:[0],load:1,pit:false,antenna:0,decoy:0,zoom:false,guide:false,sound:true});
 export function fromJSON(s){
