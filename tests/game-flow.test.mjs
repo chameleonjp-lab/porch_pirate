@@ -1,5 +1,5 @@
 import test from 'node:test';
-import {fromJSON} from '../src/game/core.mjs';
+import {preciseAim,fromJSON} from '../src/game/core.mjs';
 import assert from 'node:assert/strict';
 
 class E extends EventTarget {
@@ -31,7 +31,8 @@ globalThis.localStorage={getItem:()=>raw,setItem:(_,v)=>{raw=v;writes.push(fromJ
 // Exercise actual DOM event callbacks and real model clock, with no GPU/network.
 const {mountGame}=await import('../src/app.mjs');
 const visits=[],effects=[];
-const scene={setup(day){visits.push(day)},frame(){},splash(t,color,slot,report){effects.push(report)}};
+let currentActor;
+const scene={setup(day){visits.push(day)},frame(actors){currentActor=actors[0]},splash(t,color,slot,report){effects.push(report)}};
 let displayChanged;
 mountGame((root,notify)=>{displayChanged=notify;return scene});
 const step=(seconds,until=()=>false)=>{
@@ -176,8 +177,12 @@ test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, 
      get('trigger').click();assert.equal(effects.length,count+1);
     }
    }else if(i!==1||k%2){
-    assert.ok(step(12,()=>get('trigger').dataset.perfect==='true'),visit.actors[0]);
-    assert.match(get('trigger').textContent,/1\.32/);
+    const label=get('trigger').textContent;
+    assert.ok(step(12,()=>preciseAim(currentActor)),visit.actors[0]);
+    assert.equal(get('trigger').textContent,label);
+    assert.equal(get('trigger').dataset.perfect,undefined);
+    assert.equal(get('trigger').dataset.edge,undefined);
+    assert.doesNotMatch(label+get('hint').textContent,/今だ|×|チャンス|圏外寸前/);
     for(let j=0;j<8;j++)get('trigger').click();
     assert.equal(effects.length,count+1);
     assert.ok(effects.at(-1).bonuses.some(b=>b.x===1.32));

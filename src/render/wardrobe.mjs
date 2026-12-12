@@ -1,3 +1,4 @@
+import {fluorescent} from '../game/palette.mjs';
 import {foldedHood} from './hood.mjs';
 import {shapeSkin,features,isWoman,isFull} from './portrait.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
@@ -157,7 +158,7 @@ function clothFilm(){
  const c=document.createElement('canvas');c.width=384;c.height=640;
  const g=c.getContext('2d'),mask=new T.CanvasTexture(c);
  mask.generateMipmaps=false;mask.minFilter=T.LinearFilter;
- const ink={mask,texture:{value:mask},color:col('#37d8ff'),strength:{value:0}};
+ const ink={mask,texture:{value:mask},color:col('#37d8ff'),strength:{value:0},glow:{value:0}};
  let list,count=0;
  ink.apply=(color,amount,level,hits,ms=Infinity)=>{
   ink.strength.value=0;
@@ -184,20 +185,20 @@ function clothFilm(){
    g.restore();
   }
   if(before!==count)mask.needsUpdate=true;
-  ink.color.set(color);ink.strength.value=count?amount:0;
+  ink.color.set(color);ink.glow.value=fluorescent(color)?.46:0;ink.strength.value=count?amount:0;
  };
  return ink;
 }
 function paintable(mat,shared){
  mat.userData.ink=shared;
  mat.onBeforeCompile=s=>{
-  s.uniforms.inkMask=shared.texture;s.uniforms.inkTone={value:shared.color};s.uniforms.inkLoad=shared.strength;
+  s.uniforms.inkMask=shared.texture;s.uniforms.inkTone={value:shared.color};s.uniforms.inkLoad=shared.strength;s.uniforms.inkGlow=shared.glow;
   s.vertexShader='varying vec2 vCloth; varying float vFront;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCloth=vec2(position.x/1.22+.5,position.y/1.8);vFront=smoothstep(.0,.036,position.z)*smoothstep(-.22,.20,normal.z);');
-  s.fragmentShader='uniform sampler2D inkMask; uniform vec3 inkTone; uniform float inkLoad; varying vec2 vCloth; varying float vFront;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader='uniform sampler2D inkMask; uniform vec3 inkTone; uniform float inkLoad; uniform float inkGlow; varying vec2 vCloth; varying float vFront;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   float wetInk=texture2D(inkMask,vCloth).a*inkLoad*vFront;
-  diffuseColor.rgb=mix(diffuseColor.rgb,inkTone,wetInk);`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.21,wetInk);');
+  diffuseColor.rgb=mix(diffuseColor.rgb,inkTone,wetInk);`).replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=inkTone*inkGlow*wetInk;').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.21,wetInk);');
  };
- mat.customProgramCacheKey=()=> 'fabric-v2';
+ mat.customProgramCacheKey=()=> 'fabric-v3';
 }
 
 export function dress(source,id){

@@ -108,12 +108,13 @@ export function softwareRenderer(canvas){
        rr*=tex.rgba[o]/255;gg*=tex.rgba[o+1]/255;bb*=tex.rgba[o+2]/255;
       }
       let spec=M[a+4]*w+M[c+4]*u+M[d+4]*v;
+      let glow=0;
       if(wet){
        const loc=Math.round(M[a+11]*w+M[c+11]*u+M[d+11]*v)+Math.round(M[a+12]*w+M[c+12]*u+M[d+12]*v)*wet.w;
        const load=sat((wet.rgba[loc*4+3]/255)*ink.strength.value*(M[a+13]*w+M[c+13]*u+M[d+13]*v));
-       rr+=(shade.r-rr)*load;gg+=(shade.g-gg)*load;bb+=(shade.b-bb)*load;spec*=1+load;
+       rr+=(shade.r-rr)*load;gg+=(shade.g-gg)*load;bb+=(shade.b-bb)*load;spec*=1+load;glow=(ink.glow?.value||0)*load*.66;
       }
-      const h=M[a+3]*w+M[c+3]*u+M[d+3]*v;
+      const h=M[a+3]*w+M[c+3]*u+M[d+3]*v+glow;
       buffer[k*4]=rr*h+spec;buffer[k*4+1]=gg*h+spec;buffer[k*4+2]=bb*(h+.032)+spec;buffer[k*4+3]=255;
      }
     }

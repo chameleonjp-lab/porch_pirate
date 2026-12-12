@@ -1,3 +1,4 @@
+import {fluorescent} from '../game/palette.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 import {noise} from './realism.mjs';
 const boxGeo=new T.BoxGeometry(1,1,1);
@@ -106,7 +107,7 @@ export function parcelModel(){
   const [a,b]=paper.get(kind);
   if(base.map!==a){base.map=a;top.map=b;base.needsUpdate=top.needsUpdate=true}
   strip.visible=true;
-  ink.visible=!!color;if(color)pigment.color.set(color);
+  ink.visible=!!color;if(color){pigment.color.set(color);pigment.emissive.set(fluorescent(color)?color:0);pigment.emissiveIntensity=.35}
   root.position.fromArray(p.center);root.rotation.set(p.tilt||0,p.yaw,p.roll||0,'YXZ');
  }};
 }

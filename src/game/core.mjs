@@ -1,3 +1,4 @@
+import {COLOR_COST,colors,hasColor,tintable} from './palette.mjs';
 import {unpack} from '../save/save-format.mjs';
 import {samplePose} from '../animation/pickup.mjs';
 import {simulate} from './paint-contact.mjs';
@@ -12,6 +13,10 @@ export const KITS=[
  {name:'爆竹',price:1700,color:'#ffbc54',style:'音と紙吹雪で驚かせる。色は付かず、清掃減点なし。'},
  {name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
 ];
+export function paintColor(d,kit){
+ const custom=tintable(kit)&&hasColor(d.colorMask,d.paint)&&d.paint;
+ return custom?colors[custom].hex:KITS[kit]?.color??'#966747';
+}
 export const PIT=4,PIT_COST=2800;
 export const LOAD_COST=[0,0,3200,5200,7800,11000,15000,20000,26000,33000];
 export const loadBonus=level=>12*(level-1);
@@ -172,13 +177,16 @@ export function pitCombo(pit,box){
  const penalty=parts.reduce((sum,p)=>sum-Math.min(0,p.value),0);
  return {...pit,parts,base,penalty,score:Math.max(0,base-penalty),title:'落とし穴 ＋ '+KITS[box.spray.kit].name};
 }
-export const initial=()=>({v:3,day:1,cash:0,best:0,bestV2:0,owned:[0],load:1,pit:false,antenna:0,decoy:0,zoom:false,guide:false,sound:true});
+export const initial=()=>({v:3,day:1,cash:0,best:0,bestV2:0,colorMask:0,paint:0,owned:[0],load:1,pit:false,antenna:0,decoy:0,zoom:false,guide:false,sound:true});
 export function fromJSON(s){
  try{const d=unpack(JSON.parse(s)),x=initial();if(![1,2,3].includes(d?.v))return x;
   for(const [k,lo,hi] of [['day',1,100000],['cash',0,1e9],['best',0,1e9],['bestV2',0,1e9],['antenna',0,4],['decoy',0,2],['load',1,9]])if(Number.isSafeInteger(d[k]))x[k]=clamp(d[k],lo,hi);
   for(const k of ['zoom','guide','sound'])if(typeof d[k]==='boolean')x[k]=d[k];
   if(d.v===3){
    x.pit=d.pit===true;
+   if(Number.isInteger(d.colorMask)&&d.colorMask>=0&&d.colorMask<128&&hasColor(d.colorMask,d.paint)){
+    x.colorMask=d.colorMask;x.paint=d.paint;
+   }
    if(Array.isArray(d.owned))x.owned=KITS.map((_,i)=>i).filter(i=>!i||d.owned.includes(i));
   }else{
    // Old G rewards were one tenth of the daily score. Preserve purchasing
@@ -195,6 +203,9 @@ export function order(d,kind,i){
  const t=structuredClone(d);let cost;
  if(!Number.isInteger(i)||i<0)return d;
  if(kind==='kit'&&KITS[i]&&!d.owned.includes(i)){cost=KITS[i].price;t.owned.push(i);t.owned.sort((a,b)=>a-b)}
+ if(kind==='color'&&i>0&&i<colors.length&&!hasColor(d.colorMask,i)){
+  cost=COLOR_COST;t.colorMask=d.colorMask|(1<<(i-1));t.paint=i;
+ }
  if(kind==='pit'&&!d.pit){cost=PIT_COST;t.pit=true}
  if(kind==='load'&&i===d.load+1&&i<=9){cost=LOAD_COST[i];t.load=i}
  if(kind==='decoy'&&DECOYS[i]&&i===d.decoy+1){cost=DECOYS[i][1];if(d.cash>=cost)t.decoy=i}

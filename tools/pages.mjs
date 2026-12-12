@@ -16,7 +16,7 @@ if(import.meta.main){
  const html=renderPage(await readFile(new URL('index.html',root),'utf8'),process.argv[2]);
  // Only build in a fresh directory. Never include tests or development tools.
  await mkdir(output);
- for(const path of ['assets','src','styles','vendor','review']){
+ for(const path of ['assets','src','styles','vendor']){
   await cp(new URL(path,root),new URL(path,output),{recursive:true});
  }
  await writeFile(new URL('index.html',output),html);

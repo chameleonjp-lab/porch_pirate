@@ -1,3 +1,4 @@
+import {colors,tintable} from '../src/game/palette.mjs';
 import {makeScene} from '../src/render/scene.mjs';
 import {samplePose} from '../src/animation/pickup.mjs';
 import {actorAt,daySpec,outcome,KITS,TYPES,carTravel} from '../src/game/core.mjs';
@@ -10,6 +11,8 @@ import {closeup} from '../src/ui/closeup.mjs';
 import {performanceFor,burstInPit} from '../src/animation/performance.mjs';
 import {project} from '../src/render/doorcam.mjs';
 const $=id=>document.getElementById(id);
+for(const [i,c] of colors.entries())$('hue').append(new Option(c.name,String(i)));
+const shadeFor=kit=>tintable(kit)&&colors[Number($('hue').value)]?.hex||KITS[kit]?.color||'#906937';
 const ui={scene:$('scene'),colorLayer:$('colorLayer'),reaction:$('reaction')};
 const scene=makeScene(ui.scene),pop=createColorPop(ui.colorLayer),sound=createGameAudio();
 const buttons=[...document.querySelectorAll('[data-demo]')], reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -57,7 +60,7 @@ function paintLine(kind){
   if(t!==last)for(const cue of movementCues(actor,samplePose(actor),last,run))sound.play(cue.name,cue);
   last=t;
   if(t>=hit&&!plan){
-   shade=KITS[kit]?.color??'#906937';
+   shade=shadeFor(kit);
    const random=['male','female','pit','car','door','van','onfoot'].includes(kind);
    plan=performanceFor(actor,random?{kit,take:drawTake()}:{kit},run,random?undefined:custom||kind);
    const context=impactContext(actor,0,event,t,day,kit,plan,reduced.matches);
@@ -71,7 +74,7 @@ function paintLine(kind){
   }
   if(plan?.pit&&plan.burstAt==null&&age>=1.48){
    const payload=Number($('payload').value);
-   plan=burstInPit(plan,payload,age);shade=KITS[payload].color;
+   plan=burstInPit(plan,payload,age);shade=shadeFor(payload);
    const context=impactContext(actor,0,event,t+age,day,payload,plan,reduced.matches);
    const r=outcome(actor,payload,context,day);spray=r.spray;
    scene.splash(t,shade,0,r,spray.at,{visual:age*1000});
@@ -115,5 +118,11 @@ function changeScene(){
   scene.frame([],0,0,0,{zoom:$('zoom').checked});
  });
 }
+function showColors(){
+ $('hue').disabled=!tintable(Number($('payload').value));
+}
+$('hue').addEventListener('change',changeScene);
+$('payload').addEventListener('change',showColors);
+showColors();
 $('setting').addEventListener('change',changeScene);
 changeScene();
