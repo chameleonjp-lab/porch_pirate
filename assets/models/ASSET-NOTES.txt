@@ -21,21 +21,18 @@ m = male, f = female. 1 = gasp.ogg, 2 = pain100.ogg, 3 = death.ogg (shortened).
 Clip edits for use as startled vocal reactions: trim, highpass, fade, level-match, convert to 24 kHz mono 16-bit WAV.
 The files in cc-by-sa-30-us, cc-by-sa-40-warsow and proprietary commercial releases are not used.
 
-The English dialogue (assets/sound/say-*.wav) is synthesized offline from original
-lines with Kokoro-82M v1.0, voice presets am_fenrir, am_michael, am_puck, af_bella, af_heart, af_nicole.
-https://huggingface.co/hexgrad/Kokoro-82M
-https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
-tools/lines.py builds the short PCM clips and the syllable amplitude tracks.
-No voice model or network speech service is used at play time.
-The gasps and yells are still from the free sound pack above.
-
+All current say-*, cue-* and scene-* files contain non-verbal exclamations
+from the CC0 performers above. Dialogue appears in subtitles only.
+tools/voices.py builds the edited tracks and jaw envelopes. The two voices
+for each encounter are extracted from the game-rendered film with FFmpeg
+by tools/encounter-media.sh. No speech synthesis for the reaction cries.
+tools/vehicle-audio.py builds new motor and wheel sounds, and order-* edits
+of the included cue-squad-m tracks. tools/patrol-sound.py builds patrol.wav.
+The pre-theft taunt-* exchanges are separate, pre-rendered English lines
+using FFmpeg flite (rms and awb) and rubberband. See tools/taunts.py.
+No microphone or network voice service is used in the game.
 assets/art/camera-frame.webp and assets/art/share-frame.jpg are rendered in tools/cover.mjs
 from the in-game sprinter, parcel, environment, paint, and reaction pose.
-
-Version 17. The forty edited dialogue takes combine the original English
-lines with excerpts of the above CC0 actor breaths and yells, vocal dynamics,
-and early reflections. tools/scene-audio.py builds the replacement takes
-from the original lines.py output, and regenerates the jaw envelopes.
 
 Devil sequence. Original procedural cockroach mesh, gait, flight, garment
 tracks, foam, character poses and result music created for Porch Pirate.

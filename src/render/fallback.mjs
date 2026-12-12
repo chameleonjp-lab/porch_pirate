@@ -46,7 +46,7 @@ export function softwareRenderer(canvas){
    const g=obj.geometry,att=g.attributes,pos=att.position,uv=att.uv,colors=att.color,idx=g.index?.array;
    const mat=obj.material;if(!mat.visible)return;
    const ink=mat.userData.ink,wet=ink?.strength?.value>0?sample(ink.mask):null;
-   if(mat.transparent&&mat.opacity<.3)return;const tex=sample(mat.map),base=mat.color.clone().convertLinearToSRGB(),metal=mat.metalness,gloss=1-mat.roughness;
+   if(mat.transparent&&mat.opacity<.045)return;const tex=sample(mat.map),base=mat.color.clone().convertLinearToSRGB(),metal=mat.metalness??0,gloss=1-(mat.roughness??1);
    const shade=wet?ink.color.clone().convertLinearToSRGB().multiplyScalar(255):null;
    const r=255*base.r,b=255*base.b,gr=255*base.g;
    if(mem.length<pos.count*stride)mem=new Float32Array(pos.count*stride);
@@ -88,12 +88,14 @@ export function softwareRenderer(canvas){
     const x=M[j+3],y=M[j+4],z=M[j+5],inv=1/(Math.sqrt(x*x+y*y+z*z)||1);
     const diffuse=sat((-.72*x-.62*y-.23*z)*inv);
     const shine=Math.pow(sat((-.49*x-.47*y-.73*z)*inv),14)*gloss;
-    const light=.65+.55*diffuse-.14*y*inv+.06*metal;
+    const light=mat.isMeshBasicMaterial?1:.65+.55*diffuse-.14*y*inv+.06*metal;
     const spec=shine*112+(glass?Math.max(0,-y*inv)*48:0);
     M[j+3]=light;M[j+4]=spec;
    }
    for(let i=0;i<n;i+=3){
     const a=(idx?idx[i]:i)*stride,c=(idx?idx[i+1]:i+1)*stride,d=(idx?idx[i+2]:i+2)*stride;
+    // Never rasterise a projected triangle spanning the eye plane.
+    if(M[a+2]>1||M[c+2]>1||M[d+2]>1)continue;
     const x0=M[a],y0=M[a+1],x1=M[c],y1=M[c+1],x2=M[d],y2=M[d+1];
     const det=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);
     if(Math.abs(det)<.0005)continue;
@@ -107,12 +109,13 @@ export function softwareRenderer(canvas){
       if(u<-.0001||v<-.0001||w<-.0001)continue;
       const z=M[a+2]*w+M[c+2]*u+M[d+2]*v;
       if(z>1||z<0||z>depth[k])continue;
-      depth[k]=z;
-      if(!mat.colorWrite){buffer[k*4+3]=0;continue}
+      let mask=1;
+      if(!mat.colorWrite){depth[k]=z;buffer[k*4+3]=0;continue}
       let rr=M[a+6]*w+M[c+6]*u+M[d+6]*v,gg=M[a+7]*w+M[c+7]*u+M[d+7]*v,bb=M[a+8]*w+M[c+8]*u+M[d+8]*v;
       if(tex&&uv){
        const fx=sat(M[a+9]*w+M[c+9]*u+M[d+9]*v),fy=sat(M[a+10]*w+M[c+10]*u+M[d+10]*v);
        const o=(((fx*(tex.w-1))|0)+((fy*(tex.h-1))|0)*tex.w)*4;
+       if(mat.transparent)mask=tex.rgba[o+3]/255;
        rr*=tex.rgba[o]/255;gg*=tex.rgba[o+1]/255;bb*=tex.rgba[o+2]/255;
       }
       let spec=M[a+4]*w+M[c+4]*u+M[d+4]*v;
@@ -123,7 +126,13 @@ export function softwareRenderer(canvas){
        rr+=(shade.r-rr)*load;gg+=(shade.g-gg)*load;bb+=(shade.b-bb)*load;spec*=1+load;glow=(ink.glow?.value||0)*load*.66;
       }
       const h=M[a+3]*w+M[c+3]*u+M[d+3]*v+glow;
-      buffer[k*4]=rr*h+spec;buffer[k*4+1]=gg*h+spec;buffer[k*4+2]=bb*(h+.032)+spec;buffer[k*4+3]=255;
+      const alpha=mat.transparent?mat.opacity*mask:1;
+      if(alpha<.01)continue;
+      if(mat.depthWrite)depth[k]=z;
+      const old=buffer[k*4+3]/255*(1-alpha),sum=alpha+old||1;
+      buffer[k*4]=((rr*h+spec)*alpha+old*buffer[k*4])/sum;
+      buffer[k*4+1]=((gg*h+spec)*alpha+old*buffer[k*4+1])/sum;
+      buffer[k*4+2]=((bb*(h+.032)+spec)*alpha+old*buffer[k*4+2])/sum;buffer[k*4+3]=255*sum;
      }
     }
    }

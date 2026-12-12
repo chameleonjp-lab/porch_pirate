@@ -30,7 +30,10 @@ export default {
     "Grüner Vorort",
     "Strandhaus",
     "Berghütte",
-    "Japanisches Haus im Herbst"
+    "Japanisches Haus im Herbst",
+    "Wüstenvilla",
+    "Haus im Schnee",
+    "Südstaatenhaus"
   ],
   "periods": [
     "Morgen",
@@ -43,7 +46,11 @@ export default {
     "Knaller",
     "Doppeltinte",
     "Fallgrube",
-    "Teufel"
+    "Teufel",
+    "Liebeshieb",
+    "Hilfe gerufen",
+    "Aus und vorbei",
+    "Für immer vereint"
   ],
   "info": [
     "Spritzt weit. Treffer im Gesicht und auf der Kleidung bringen mehr Punkte.",
@@ -51,7 +58,11 @@ export default {
     "Ein lauter Knall und Konfetti. Keine Flecken, keine Reinigungskosten.",
     "Kurz nach der ersten Ladung Tinte folgt eine zweite.",
     "Einmal täglich im Vorgarten. Löse nach dem Sturz das Paket aus, um 450 Extrapunkte zu bekommen.",
-    "Ein Schwarm schwarzer Kakerlaken und laute Schreie. Ein Einsatz setzt das Tagesergebnis auf −10.000 Punkte."
+    "Ein Schwarm schwarzer Kakerlaken und laute Schreie. Ein Einsatz setzt das Tagesergebnis auf −10.000 Punkte.",
+    "Ein Boxhandschuh schnellt aus dem Paket und schlägt den Dieb k. o. Bunte Luftschlangen wickeln sich um ihn. Die Reinigung kostet bei Luftschlangen auf dem Grundstück etwa die Hälfte.",
+    "Schwarzer Rauch ruft die US-Motorradpolizei. Keine Reinigungskosten.",
+    "Stromschlag, zwei Streifenwagen und vier Polizisten. Höchste Punktzahl.",
+    "Ein Geist folgt dir. Tageswert fest auf −20.000 Pt."
   ],
   "colors": [
     "Standard",
@@ -150,7 +161,10 @@ export default {
     "Pulverwolke",
     "Doppeltreffer",
     "Paket nach Sturz",
-    "Ausbaubonus"
+    "Ausbaubonus",
+    "K. o.",
+    "Erwischt",
+    "Festnahme und Abführung"
   ],
   "events": [
     "Außer Reichweite",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "Tretroller",
     "Motorräder",
-    "Autos"
+    "Autos",
+    "Schwere Maschine",
+    "Joggerin",
+    "Cabrio-Duo"
   ],
   "next": "Nächster Ort · {place}",
   "debut": "Achte ab dem Morgen auf {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Vorschaubild von Porch Pirate Trap",
   "swarm": "Schwarze Kakerlaken bedecken eine verpixelte Person",
+  "sharePreview": "Bild zum Teilen ansehen",
   "photo": "{period} · Ausgelöstes Paket ({item}) und Tagesergebnis",
   "noPhoto": "Heutiger Hauseingang und Tagesbericht",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Ich glaub’s nicht!",
     "Was für ein Albtraum!",
     "Och nein, nicht schon wieder!"
-  ]
+  ],
+  "ghostTitle": "Ein Fluch gräbt zwei Gräber",
+  "hauntedNote": "Tageswert fest auf −20.000 Pt."
 };

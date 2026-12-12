@@ -30,7 +30,10 @@ export default {
     "Yeşil mahalle",
     "Sahil evi",
     "Dağ evi",
-    "Sonbaharda bir Japon evi"
+    "Sonbaharda bir Japon evi",
+    "Çöl villası",
+    "Karlı ev",
+    "Güney konağı"
   ],
   "periods": [
     "Sabah",
@@ -43,7 +46,11 @@ export default {
     "Çatapat",
     "Çift mürekkep",
     "Çukur",
-    "Şeytan"
+    "Şeytan",
+    "Sevgi yumruğu",
+    "Yardım çağırdım",
+    "İşin bitti",
+    "Hep birlikte"
   ],
   "info": [
     "Geniş bir alana sıçrar. Yüze ve giysilere isabet ettirerek daha çok puan kazan.",
@@ -51,7 +58,11 @@ export default {
     "Gürültülü bir patlama ve konfetiler. Leke de yok, temizlik masrafı da.",
     "İlk püskürtmeden sonra bir kez daha mürekkep fışkırır.",
     "Bahçede günde bir kez kullanılır. Hırsız düşünce kutuyu patlat ve 450 ek puan kazan.",
-    "Bir sürü siyah hamam böceği ve çığlıklar. Kullanırsan günün puanı −10.000 olur."
+    "Bir sürü siyah hamam böceği ve çığlıklar. Kullanırsan günün puanı −10.000 olur.",
+    "Kutudan fırlayan boks eldiveni hırsızı nakavt eder. Rengârenk şeritler vücuduna dolanır. Bahçeye düşen şeritleri temizlemek normalin yaklaşık yarısına mal olur.",
+    "Kara duman ve ABD motorlu polisi. Temizlik ücretsiz.",
+    "Elektrik şoku, iki araç ve dört polis. En yüksek puan.",
+    "Bir hayalet peşinde. Günlük puan −20.000 olarak sabit."
   ],
   "colors": [
     "Varsayılan",
@@ -150,7 +161,10 @@ export default {
     "Toz bulutu",
     "Çift isabet",
     "Düşüşten sonra patlatma",
-    "Geliştirme bonusu"
+    "Geliştirme bonusu",
+    "Nakavt",
+    "Yakalandı",
+    "Tutuklama ve nakil"
   ],
   "events": [
     "Menzil dışı",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "scooter",
     "motosiklet",
-    "araba"
+    "araba",
+    "Büyük motor",
+    "Koşucu",
+    "Üstü açık arabada ikili"
   ],
   "next": "Sıradaki yer · {place}",
   "debut": "Sabahtan itibaren {vehicle} kullananlara dikkat et.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Porch Pirate Trap kapak görseli",
   "swarm": "Mozaikle gizlenmiş birinin üzerinde gezinen siyah hamam böcekleri",
+  "sharePreview": "Paylaşılacak görseli göster",
   "photo": "{period} · {item} kullanıldığı an ve günün puanı",
   "noPhoto": "Bugünkü kapı önü ve nöbet raporu",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "İnanamıyorum!",
     "Ne kâbus ama!",
     "Yine mi ya!"
-  ]
+  ],
+  "ghostTitle": "Bir lanet iki mezar kazar",
+  "hauntedNote": "Günlük puan −20.000 olarak sabit."
 };

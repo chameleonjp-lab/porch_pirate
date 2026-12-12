@@ -30,7 +30,10 @@ export default {
     "Quartier arboré",
     "Maison en bord de mer",
     "Chalet de montagne",
-    "Maison japonaise en automne"
+    "Maison japonaise en automne",
+    "Villa du désert",
+    "Maison sous la neige",
+    "Manoir du Sud"
   ],
   "periods": [
     "Matin",
@@ -43,7 +46,11 @@ export default {
     "Pétards",
     "Encre double",
     "Fosse",
-    "Diable"
+    "Diable",
+    "Coup de cœur",
+    "J’ai appelé",
+    "C’est fini",
+    "Pour toujours"
   ],
   "info": [
     "Éclabousse loin. Vise les vêtements et le visage pour marquer plus de points.",
@@ -51,7 +58,11 @@ export default {
     "Du bruit et des confettis. Aucune tache ni frais de nettoyage.",
     "Un deuxième jet d’encre suit le premier.",
     "Une fois par jour dans le jardin. Déclenche le colis après la chute pour gagner 450 points de plus.",
-    "Une nuée de cafards noirs et des cris. Une seule activation fixe le score du jour à −10 000 pt."
+    "Une nuée de cafards noirs et des cris. Une seule activation fixe le score du jour à −10 000 pt.",
+    "Un gant de boxe jaillit du colis et met le voleur K.-O. Des serpentins s’enroulent autour de lui. Ramasser les serpentins chez vous coûte environ la moitié du tarif habituel.",
+    "Fumée noire et motard de police américain. Aucun frais de nettoyage.",
+    "Un choc, deux voitures et quatre policiers. Gain maximal.",
+    "Un fantôme vous suit. Score du jour fixé à −20 000 pt."
   ],
   "colors": [
     "Par défaut",
@@ -150,7 +161,10 @@ export default {
     "Nuage de poudre",
     "Double touche",
     "Colis après la chute",
-    "Bonus d’amélioration"
+    "Bonus d’amélioration",
+    "K.-O.",
+    "Interpellation",
+    "Arrestation et escorte"
   ],
   "events": [
     "Hors de portée",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "trottinettes",
     "motos",
-    "voitures"
+    "voitures",
+    "Grosse moto",
+    "Joggeuse",
+    "Duo en cabriolet"
   ],
   "next": "Prochaine étape · {place}",
   "debut": "Dès le matin, surveille les {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Miniature de Porch Pirate Trap",
   "swarm": "Une nuée de cafards noirs recouvre une silhouette pixellisée",
+  "sharePreview": "Voir l’image à partager",
   "photo": "{period} · Piège activé ({item}) et score du jour",
   "noPhoto": "Perron et rapport du jour",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "J’y crois pas !",
     "Quel cauchemar !",
     "Oh non, pas encore !"
-  ]
+  ],
+  "ghostTitle": "Qui maudit creuse deux tombes",
+  "hauntedNote": "Score du jour fixé à −20 000 pt."
 };

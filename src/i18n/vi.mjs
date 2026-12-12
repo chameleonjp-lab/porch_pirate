@@ -30,7 +30,10 @@ export default {
     "Ngoại ô xanh mát",
     "Nhà bên biển",
     "Nhà nghỉ trên núi",
-    "Nhà kiểu Nhật mùa thu"
+    "Nhà kiểu Nhật mùa thu",
+    "Biệt thự sa mạc",
+    "Nhà trong tuyết",
+    "Dinh thự miền Nam"
   ],
   "periods": [
     "Sáng",
@@ -43,7 +46,11 @@ export default {
     "Pháo",
     "Mực kép",
     "Hố bẫy",
-    "Ác quỷ"
+    "Ác quỷ",
+    "Cú đấm yêu",
+    "Gọi hỗ trợ",
+    "Hết đường rồi",
+    "Mãi bên nhau"
   ],
   "info": [
     "Mực bắn tung tóe. Trúng mặt và quần áo sẽ được nhiều điểm hơn.",
@@ -51,7 +58,11 @@ export default {
     "Pháo nổ to, tung hoa giấy. Không gây bẩn, không tốn phí dọn dẹp.",
     "Mực phun hai đợt liên tiếp.",
     "Dùng trong sân mỗi ngày một lần. Kích hoạt hộp sau khi kẻ trộm rơi xuống để nhận thêm 450 điểm.",
-    "Gián đen tràn ra cùng tiếng hét thất thanh. Kích hoạt là điểm cả ngày sẽ cố định ở −10.000 pt."
+    "Gián đen tràn ra cùng tiếng hét thất thanh. Kích hoạt là điểm cả ngày sẽ cố định ở −10.000 pt.",
+    "Găng tay bật ra khỏi hộp, hạ gục tên trộm. Những dải ruy băng đủ màu quấn quanh người hắn. Phí dọn ruy băng rơi trong sân nhà bằng khoảng một nửa mức thông thường.",
+    "Khói đen và cảnh sát mô tô Mỹ. Miễn phí dọn dẹp.",
+    "Điện giật, hai xe và bốn cảnh sát. Điểm cao nhất.",
+    "Ma đuổi theo bạn. Điểm ngày cố định −20.000."
   ],
   "colors": [
     "Mặc định",
@@ -150,7 +161,10 @@ export default {
     "Đám mây bột màu",
     "Trúng hai lần",
     "Kích hoạt hộp sau cú ngã",
-    "Thưởng nâng cấp"
+    "Thưởng nâng cấp",
+    "Đo ván",
+    "Bắt giữ",
+    "Bắt và áp giải"
   ],
   "events": [
     "Ngoài tầm",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "xe trượt",
     "xe máy",
-    "ô tô"
+    "ô tô",
+    "Mô tô lớn",
+    "Người chạy bộ",
+    "Bộ đôi xe mui trần"
   ],
   "next": "Điểm tiếp theo · {place}",
   "debut": "Hãy để ý {vehicle} từ sáng.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Ảnh thu nhỏ của Porch Pirate Trap",
   "swarm": "Gián đen bu kín một người đã được che mờ bằng các ô vuông",
+  "sharePreview": "Xem ảnh chia sẻ",
   "photo": "{period} · Khoảnh khắc kích hoạt {item} và điểm hôm nay",
   "noPhoto": "Hiên nhà và báo cáo hôm nay",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Không tin nổi!",
     "Đúng là ác mộng!",
     "Ôi, lại nữa à!"
-  ]
+  ],
+  "ghostTitle": "Một lời nguyền đào hai mộ",
+  "hauntedNote": "Điểm ngày cố định −20.000."
 };

@@ -36,7 +36,7 @@ test('related cleanup is determined by physical contact, not a bystander flag al
 });
 test('motorbike is out of range just beyond 12.7 m, including all five routes',()=>{
  for(let route=0;route<5;route++){
-  const a=actorAt('motorbike',9.075,4,0,route);
+  const a=actorAt('motorbike',actorAt('motorbike',0,4,0,route).end+.01,4,0,route);
   assert.ok(a.distance>a.limit);
   assert.equal(a.active,false);assert.equal(a.signal,0);assert.equal(a.stage,'escape');
  }

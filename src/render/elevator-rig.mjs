@@ -136,15 +136,19 @@ export function createElevatorRig(source,color){
   // when the knees are fully extended.
   let settle=0;
   for(let i=0;i<2;i++){
+   // Blend into the landing before the foot is flat. A recovering heel
+   // should never pull the pelvis down on the opposite leg.
+   const support=p.support?.[i]??1;
+   if(!support)continue;
 
    const s=i===0?'r':'l',a=pos(bone['Thigh_'+s]),b=pos(bone['Shin_'+s]),c=pos(bone['Foot_'+s]);
    const f=v().fromArray(p.feet[i]);
    const radius=a.distanceTo(b)+b.distanceTo(c)-.002;
    const horizontal=Math.hypot(a.x-f.x,a.z-f.z);
    const vertical=Math.sqrt(Math.max(.001,radius*radius-horizontal*horizontal));
-   settle=Math.max(settle,a.y-f.y-vertical);
+   settle=Math.max(settle,(a.y-f.y-vertical)*support);
   }
-  if(settle>0){root.position.y-=Math.min(.185,settle);root.updateMatrixWorld(true);}
+  if(settle>0){root.position.y-=Math.min(.185,settle)*(1-(p.prone||0));root.updateMatrixWorld(true);}
   for(let i=0;i<2;i++){
    const s=i===0?'r':'l';
    const footTarget=v().fromArray(p.feet[i]);
@@ -153,6 +157,7 @@ export function createElevatorRig(source,color){
    // In a supine pose the bend plane faces up, away from the ankle.
    const bend=p.pelvisPitch??0;
    const kneecap=v(Math.sin(kneeYaw)*Math.cos(bend),-Math.sin(bend),Math.cos(kneeYaw)*Math.cos(bend)).add(pos(bone['Thigh_'+s]));
+   if(p.kneePoles?.[i])kneecap.fromArray(p.kneePoles[i]);
    solve(bone['Thigh_'+s],bone['Shin_'+s],bone['Foot_'+s],footTarget,kneecap);
    const shoe=qu().setFromAxisAngle(Y,p.footYaw[i]).multiply(qu().setFromAxisAngle(Xaxis,p.footPitch[i]));
    if(down)shoe.multiply(qu().setFromAxisAngle(Z,(i?.34:-.49)*down));

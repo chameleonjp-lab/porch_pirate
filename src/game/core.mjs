@@ -1,8 +1,11 @@
+import {PATROL,SQUAD,GHOST,GHOST_RANK,GHOST_SCORE,available} from '../game/patrol.mjs';
+import {LOVE} from './love.mjs';
+import {ribbonLitter} from './ribbons.mjs';
 import {DEVIL,DEVIL_RANK,DEVIL_SCORE,DEVIL_TITLE,devilAvailable} from './devil.mjs';
 import {COLOR_COST,colors,hasColor,tintable} from './palette.mjs';
 import {unpack} from '../save/save-format.mjs';
 import {samplePose} from '../animation/pickup.mjs';
-import {simulate} from './paint-contact.mjs';
+import {simulate,randomStream} from './paint-contact.mjs';
 import {TYPES,isRider} from './cast.mjs';
 import {CAM,VIEW} from '../render/doorcam.mjs';
 import {stride} from '../animation/stride.mjs';
@@ -13,6 +16,10 @@ export const KITS={
  1:{name:'色の粉',price:1250,color:'#ff75ba',style:'色の付いた煙が広がり、ゆっくり沈む。近くを巻き込みやすい。'},
  2:{name:'爆竹',price:1700,color:'#ffbc54',style:'音と紙吹雪で驚かせる。色は付かず、清掃減点なし。'},
  3:{name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
+ [LOVE]:{name:'愛の手',price:50000,color:'#ff3658',style:'箱からグローブが飛び出してノックアウト！ 大量のテープが体に絡みます。敷地に落ちた分の清掃費は通常の約半額です。'},
+ [PATROL]:{name:'呼んでみた',price:120000,color:'#243552',style:'箱が爆発して黒煙が上がり、米国の白バイ隊員がサイレンを鳴らして駆けつけます。'},
+ [SQUAD]:{name:'終わったね',price:130000,color:'#3965db',style:'感電のあとに逃げ出すと、パトカー2台と警官4人が到着。確保して連行します。'},
+ [GHOST]:{name:'ずっと一緒',price:150000,color:'#83f3df',style:'気絶から覚めても幽霊がついてくる。その日の得点は −20,000 pt 固定。'},
  [DEVIL]:{name:'悪魔',price:100000,color:'#0a090d',style:'大量の黒いゴキブリと悲鳴。発動するとその日の得点は −10,000 pt 固定。'},
 };
 export const kitIds=Object.keys(KITS).map(Number);
@@ -23,7 +30,7 @@ export function paintColor(d,kit){
 export const PIT=4,PIT_COST=2800;
 export const LOAD_COST=[0,0,3200,5200,7800,11000,15000,20000,26000,33000];
 export const loadBonus=level=>12*(level-1);
-export const LOCATIONS=['緑の住宅街','海辺の家','山あいのロッジ','紅葉の和風邸宅'];
+export const LOCATIONS=['緑の住宅街','海辺の家','山あいのロッジ','紅葉の和風邸宅','砂漠の邸宅','雪の街の家','南部の洋館'];
 export const periods=['朝','昼','夜'];
 const signalRanges=[5.5,7,8.5,10.2,12.7];
 export const rangeFor=level=>signalRanges[level-1];
@@ -39,14 +46,28 @@ const schedule=[
  [C,[M,1],B]
 ];
 const rotation=[S,C,Q,K,F,P,M];
+const arrivals=[[12,'cruiser'],[15,'runner'],[20,'duo']];
+// A stable draw per day keeps the next-day notice, reloads and all
+// three visits in sync. The first new porch debuts on day 15.
+export function porchForDay(n){
+ if(n<15)return (n-1)%4;
+ const draw=randomStream(n^0x95a21b)();
+ return n===15?4+Math.floor(draw*3):Math.floor(draw*LOCATIONS.length);
+}
 export function daySpec(n){
  const a=schedule[n-1]??Array.from({length:3},(_,i)=>i===2&&n%5===0?B:[rotation[(n*5+i*3)%rotation.length],(n+i)%3===1]);
+ if(n>10){
+  for(const [day,id] of arrivals){
+   if(n===day)a[0]=id;
+   else if(n>day&&(n-day)%4===0)a[id==='runner'?1:id==='cruiser'?0:2]=id;
+  }
+ }
  const events=a.map((v,i)=>{
   const [one,cross]=Array.isArray(v)?v:[v];
   return {actors:[one],crew:TYPES[one].car,bystander:!!cross,delay:i===0?2:1.85,
    period:periods[i],weather:i===2?'night':i===0?'evening':n%5===0?'rain':'sunny'};
  });
- return {n,location:(n-1)%LOCATIONS.length,myCar:n>=10,events,weather:events[0].weather};
+ return {n,location:porchForDay(n),myCar:n>=10,events,weather:events[0].weather};
 }
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 // The rear-seat silhouette replaces the upright rig at this same instant.
@@ -69,7 +90,7 @@ const cutoffs=new Map();
 export function rangeExit(id,route,level){
  const key=[id,route,level].join('/');
  if(!cutoffs.has(key)){
-  let lo=TYPES[id].grab+.5,hi=TYPES[id].dur+4.5;
+  let lo=TYPES[id].grab+.5,hi=TYPES[id].dur+9;
   const limit=rangeFor(level);
   for(let j=0;j<48;j++){
    const m=(lo+hi)/2;
@@ -96,7 +117,10 @@ export function canPit(a){
  const [x,,z]=stride(a).root;
  return z>.23&&z<3.07&&x>CAM.from[0]-1.28&&x<CAM.from[0]+1.98;
 }
-export const LABEL={timing:'発動距離',face:'顔',body:'服・手',inside:'車内',outside:'逃走車',accomplice:'同行者',wall:'玄関・外壁',yard:'庭・私道',mycar:'自家用車',passer:'通行人',noise:'驚き',pit:'落とし穴',cloud:'色の粉の広がり',chain:'2段命中',combo:'落下後に箱を発動',upgrade:'強化ボーナス'};
+// Round only after adding the original capped charges. Carry each remainder
+// to the next row, so the bill and the deduction always agree to 10 pt.
+export function cleanupCharge(original){return 10*Math.round(original*7/100)}
+export const LABEL={timing:'発動距離',face:'顔',body:'服・手',inside:'車内',outside:'逃走車',accomplice:'同行者',wall:'玄関・外壁',yard:'庭・私道',mycar:'自家用車',passer:'通行人',noise:'驚き',pit:'落とし穴',cloud:'色の粉の広がり',chain:'2段命中',combo:'落下後に箱を発動',upgrade:'強化ボーナス',knockout:'ノックアウト',arrest:'確保',escort:'逮捕・連行'};
 export function preciseAim(a){
  if(!a?.active)return false;
  const b=TYPES[a.id];
@@ -111,6 +135,11 @@ export const timingRates={early:.55,precise:1.32,edge:.6};
 export const atEdge=a=>!!a?.active&&a.signal<=5&&!preciseAim(a);
 export function outcome(a,kit=0,e={},day={}){
  if(!a?.active||a.stage==='escape'||kit===PIT&&!canPit(a))return miss('範囲外');
+ if(kit===GHOST){
+  const at=[...(e.pose??samplePose(a)).parcel.center];
+  return {ghost:true,score:GHOST_SCORE,base:0,penalty:0,parts:[],bonuses:[],fail:false,title:KITS[kit].name,
+   spray:{at,kit,inside:a.inCar,groups:{},contacts:[],floor:[],particles:[]}};
+ }
  if(kit===DEVIL){
   const at=[...(e.pose??samplePose(a)).parcel.center];
   if(a.inCar)at[0]+=carTravel(a);
@@ -118,8 +147,10 @@ export function outcome(a,kit=0,e={},day={}){
    spray:{at,kit,inside:a.inCar,groups:{},contacts:[],floor:[],particles:[]}};
  }
  const level=e.level??a.load??1,pit=kit===PIT;
- const spray=simulate({...e,pose:e.pose||samplePose(a),inside:a.inCar,kit,level,
-  car:TYPES[a.id].car?(a.id==='boss'?'minivan':'sedan'):null,own:!!day.myCar});
+ const spray=kit===LOVE||kit===PATROL||kit===SQUAD?{
+  at:[...(e.pose??samplePose(a)).parcel.center],kit,inside:a.inCar,groups:{},contacts:[],floor:[],particles:[]
+ }:simulate({...e,pose:e.pose||samplePose(a),inside:a.inCar,kit,level,
+  convertible:a.id==='duo',travel:a.inCar?carTravel(a):0,car:TYPES[a.id].car?(a.id==='boss'?'minivan':'sedan'):null,own:!!day.myCar});
  const hits=spray.groups,parts=[],bonuses=[];
  const add=(key,value,cells=1)=>{if(value)parts.push({key,value,cells})};
  // Only unique touched patches contribute. Dense discharges and a second
@@ -127,9 +158,14 @@ export function outcome(a,kit=0,e={},day={}){
  const count=arr=>new Set(arr.map(q=>q.u!=null?
   [Math.floor(q.u*28),Math.floor(q.v*36)].join('/'):
   [Math.floor(q.x*6),Math.floor(q.y*6),Math.floor(q.z*6)].join('/'))).size;
+ const charge=amount=>kit===LOVE?10*Math.round(cleanupCharge(amount)/20):cleanupCharge(amount);
+ let originalBill=0;
  const award=(key,arr,rate,cap)=>{
   if(!arr?.length)return;
-  const cells=count(arr);add(key,Math.sign(rate)*Math.min(cap,Math.abs(rate)*cells),cells);
+  const cells=count(arr),value=Math.min(cap,Math.abs(rate)*cells);
+  if(rate>=0){add(key,value,cells);return}
+  const before=charge(originalBill);originalBill+=value;
+  add(key,before-charge(originalBill),cells);
  };
  const early=a.zone==='A'||a.zone==='B';
  const precise=preciseAim(a);
@@ -139,7 +175,18 @@ export function outcome(a,kit=0,e={},day={}){
  if(pit){
   const centered=1-Math.abs(1.7-stride(a).root[2])/1.76;
   add('pit',Math.round(365+centered*300));
- }else if(kit===2)add('noise',Math.round(335+(a.inCar?65:0)));
+ }else if(kit===LOVE){
+  add('knockout',560);
+  if(!a.inCar){
+   const {deck,yard}=ribbonLitter(e.streamerOrigin??e.pose?.streamerOrigin??spray.at,
+    e.streamerSeed??e.pose?.streamerSeed??e.seed??0,level,e.pit);
+   award('wall',deck,-19,360);
+   award('yard',yard,-7,210);
+  }
+ }
+ else if(kit===PATROL)add('arrest',1800);
+ else if(kit===SQUAD)add('escort',2400);
+ else if(kit===2)add('noise',Math.round(335+(a.inCar?65:0)));
  else{
   award('face',hits.face,kit===1?46:38,240);
   award('body',hits.body,kit===1?16:12,320);
@@ -175,13 +222,13 @@ export const grades=[
  {rank:'F',min:0},{rank:'C',min:1500},{rank:'B',min:2900},
  {rank:'A',min:4400},{rank:'S',min:6300}
 ];
-export const rank=score=>score===DEVIL_SCORE?DEVIL_RANK:grades.findLast(g=>score>=g.min)?.rank??'F';
-export const nextGrade=score=>score===DEVIL_SCORE?undefined:grades.find(g=>g.min>score);
+export const rank=score=>score===GHOST_SCORE?GHOST_RANK:score===DEVIL_SCORE?DEVIL_RANK:grades.findLast(g=>score>=g.min)?.rank??'F';
+export const nextGrade=score=>score===DEVIL_SCORE||score===GHOST_SCORE?undefined:grades.find(g=>g.min>score);
 export function pitCombo(pit,box){
  // One daily report entry. The timing points belong to the fall. Count the
  // second payload's actual hits once, with a separate reward for timing it.
  if(!pit?.parts.some(p=>p.key==='pit')||pit.parts.some(p=>p.key==='combo')||!box?.spray||box.spray.kit===PIT)return pit;
- if(box.devil){
+ if(box.devil||box.ghost){
   const {spray,...report}=box;
   return {...report,event:pit.event};
  }
@@ -200,7 +247,7 @@ export function fromJSON(s){
    if(Number.isInteger(d.colorMask)&&d.colorMask>=0&&d.colorMask<128&&hasColor(d.colorMask,d.paint)){
     x.colorMask=d.colorMask;x.paint=d.paint;
    }
-   if(Array.isArray(d.owned))x.owned=kitIds.filter(i=>!i||d.owned.includes(i)&&(i!==DEVIL||devilAvailable(x.day)));
+   if(Array.isArray(d.owned))x.owned=kitIds.filter(i=>!i||d.owned.includes(i)&&available(d.owned,i)&&(i!==GHOST||d.owned.includes(PATROL))&&(i!==DEVIL||devilAvailable(x.day)));
   }else{
    // Old G rewards were one tenth of the daily score. Preserve purchasing
    // power, earned levels and hardware. v2's freely available kits were not purchases.
@@ -215,6 +262,7 @@ export function fromJSON(s){
 export function order(d,kind,i){
  const t=structuredClone(d);let cost;
  if(!Number.isInteger(i)||i<0)return d;
+ if(kind==='kit'&&!available(d.owned,i))return d;
  if(kind==='kit'&&i===DEVIL&&!devilAvailable(d.day))return d;
  if(kind==='kit'&&KITS[i]&&!d.owned.includes(i)){cost=KITS[i].price;t.owned.push(i);t.owned.sort((a,b)=>a-b)}
  if(kind==='color'&&i>0&&i<colors.length&&!hasColor(d.colorMask,i)){

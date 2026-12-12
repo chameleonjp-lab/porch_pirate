@@ -1,4 +1,4 @@
-import {CAM,project,porchFloor} from './doorcam.mjs';
+import {CAM,project,porchFloor,lensOffsets} from './doorcam.mjs';
 import {noise} from './realism.mjs';
 const ratio=angle=>Math.tan(angle*Math.PI/360);
 const lens=ratio(CAM.fov)/ratio(CAM.zoomFov);
@@ -17,6 +17,23 @@ function loadPlate(name){
  }
  return plates.get(name);
 }
+// Distance from each plate edge, in the calibrated 310-unit square.
+export const porchEdges=[
+ [[[36,0],[35,15],[32,19],[35,129],[44,133],[44,146],[43,183],[49,197],[49,204],[33,221],[32,233],[0,251]],
+  [[36,0],[35,15],[32,19],[35,129],[43,134],[43,148],[44,183],[49,198],[49,206],[33,221],[31,233],[0,249]]],
+ [[[34,0],[37,12],[32,19],[32,129],[41,133],[42,141],[41,202],[45,210],[29,219],[21,235],[0,237]],
+  [[34,0],[37,12],[32,19],[32,129],[41,133],[42,141],[41,202],[45,210],[29,219],[21,235],[0,237]]],
+ [[[34,0],[35,13],[32,23],[32,128],[45,133],[46,142],[45,197],[50,207],[34,218],[25,226],[23,249],[0,254]],
+  [[34,0],[35,13],[32,23],[32,128],[45,133],[46,142],[45,197],[50,207],[34,218],[25,226],[23,249],[0,254]]],
+ [[[27,0],[27,186],[32,191],[33,220],[21,222],[17,238],[0,244]],
+  [[27,0],[27,186],[32,191],[33,220],[21,222],[17,238],[0,244]]],
+ [[[37,0],[36,15],[33,28],[35,131],[40,134],[40,144],[38,189],[41,197],[41,205],[32,214],[0,214]],
+  [[37,0],[36,15],[33,28],[35,131],[40,134],[40,144],[38,189],[41,197],[41,205],[32,214],[0,214]]],
+ [[[29,0],[30,21],[26,30],[31,134],[40,137],[40,143],[36,148],[36,195],[39,199],[39,205],[29,214],[0,215]],
+  [[29,0],[30,21],[26,30],[31,134],[40,137],[40,143],[36,148],[36,195],[39,199],[39,205],[29,214],[0,215]]],
+ [[[27,0],[24,29],[24,126],[29,131],[30,143],[29,196],[34,204],[27,217],[16,221],[0,226]],
+  [[27,0],[24,29],[24,126],[29,131],[30,143],[29,196],[34,204],[27,217],[16,221],[0,226]]]
+];
 export function locationArt(root){
  function layer(label,sz){
   const c=document.createElement('canvas');c.width=c.height=sz;c.className=label;root.append(c);return c.getContext('2d');
@@ -31,7 +48,7 @@ export function locationArt(root){
   const period=day.weather||'sunny';
   // Resolve the entire day's backgrounds before starting the clock.
   // The three non-residential locations share a single relit plate.
-  const file=weather=>[weather,'coast','alpine','maple'][which]||weather;
+  const file=weather=>[weather,'coast','alpine','maple','mesa','snow','orleans'][which]||weather;
   const names=new Set([file(period),...(day.events??[]).map(event=>file(event.weather))]);
   const images=await Promise.all(Array.from(names,loadPlate));
   if(images.some(image=>!image))return false;
@@ -62,7 +79,7 @@ export function locationArt(root){
   if(!rain){
    plate.globalCompositeOperation='screen';
    if(night){
-    const spots=[[],[[.15,.35],[.88,.36]],[[.513,.30],[.557,.32],[.43,.355],[.57,.356]],[[.48,.374],[.523,.374],[.675,.311]]][location];
+    const spots=[[],[[.15,.35],[.88,.36]],[[.513,.30],[.557,.32],[.43,.355],[.57,.356]],[[.48,.374],[.523,.374],[.675,.311]],[[.443,.362],[.60,.364]],[[.48,.31],[.514,.31],[.72,.328]],[[.46,.313],[.577,.314],[.734,.383]]][location];
     for(const [x,y] of spots)light(W*x,W*y,W*.038,'#ffb651');
     light(.5*W,.094*W,.121*W,'#ffd588');
     light(.48*W,.79*W,.399*W,'#ac672e');
@@ -75,24 +92,38 @@ export function locationArt(root){
   lastZoom=zoom;
   const scale=zoom?lens:1,offset=W*(1-scale)*.5;
   plate.save();plate.translate(offset,offset);plate.scale(scale,scale);
+  // A shallow reprojection of the still plate: near planks shift more
+  // than the opposite kerb. Extend the side border outside the new crop.
+  const mount=lensOffsets[location]||0;
+  const drift=y=>-mount*(.048+.216*Math.max(0,Math.min(1,(y-.345)/.32)));
+  const pad=Math.abs(mount)*.278;
+  const align=(x,y)=>x*(1+pad*2)-pad+drift(y);
   // Match the wooden threshold at v=.649 and near curb at v=.457.
-  const curb=[.5,.504,.503,.523][location],threshold=[.692,.692,.693,.700][location];
+  const curb=[.5,.504,.503,.523,.505,.505,.53][location],threshold=[.692,.692,.693,.700,.694,.695,.723][location];
   const sections=[[0,-.042],[curb,.457],[threshold,.649],[1,1]];
   for(let i=1;i<sections.length;i++){
    const [a,b]=sections[i-1],[c,d]=sections[i];
-   plate.drawImage(image,0,a*image.height,image.width,(c-a)*image.height,0,b*W-1,W,(d-b)*W+1);
+   const steps=mount?Math.ceil((d-b)*128):1;
+   for(let j=0;j<steps;j++){
+    const top=b+(d-b)*j/steps;
+    plate.drawImage(image,0,(a+(c-a)*j/steps)*image.height,image.width,(c-a)/steps*image.height,
+     W*align(0,top),top*W-1,W*(1+pad*2),(d-b)*W/steps+1);
+   }
   }
   daylight();
   plate.restore();
   trim.clearRect(0,0,W,W);
-  if(!zoom){
-   trim.save();trim.beginPath();
-   const post=[null,[[0,0],[120,0],[140,98],[127,140],[127,587],[175,613],[153,757],[172,887],[130,934],[0,1010]],
-    [[0,0],[155,0],[149,112],[141,579],[184,596],[198,868],[167,947],[0,1010]],
-    [[0,0],[120,0],[109,92],[109,786],[174,795],[179,868],[96,934],[0,1010]]][location];
-   for(const [x,y] of post??[[0,0],[119,0],[152,70],[139,113],[151,573],[197,600],[197,632],[178,639],[188,834],[210,877],[178,929],[0,1010]])trim.lineTo(x,y-53);
-   trim.closePath();trim.clip();trim.drawImage(plate.canvas,0,0);trim.restore();
+  // Foreground is sampled from the same relit, zoomed plate as the
+  // background. Preserve the two independent contours under lens motion.
+  trim.save();trim.beginPath();
+  for(const [k,edge] of porchEdges[location].entries()){
+   const x=(u,v=0)=>offset+scale*W*align(k?1-u/310:u/310,v/310);
+   trim.moveTo(x(0),offset);
+   for(const [u,v] of edge)trim.lineTo(x(u+.35,v),offset+scale*W*v/310);
+   trim.lineTo(x(0),offset+scale*W*edge.at(-1)[1]/310);
+   trim.closePath();
   }
+  trim.clip();trim.drawImage(plate.canvas,0,0);trim.restore();
  }
  const pt=v=>{const p=project(v,zoom);return [p.x*W,p.y*W,W/2/ratio(zoom?CAM.zoomFov:CAM.fov)/p.depth]};
  function pool(x,y,w,h,opacity){
@@ -128,6 +159,7 @@ export function locationArt(root){
    }
   }
   for(const foot of p.feet){
+   if(foot[1]-porchFloor(foot[0],foot[2])<.135)shade(foot,.118,.067,.81,p.forward[0]*.046,p.forward[2]*.058);
    const h=foot[1]-porchFloor(foot[0],foot[2]);
    shade(foot,.183,.093,Math.max(.11,.97-3.7*h),p.forward[0]*.063,p.forward[2]*.079);
    shade(foot,.108,.069,Math.max(0,1-5.2*h),p.forward[0]*.103,p.forward[2]*.128);
@@ -164,7 +196,10 @@ export function locationArt(root){
   ctx.fill();ctx.restore();
  }
  function board(v,yaw,motor=false){
-  if(motor)shade(v,.56,.23,.63);
+  if(motor){
+   shade(v,.56,.23,.63);
+   for(let j=-2;j<=2;j++)shade(v,.296,.127,.38,Math.sin(yaw)*j*.23,Math.cos(yaw)*j*.23);
+  }
   for(const k of motor?[-.63,.63]:[-.435,.435])shade(v,motor?.16:.095,.048,.84,Math.sin(yaw)*k,Math.cos(yaw)*k);
  }
  function car(v,own){

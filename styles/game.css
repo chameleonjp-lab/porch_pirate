@@ -592,3 +592,81 @@ body:not(.watching) .camera{min-width:0}
 @container game (width < 350px){
  .report dialog:not(:has(.devilStamp)){width:var(--usable-w);border-inline:0}
 }
+
+#scene canvas.column,#scene canvas.background{transform:translate(-50%,-50%) var(--plate,var(--optics,scale(1)))}
+#scene canvas.column{z-index:1;pointer-events:none}
+.reaction[data-tone="taunt"]{box-sizing:border-box;padding:10px 14px;border:2px solid #2a152a;border-radius:17px 17px 17px 5px;background:#fff4b6;color:#231527;font-weight:850;line-height:1.4;box-shadow:0 4px 0 #1f122d68;white-space:pre-line;text-align:center;text-wrap:balance;max-width:min(290px,88cqw)}
+.reaction[data-tone="taunt"]::after{content:"";position:absolute;left:var(--tail,38%);top:-9px;border:0;width:13px;height:13px;background:#fff4b6;border-bottom:2px solid #2a152a;border-right:2px solid #2a152a;transform:rotate(225deg) skew(5deg,5deg)}
+
+/* ずっと一緒 */
+dialog:has([data-ghost]){
+ --ink-font:"Hiragino Mincho ProN","Yu Mincho",YuMincho,"Noto Serif CJK JP",serif;
+ background:linear-gradient(124deg,#192222 0%,#080e10 25%,#060909 70%,#191416);
+ color:#f0ead7;border:1px solid #85816e;border-radius:3px;
+ box-shadow:0 24px 98px 21px #000c,inset 0 0 0 4px #080c0d,inset 0 0 0 5px #aaa58738
+}
+dialog:has([data-ghost])::backdrop{background:#010507e8;backdrop-filter:blur(7px) saturate(.25)}
+dialog:has([data-ghost]) .eyebrow{
+ display:flex;align-items:center;justify-content:center;gap:12px;
+ font:600 .85rem/1.6 var(--ink-font);color:#d8b78b;letter-spacing:.14em;text-align:center
+}
+dialog:has([data-ghost]) .eyebrow::before,dialog:has([data-ghost]) .eyebrow::after{
+ content:"";width:10%;height:1px;background:#ae493d
+}
+dialog:has([data-ghost]) h2{
+ margin:6px 0 14px;font:600 clamp(1.13rem,5.6vw,1.62rem)/1.48 var(--ink-font);
+ text-align:center;letter-spacing:.12em;text-shadow:0 2px 12px #c4e5de66;text-wrap:balance
+}
+.devilStamp[data-ghost]{
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+ gap:0;isolation:isolate;position:relative;overflow:hidden;
+ margin:0 calc(1px - var(--sheet-pad)) 16px;padding:15px var(--sheet-pad);aspect-ratio:1.5;
+ border-block:1px solid #77644d;background:#060a0a url('../assets/art/empty-well.webp') center/100% 100%;
+ text-shadow:0 2px 6px #000
+}
+.devilStamp[data-ghost]::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse 18% 26% at 89% 58%,#ff951f45,transparent),radial-gradient(ellipse 32% 16% at 77% 85%,#ff981e32,transparent);
+}
+.devilStamp[data-ghost]::after{
+ content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;
+ background:linear-gradient(90deg,#010606a3,transparent 68%),linear-gradient(0deg,#01040446,transparent 16%),radial-gradient(ellipse at 70% 35%,#bddbd815,transparent 54%)
+}
+.devilStamp[data-ghost] strong{
+ font:500 clamp(3.55rem,18vw,5.55rem)/1 Georgia,"Times New Roman",serif;
+ letter-spacing:-.055em;color:#ed5549;text-shadow:1px 1px #891325,-2px 4px 18px #820019a3;
+ transform:rotate(-4deg);margin:0 0 8% -.02em
+}
+.devilStamp[data-ghost] span{
+ font:500 .84rem/1.6 var(--ink-font);letter-spacing:.12em;color:#c5cec3;max-width:59%
+}
+.devilStamp[data-ghost] b{
+ font:500 clamp(1.54rem,7.7vw,2.3rem)/1.2 Georgia,"Times New Roman",serif;
+ letter-spacing:.025em;color:#fff0d2;font-variant-numeric:lining-nums
+}
+dialog:has([data-ghost]) .sheet p{color:#cdd3c9;font:500 .94rem/1.7 var(--ink-font);text-align:center}
+dialog:has([data-ghost]) .detail{border-color:#cbbf922f}
+dialog:has([data-ghost]) .loss{color:#ff8677}
+dialog:has([data-ghost]) .share-result summary{
+ color:#d7c49f;font:500 .9rem/1.6 var(--ink-font);text-align:center;padding:11px 0;min-height:46px
+}
+dialog:has([data-ghost]) .share-result img{border-radius:1px;outline:1px solid #88836d75}
+dialog:has([data-ghost]) :is(button,.send-photo,.share-result a){
+ background:#101a19;color:#eee6d5;border-radius:3px;border:1px solid #807a67;
+ font-family:var(--ink-font);box-shadow:0 3px #030508
+}
+dialog:has([data-ghost]) button.primary{background:linear-gradient(#7b2c29,#541c1c);color:#fff8e6;border-color:#c98269}
+@media(prefers-reduced-motion:no-preference){
+ .devilStamp[data-ghost]::before{animation:candleGlow 2.8s ease-in-out infinite alternate}
+ @keyframes candleGlow{0%,55%{opacity:.38}36%,83%{opacity:.9}100%{opacity:.62}}
+ .devilStamp[data-ghost]::after{animation:mistBreath 5s ease-in-out infinite alternate}
+ @keyframes mistBreath{from{opacity:.32}to{opacity:1}}
+}
+.reaction::after{left:var(--tail,50%)}
+.reaction[data-tone="companion"]{background:#ffe6ab;color:#281a12}
+.reaction[data-tone="companion"]::after{border-top-color:#ffe6ab}
+.reaction[data-tone="police"]{background:#103b76;color:white;outline:2px solid #9dceff;text-shadow:none}
+.reaction[data-tone="police"]::before{content:"POLICE";display:block;letter-spacing:.13em;color:#b7ecff;font:bold .65rem/1.42 sans-serif}
+.reaction[data-tone="police"]::after{border-top-color:#103b76}
+.reaction[data-tone="thief"]{background:#fff;color:#281a12}
+.reaction[data-tone]:not([data-tone="taunt"])::after{left:var(--tail,50%)}

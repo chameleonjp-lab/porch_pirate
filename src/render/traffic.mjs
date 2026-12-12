@@ -38,7 +38,42 @@ function pathAt(points,x){
  let k=1;while(k<points.length-1&&points[k][0]<x)k++;
  const [a,b]=points[k-1],[c,d]=points[k];return b+(d-b)*(x-a)/(c-a);
 }
-export function roadVehicle(type){
+export function garageLoaded(){return !!atlas}
+function squadColors(g,top,flip){
+ const layer=g.getImageData(0,0,1254,g.canvas.height),s=layer.data;
+ for(let i=0;i<s.length;i+=4){
+  const r=s[i],b=s[i+2],y=top+Math.floor(i/5016),x=(i/4)%1254;
+  if((x<145&&y<171)||(x>1060&&y<203)||r<Math.max(s[i+1],b)+6)continue;
+  const v=.16*r+.47*s[i+1]+.28*b;
+  s[i]=v*.69;s[i+1]=v*.86+4;s[i+2]=v+12;
+ }
+ g.putImageData(layer,0,0);
+ g.save();
+ poly(g,[[315,133],[881,143],[868,324],[396,324],[389,272],[360,226]]);g.clip();
+ const tone=g.createLinearGradient(0,134,0,322);
+ for(const [pos,c] of [[0,'#b7c7cf'],[.18,'#ffffff'],[.72,'#d9e3e7'],[1,'#7185a0']])tone.addColorStop(pos,c);
+ g.fillStyle=tone;g.fillRect(288,125,620,210);
+ g.fillStyle='#122746';g.fillRect(285,257,614,32);g.fillRect(288,297,600,7);
+ g.fillStyle='#faac29';g.fillRect(305,260,597,5);
+ for(const x of [406,673]){
+  g.fillStyle='#616879';g.fillRect(x-8,154,64,13);g.fillStyle='#171e2d';g.fillRect(x,155,51,7);
+ }
+ g.save();g.translate(625,0);g.scale(flip,1);g.textAlign='center';
+ g.fillStyle='#142948';g.font='900 italic 86px sans-serif';g.fillText('POLICE',2,246,309);
+ g.fillStyle='white';g.font='bold 20px sans-serif';g.fillText('CITY   PATROL',0,284);
+ g.restore();g.fillStyle='#38425d';g.fillRect(599,134,4,190);
+ g.restore();
+ g.save();g.translate(220,197);g.scale(flip,1);
+ g.font='italic bold 39px sans-serif';g.textAlign='center';g.fillStyle='#f5f6fa';g.fillText('911',0,0);
+ g.restore();g.save();g.translate(flip===1?443:823,210);
+ g.beginPath();for(let j=0;j<14;j++){
+  const r=j%2?22:39,a=j*Math.PI/7;g.lineTo(r*Math.sin(a),-r*Math.cos(a));
+ }
+ g.closePath();g.fillStyle='#edb348';g.fill();g.lineWidth=4;g.strokeStyle='#795328';g.stroke();
+ g.fillStyle='#163d62';g.beginPath();g.arc(0,0,15,0,7);g.fill();g.restore();
+}
+export function roadVehicle(type,police=0){
+ const flip=police||1,wheels=[];
  const {length:l,width:w,height:h}=vehicleProfiles[type],{roof,belt,floor,sill,hubs,glass,door}=bodywork[type];
  const car=new T.Group(),canvas=document.createElement('canvas');
  const lo=roof[0][0],hi=roof.at(-1)[0],top=Math.min(...roof.map(r=>r[1])),bottom=sill+16;
@@ -48,8 +83,12 @@ export function roadVehicle(type){
  const body=material('#ffffff',.39,.06);body.map=tex;
  const rubber=material('#13151b',.78),dark=material('#273342',.26,.47);
  const paint=material({suv:'#152f54',sedan:'#772a2b',minivan:'#9b9fa3'}[type],.23,.65);
+ if(police)paint.color.set('#162134');
  const lamp=material('#f2e7cc',.19);lamp.emissive.set('#fff4db');
- const coords=[...new Set([...roof.map(v=>v[0]),...Array.from({length:80},(_,i)=>lo+(hi-lo)*i/79)])].sort((a,b)=>a-b);
+ const frontRange=type==='sedan'?[604,872,48,332]:[674,946,456,783];
+ const apertures=door&&!police?[door,frontRange]:[];
+ const sidePanels=[];
+ const coords=[...new Set([...roof.map(v=>v[0]),...apertures.flatMap(r=>r.slice(0,2)),...Array.from({length:80},(_,i)=>lo+(hi-lo)*i/79)])].sort((a,b)=>a-b);
  const sideUV=(x,y,z)=>[X(x),Y(y),z,x/1254,(y-top+Math.max(0,1-(y-top)/155)*4)/(bottom-top)];
  function wall(x){
   const ry=pathAt(roof,x),shoulder=Math.max(ry+5,belt);
@@ -60,7 +99,20 @@ export function roadVehicle(type){
   return [[ry,z*.795],[ry+(by-ry)*.13,z*.855],[by,z*.975],[by+(sy-by)*.31,z],[sy,z*.97]];
  }
  for(const k of [-1,1]){
-  panels(car,coords.map(x=>wall(x).map(([y,z])=>sideUV(x,y,k*z))),body);
+  const side=xs=>panels(car,xs.map(x=>wall(x).map(([y,z])=>sideUV(x,y,k*z))),body);
+  if(k===1&&apertures.length){
+   // Remove the original opaque side at a working door. Keep the roof,
+   // pillars and floor in the depth buffer while a leg crosses the sill.
+   let first=lo;
+   for(const [a,b] of apertures){
+    side(coords.filter(x=>x>=first&&x<=a));
+    const strip=coords.filter(x=>x>=a&&x<=b);
+    const full=side(strip),lower=panels(car,strip.map(x=>wall(x).slice(2).map(([y,z])=>sideUV(x,y,z))),body);
+    lower.visible=false;
+    sidePanels.push({full,lower});first=b;
+   }
+   side(coords.filter(x=>x>=first));
+  }else side(coords);
   for(const [cx,cy,r] of hubs){
    const radius=Y(cy),z=k*(w/2-.053);
    const tyre=new T.Mesh(new T.CylinderGeometry(radius,radius,.184,40),rubber);
@@ -70,7 +122,7 @@ export function roadVehicle(type){
    const wheel=new T.Mesh(geo,material('#ffffff',.39,.12));
    wheel.position.set(X(cx),radius,z+k*.095);wheel.material.side=T.DoubleSide;car.add(wheel);
    if(!wheelMap){wheelMap=new T.Texture(atlas);wheelMap.colorSpace=T.SRGBColorSpace;wheelMap.needsUpdate=true}
-   wheel.material.map=wheelMap;
+   wheel.material.map=wheelMap;wheels.push(wheel);
    if(type==='suv'&&cy+r>=1253)for(let i=0;i<p.count;i++)uv.setY(i,1-(cy-Math.abs(p.getY(i))*r/radius)/1254);
   }
   function part(mat,x,y,z,a,b,c){
@@ -105,26 +157,33 @@ export function roadVehicle(type){
  underbody.position.y=Y(sill);car.add(underbody);
  function port([a,b,c,d],slide){
   const pivot=new T.Group();car.add(pivot);
-  const grid=[a,a+24,b-12,b].map(x=>[Math.max(pathAt(roof,x)+14,c),belt,belt+34,d].map(y=>sideUV(x,y,y<belt?-.095:0)));
+  const grid=[a,a+24,b-12,b].map(x=>[Math.max(pathAt(roof,x)+14,c),belt,belt+34,d].map(y=>sideUV(x,y,y<belt?-.095*flip:0)));
   for(const row of grid)for(const point of row)point[0]-=X(b);
   panels(pivot,grid,body);
   const cabin=new T.Mesh(new T.PlaneGeometry(X(b)-X(a),Y(c)-Y(d)),rubber);
-  cabin.position.set((X(a)+X(b))*.5,(Y(c)+Y(d))*.5,w*.51);car.add(cabin);
-  return opening=>{
-   pivot.visible=cabin.visible=opening>.02;
-   pivot.position.set(X(b)-(slide?opening*1.23:0),0,w*.515+opening*.095);
-   pivot.rotation.y=slide?0:opening*1.12;
+  cabin.position.set((X(a)+X(b))*.5,(Y(c)+Y(d))*.5,flip*w*.51);cabin.rotation.y=flip<0?Math.PI:0;car.add(cabin);
+  return (opening,live)=>{
+   pivot.visible=opening>.02;cabin.visible=pivot.visible&&!live;
+   pivot.position.set(X(b)-(slide?opening*1.23:0),0,flip*(w*.515+opening*.095));
+   pivot.rotation.y=slide?0:flip*opening*1.12;
   };
  }
  const rearDoor=door&&port(door,type==='minivan');
- const frontDoor=door&&port(type==='sedan'?[604,872,48,332]:[674,946,456,783],false);
+ const frontDoor=door&&port(frontRange,false);
  let last='';
- function update({inside=null,outside=null,hits=[],ms=Infinity,seed,night=false,opening=0,front=0,driver=false,rearSeat=false,level=1,shock=0,knock=0}={}){
-  if(door){rearDoor(opening);frontDoor(front)}
+ function update({travel=0,live=false,inside=null,outside=null,hits=[],ms=Infinity,seed,night=false,opening=0,front=0,driver=false,rearSeat=false,level=1,shock=0,knock=0}={}){
+  for(const wheel of wheels)wheel.rotation.z=-travel/wheel.position.y;
+  if(door){
+   rearDoor(opening,live);frontDoor(front,live);
+   for(const [i,p] of sidePanels.entries()){
+    p.full.visible=!live;p.lower.visible=live&&(i?front:opening)<=.02;
+   }
+  }
   const jump=Math.round(shock*5+knock*3),palm=Math.round(knock*8);
   const key=[inside,outside,seed,hits.filter(m=>m.hitMs<=ms).length,night,driver,rearSeat,level,jump,palm].join('/');if(key===last)return;last=key;
   lamp.emissiveIntensity=night?1.7:.35;
   g.save();g.translate(0,-top);g.drawImage(atlas,0,0,1254,1254);
+  if(police)squadColors(g,top,flip);
   if(driver||rearSeat){
    g.save();poly(g,glass);g.clip();
    for(const [visible,x] of [[driver,type==='sedan'?732:780],[rearSeat,type==='sedan'?463:512]]){

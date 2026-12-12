@@ -30,7 +30,10 @@ export default {
     "Barrio arbolado",
     "Casa de playa",
     "Cabaña de montaña",
-    "Casa japonesa en otoño"
+    "Casa japonesa en otoño",
+    "Villa del desierto",
+    "Casa nevada",
+    "Mansión sureña"
   ],
   "periods": [
     "Mañana",
@@ -43,7 +46,11 @@ export default {
     "Petardos",
     "Tinta doble",
     "Foso",
-    "Demonio"
+    "Demonio",
+    "Golpe de amor",
+    "Llamé a la policía",
+    "Se acabó",
+    "Siempre juntos"
   ],
   "info": [
     "Salpica en todas direcciones. Manchar la ropa y la cara da más puntos.",
@@ -51,7 +58,11 @@ export default {
     "Un estallido y confeti. Sin manchas ni gastos de limpieza.",
     "Tras el primer chorro de tinta sale otro.",
     "Una vez al día en el jardín. Activa la caja tras la caída y suma 450 puntos.",
-    "Un enjambre de cucarachas negras y gritos. Al activarlo, la puntuación del día queda en −10 000 pt."
+    "Un enjambre de cucarachas negras y gritos. Al activarlo, la puntuación del día queda en −10 000 pt.",
+    "Un guante de boxeo sale de la caja y deja al ladrón fuera de combate, envuelto en serpentinas. Recoger las serpentinas de tu propiedad cuesta alrededor de la mitad de lo habitual.",
+    "Humo negro y una moto de policía de EE. UU. Sin gastos de limpieza.",
+    "Una descarga, dos patrullas y cuatro agentes. Puntuación máxima.",
+    "Un fantasma te sigue. Puntuación diaria fija de −20.000 pt."
   ],
   "colors": [
     "Original",
@@ -150,7 +161,10 @@ export default {
     "Nube de polvo",
     "Doble acierto",
     "Caja tras la caída",
-    "Extra por mejora"
+    "Extra por mejora",
+    "Nocaut",
+    "Captura",
+    "Arresto y traslado"
   ],
   "events": [
     "Fuera de alcance",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "patinetes",
     "motos",
-    "coches"
+    "coches",
+    "Moto grande",
+    "Corredora",
+    "Dúo en descapotable"
   ],
   "next": "Próxima parada · {place}",
   "debut": "Desde primera hora llegarán {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Miniatura de Porch Pirate Trap",
   "swarm": "Cucarachas negras cubren a una persona pixelada",
+  "sharePreview": "Ver la imagen para compartir",
   "photo": "{period} · Activación de {item} y puntos de hoy",
   "noPhoto": "Porche e informe de hoy",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "¡No me lo creo!",
     "¡Qué pesadilla!",
     "¡Otra vez no!"
-  ]
+  ],
+  "ghostTitle": "Una maldición cava dos tumbas",
+  "hauntedNote": "Puntuación diaria fija de −20.000 pt."
 };

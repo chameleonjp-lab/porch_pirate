@@ -90,7 +90,7 @@ function devilMusic(){
  return out;
 }
 export function renderFanfare(grade){
- if(grade===DEVIL_RANK)return devilMusic();
+ if(grade==='-SSS'||grade===DEVIL_RANK)return devilMusic();
  if(!Object.hasOwn(music,grade))throw new RangeError('Unknown result grade');
  const score=music[grade],end=Math.max(...score.map(([,at,len])=>at+len));
  const out=new Float32Array(Math.ceil((end+.28)*musicRate));

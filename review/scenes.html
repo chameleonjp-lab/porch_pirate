@@ -52,14 +52,71 @@ header a{font-size:.88rem;white-space:nowrap;display:flex;align-items:center;min
  .review-buttons button{font-size:.8rem;min-height:34px;padding-inline:0;letter-spacing:-.04em}
  .view select{max-width:96px}
 }
+
+main{gap:8px}
+.controls{display:grid;gap:9px;align-content:start;min-width:0}
+.controls .quick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.controls .view{justify-content:flex-start;gap:5px 14px}
+.controls .view label{font-size:.86rem}
+.controls #setting{max-width:130px}
+.controls button{min-height:44px;line-height:1.25}
+.controls summary{cursor:pointer;min-height:44px;line-height:1.6;padding:10px 4px}
+.controls .suggested{border-color:#77f3de;box-shadow:0 0 0 2px #61ecd8}
+@media(orientation:portrait),(min-height:561px){
+ .review-feed{height:clamp(220px,46dvh,556px)}
+}
+@media(max-width:365px){.controls .view{gap:4px}.controls #setting{max-width:108px}.controls .quick button{font-size:.79rem}}
+@media(orientation:landscape) and (min-width:605px) and (max-height:560px){
+ .review-feed{position:sticky;top:6px}.controls{grid-column:2}
+}
+.pairReview{display:grid;gap:6px;padding:10px;border-radius:10px;background:#13253c;border:1px solid #344f68}
+.pairReview .view[hidden]{display:none}
+.pairReview .view{display:grid;grid-template-columns:1fr 1fr;column-gap:7px}
+.pairReview label{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.pairReview select{width:100%;min-width:0;max-width:none;font-size:.86rem}
+.controls .pairReview select{font-size:.82rem;padding-right:22px}
+@media(orientation:portrait){body.pair-mode .review-feed{height:clamp(225px,43dvh,514px)}}
+.pairReview button{background:#224766;border:1px solid #68bddb}
 </style></head>
 <body><main>
 <header><h1>動きと音</h1><a href="./reactions.html">音声の動画</a><a href="../">本編に戻る</a></header>
 <div class="review-feed"><div id="scene"></div><div id="colorLayer"></div><p id="reaction" class="reaction" hidden></p></div>
-<div class="view"><label>箱の中身<select id="payload"><option value="0">インク</option><option value="1">色の粉</option><option value="2">爆竹</option><option value="3">2段インク暴発</option><option value="5">悪魔（虫・悲鳴）</option></select></label>
-<label>玄関<select id="setting"><option value="1">住宅街</option><option value="2">海辺</option><option value="3">ロッジ</option><option value="4">紅葉</option></select></label></div>
-<div class="review-buttons">
-<button data-demo="male">男性の声</button><button data-demo="female">女性の声</button><button data-demo="pit">落とし穴</button>
+<section class="controls">
+<div class="view"><label>人物<select id="sex"><option value="m">男性</option><option value="f">女性</option></select></label><label>玄関<select id="setting"><option value="1">住宅街</option><option value="2">海辺</option><option value="3">ロッジ</option><option value="4">紅葉</option><option value="5">砂漠の邸宅</option><option value="6">雪の街の家</option><option value="7">南部の洋館</option></select></label></div>
+
+<div class="review-buttons quick">
+<button data-demo="patrol">呼んでみた</button><button data-demo="squad">終わったね</button><button data-demo="ghost">ずっと一緒</button>
+<button data-demo="cruiser">大型バイク</button><button data-demo="runner">ジョガー</button><button data-demo="duo">オープンカー</button>
+<button data-demo="love">愛の手</button><button data-demo="deep">最大の深さ</button><button data-demo="pit">落下後に発動</button>
+</div><p id="fact" aria-live="polite">見たい場面をタップすると音付きで再生します。本編の得点や所持ポイントには影響しません。</p>
+<div class="view"><label>箱の中身<select id="payload"><option value="0">インク</option><option value="1">色の粉</option><option value="2">爆竹</option><option value="3">2段インク暴発</option><option value="5">悪魔</option><option value="6">愛の手</option><option value="7">呼んでみた</option><option value="8">終わったね</option><option value="9">ずっと一緒</option></select></label>
+
+<label>速度<select id="rate"><option value="1">等速</option><option value=".5">0.5倍</option><option value=".25">0.25倍</option></select></label>
+<label>色<select id="hue" aria-label="プレビューの色"></select></label>
+<label>量<select id="load"><option value="1">Lv 1</option><option value="5">Lv 5</option><option value="9">Lv 9</option></select></label>
+<label><input type="checkbox" id="zoom">ズーム</label></div>
+
+<section class="pairReview" aria-label="乗り物ごとの演出">
+<div class="view"><label>乗り物<select id="pairCar">
+<option value="duo">オープンカー</option><option value="car_team">セダン</option><option value="boss">バン</option>
+<option value="motorbike">バイク</option><option value="cruiser">大型バイク</option><option value="scooter">キックボード</option>
+</select></label><label>発動<select id="pairWhen">
+<option value="walk">徒歩</option><option value="pit">落下後に発動</option><option value="fall">落とし穴のみ</option>
+<option value="driver">運転手だけ乗車</option><option value="door">後席に乗る直前</option>
+<option value="seat">二人とも乗車</option><option value="away">発車後</option>
+</select></label></div>
+<div class="view" id="escapeFields" hidden>
+<label>幽霊の展開<select id="ghostRoute">
+<option value="random">ランダム</option><option value="foot">徒歩で逃げる</option>
+<option value="ride">二人で車に戻る</option><option value="chase">車を追いかける</option>
+<option value="backseat">幽霊が後席に</option><option value="abandon">乗り物を残す</option><option value="remount">乗り直して逃げる</option>
+</select></label>
+<label>逃げる方向<select id="escapeDir"><option value="0">おまかせ</option><option value="-1">左</option><option value="1">右</option></select></label>
+</div>
+<button data-demo="pair">二人組で再生</button></section>
+<button id="curseResult" aria-haspopup="dialog">幽霊の結果を見る</button>
+<details><summary>これまでのリアクションと乗り物</summary><div class="review-buttons">
+<button data-demo="male">男性の声</button><button data-demo="female">女性の声</button>
 <button data-demo="protest">文句を言う</button><button data-demo="shout">叫ぶ</button>
 <button data-demo="stare">呆然とする</button><button data-demo="duck">伏せる</button>
 <button data-demo="panic">取り乱す</button><button data-demo="curse">悪態をつく</button>
@@ -69,10 +126,10 @@ header a{font-size:.88rem;white-space:nowrap;display:flex;align-items:center;min
 <button data-demo="onfoot">乗る前に落下</button>
 <button data-demo="scout">大柄な男性</button><button data-demo="impostor">大柄な女性</button>
 </div>
-<div class="view">
-<label>速度<select id="rate"><option value="1">等速</option><option value=".5">0.5倍</option><option value=".25">0.25倍</option></select></label>
-<label>色<select id="hue" aria-label="プレビューの色"></select></label>
-<label>量<select id="load"><option value="1">Lv 1</option><option value="5">Lv 5</option><option value="9">Lv 9</option></select></label>
-<label><input type="checkbox" id="zoom">ズーム</label></div>
-<p id="fact" aria-live="polite">見たい場面をタップすると音付きで再生します。本編の得点や所持ポイントには影響しません。</p>
-</main><script type="module" src="./scenes.mjs"></script></body></html>
+</details>
+</section></main>
+<dialog id="curseView" aria-labelledby="curseTitle"><section class="sheet">
+<small class="eyebrow">ずっと一緒</small><h2 id="curseTitle"></h2>
+<div id="curseBody"></div>
+<form method="dialog" class="dialog-actions"><button class="primary">閉じる</button></form>
+</section></dialog><script type="module" src="./scenes.mjs"></script></body></html>

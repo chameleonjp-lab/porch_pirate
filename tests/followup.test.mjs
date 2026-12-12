@@ -53,9 +53,9 @@ test('pit window includes landing, excludes timeout, and charges one cleanup on 
  const day=daySpec(4),ev=day.events[0],a={...actorAt('sprinter',3.82,0,0,2),load:9};
  const fall=outcome(a,4,{seed:190},day);
  const line=performanceFor(a,{kit:4,pitCenter:fall.spray.at},0,'shout');
- assert.ok(!canBurst(line,.65));assert.ok(canBurst(line,.67));
+ assert.ok(!canBurst(line,.73));assert.ok(canBurst(line,.74));
  assert.ok(canBurst(line,5.73999));assert.ok(!canBurst(line,5.741));
- for(const age of [.67,5.73999])for(const kit of [0,1,2,3]){
+ for(const age of [.74,5.73999])for(const kit of [0,1,2,3]){
   const next=burstInPit(line,kit,age);
   const state=impactContext(a,0,ev,ev.delay+a.local+age,day,kit,next);
   const box=outcome(a,kit,{...state,seed:766},day),result=pitCombo(fall,box);

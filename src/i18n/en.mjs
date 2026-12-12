@@ -30,7 +30,10 @@ export default {
     "Leafy suburb",
     "Beach house",
     "Mountain lodge",
-    "Japanese home in autumn"
+    "Japanese home in autumn",
+    "Desert villa",
+    "Snowy street",
+    "Southern mansion"
   ],
   "periods": [
     "Morning",
@@ -43,7 +46,11 @@ export default {
     "Firecrackers",
     "Double ink",
     "Pitfall",
-    "Devil"
+    "Devil",
+    "Love Tap",
+    "I Called Backup",
+    "Game Over",
+    "Together Forever"
   ],
   "info": [
     "Splashes widely. Score more by hitting clothes and faces.",
@@ -51,7 +58,11 @@ export default {
     "A loud pop and confetti. No stains or cleanup costs.",
     "A second burst of ink follows the first.",
     "Once a day in the yard. Trigger the box after the fall to earn 450 extra points.",
-    "A swarm of black cockroaches and screams. Triggering it sets the day’s score to −10,000 pt."
+    "A swarm of black cockroaches and screams. Triggering it sets the day’s score to −10,000 pt.",
+    "A boxing glove springs out for a knockout as streamers wrap around the thief. Streamers on your property cost about half the usual cleanup fee.",
+    "Black smoke summons a US motor officer. No cleanup fee.",
+    "A shock, two police cars and four officers. Highest scoring trap.",
+    "A spirit clings to you. Fixed daily score of −20,000 pt."
   ],
   "colors": [
     "Default",
@@ -150,7 +161,10 @@ export default {
     "Powder cloud",
     "Double hit",
     "Box after fall",
-    "Upgrade bonus"
+    "Upgrade bonus",
+    "Knockout",
+    "Caught",
+    "Arrest and escort"
   ],
   "events": [
     "Out of range",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "kick scooters",
     "motorbikes",
-    "cars"
+    "cars",
+    "Heavy motorcycle",
+    "Jogger",
+    "Convertible duo"
   ],
   "next": "Next stop · {place}",
   "debut": "From the morning, watch for {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Porch Pirate Trap thumbnail",
   "swarm": "Black cockroaches swarm a pixelated figure",
+  "sharePreview": "Preview share image",
   "photo": "{period} · {item} triggered and today’s score",
   "noPhoto": "Today’s porch and report",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "I can't believe this!",
     "What a nightmare!",
     "Oh, not again!"
-  ]
+  ],
+  "ghostTitle": "Dig two graves for a curse",
+  "hauntedNote": "Daily score fixed at −20,000 pt."
 };

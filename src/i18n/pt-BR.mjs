@@ -30,7 +30,10 @@ export default {
     "Bairro arborizado",
     "Casa de praia",
     "Chalé na montanha",
-    "Casa japonesa no outono"
+    "Casa japonesa no outono",
+    "Casa no deserto",
+    "Casa na neve",
+    "Mansão do Sul"
   ],
   "periods": [
     "Manhã",
@@ -43,7 +46,11 @@ export default {
     "Bombinhas",
     "Tinta dupla",
     "Fosso",
-    "Demônio"
+    "Demônio",
+    "Golpe de amor",
+    "Chamei reforços",
+    "Já era",
+    "Sempre juntos"
   ],
   "info": [
     "Espalha tinta por toda parte. Acerte a roupa e o rosto para ganhar mais pontos.",
@@ -51,7 +58,11 @@ export default {
     "Estouro e confete. Sem manchas nem gastos com limpeza.",
     "Depois do primeiro jato de tinta, vem outro.",
     "Uma vez por dia no jardim. Ative a caixa após a queda para ganhar mais 450 pontos.",
-    "Um enxame de baratas pretas e gritos. Ao ativar, a pontuação do dia fica em −10.000 pt."
+    "Um enxame de baratas pretas e gritos. Ao ativar, a pontuação do dia fica em −10.000 pt.",
+    "Uma luva de boxe salta da caixa, nocauteia o ladrão e o cobre de serpentinas. Recolher as serpentinas no seu terreno custa cerca de metade do valor normal.",
+    "Fumaça preta e policial americano de moto. Sem custo de limpeza.",
+    "Choque, duas viaturas e quatro policiais. Maior pontuação.",
+    "Um fantasma segue você. Placar diário fixo em −20.000 pt."
   ],
   "colors": [
     "Padrão",
@@ -150,7 +161,10 @@ export default {
     "Nuvem de pó",
     "Acerto duplo",
     "Caixa após a queda",
-    "Bônus de melhoria"
+    "Bônus de melhoria",
+    "Nocaute",
+    "Captura",
+    "Prisão e escolta"
   ],
   "events": [
     "Fora de alcance",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "patinetes",
     "motos",
-    "carros"
+    "carros",
+    "Moto grande",
+    "Corredora",
+    "Dupla de conversível"
   ],
   "next": "Próxima parada · {place}",
   "debut": "De manhã já vão aparecer {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Miniatura de Porch Pirate Trap",
   "swarm": "Baratas pretas cobrem uma pessoa pixelada",
+  "sharePreview": "Ver imagem para compartilhar",
   "photo": "{period} · Ativação de {item} e pontos de hoje",
   "noPhoto": "Varanda e relatório de hoje",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Não acredito!",
     "Que pesadelo!",
     "Ah, de novo não!"
-  ]
+  ],
+  "ghostTitle": "Uma maldição cava duas covas",
+  "hauntedNote": "Placar diário fixo em −20.000 pt."
 };

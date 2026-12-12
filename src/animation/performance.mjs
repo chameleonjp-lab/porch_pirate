@@ -1,4 +1,13 @@
+import {riderResponse} from './rider-response.mjs';
+import {withStory,sentence} from '../audio/story.mjs';
+import {companionReply} from '../audio/partner.mjs';
+import {directPair,releaseBox,special} from './vehicle-reactions.mjs';
+import {isScene} from '../game/patrol.mjs';
 import {L} from '../i18n/index.mjs';
+import {LOVE,loveTime,isKnockout} from '../game/love.mjs';
+import {encounter,encounterPlan,encounterCaption} from './encounters.mjs';
+import {retortFor} from '../audio/reactions.mjs';
+import {knockout,knockoutPlan} from './knockout.mjs';
 import {DEVIL} from '../game/devil.mjs';
 import {faint,terrorPlan} from './faint.mjs';
 // A performance has its own clock. The route, steering and door clocks are
@@ -19,7 +28,15 @@ const scripts={
  cabin:[.97,3.18,6]
 };
 export function performanceFor(a,cue,turn=0,override){
- const sex=['impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
+ return withStory(a,planFor(a,cue,turn,override));
+}
+function planFor(a,cue,turn,override){
+ const sex=['runner','impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
+ if(isScene(cue)){
+  const plan=encounterPlan(cue.kit,sex);
+  return {...cue,...plan,release:a.inCar?Infinity:plan.release,load:a.load};
+ }
+ if(isKnockout(cue))return {...cue,...knockoutPlan(sex),load:a.load};
  if(cue?.kit===DEVIL)return {...cue,...terrorPlan(sex),load:a.load,release:a.inCar?Infinity:.42};
  const riding=isRider(a.id)&&a.local>=5.69;
  // The outdoor rig, the hit field and the release all change on the same frame.
@@ -27,20 +44,29 @@ export function performanceFor(a,cue,turn=0,override){
  const role=override||reactions[turn%reactions.length];
  const options=Object.keys(readings).filter(k=>k[0]===sex&&readings[k][2]===role);
  const key=Number.isInteger(cue?.take)?sex+String(cue.take).padStart(2,'0'):options[turn%options.length]||sex+'07';
- const [,mouth,direction,feeling,english]=readings[key];
- let kind=boarding?'cabin':override||direction;
- if(kind==='duck'&&(riding||cue?.kit===4||TYPES[a.id]?.car&&a.local>TYPES[a.id].dur-2.25))kind='panic';
+ const added=cue?.take>=20&&cue.take<80;
+ let kind=boarding?'cabin':override||(added?reactions[Math.floor((cue.take-20)/10)]:readings[key][2]);
+ const duck=kind==='duck'&&(riding||cue?.kit===4||TYPES[a.id]?.car&&a.local>TYPES[a.id].dur-2.25);
+ if(duck)kind='panic';
+ const extra=added?retortFor(kind,sex,boarding||duck||override?undefined:cue.take%10):null;
+ const [,mouth,,feeling,english]=extra?[null,extra.mouth,null,kind==='panic'?'scream':'angry',extra.english]:readings[key];
  const [start,min,cryIndex]=scripts[kind];
- const cry=L.cries[cryIndex],text=L.lines[Number(key.slice(1))];
+ const cry=L.cries[cryIndex],text=extra?.text??L.lines[Number(key.slice(1))];
  const rate=a.id==='scout'?.95:a.id==='boss'?.94:a.id==='scooter'?1.04:1;
  const delay=Math.max(start,cue?.kit===3?SECOND_BURST+.49:0,cue?.kit===4?1.25:0);
  const pit=cue?.kit===4;
  const depth=pit?pitDepth(a.load):undefined;
  const duration=pit?5.52+pitExtra(a.load):Math.max(min,delay+mouth.length*.05/rate+.74);
  const release=boarding||pit||cue?.kit==null?Infinity:(cue.kit===3?SECOND_BURST:0)+.55;
- return {...cue,pit,depth,load:a.load,release,kind,delay,rate,duration,cry,key,text,mouth,riding,feeling,english};
+ return {...cue,customVoice:extra?.file,pit,depth,load:a.load,release,kind,delay,rate,duration,cry,key,text,mouth,riding,feeling,english};
 }
 export function burstInPit(plan,kit,age){
+ const b=secondAct(plan,kit,age);
+ return withStory({id:plan.actorId,local:plan.trigger,inCar:false},b);
+}
+function secondAct(plan,kit,age){
+ if(isScene({kit}))return {...plan,...encounterPlan(kit,plan.key[0],age),burstAt:age,prior:plan};
+ if(kit===LOVE)return {...plan,...knockoutPlan(plan.key[0],age),burstAt:age,prior:plan};
  if(kit===DEVIL)return {...plan,...terrorPlan(plan.key[0],age),burstAt:age,prior:plan};
  const spoken=plan.said||age>=plan.delay;
  const delay=spoken?plan.delay:Math.max(plan.delay,age+(kit===3?SECOND_BURST+.49:.89));
@@ -49,6 +75,10 @@ export function burstInPit(plan,kit,age){
 }
 export function caption(plan,age){
  if(!plan||age<.08||age>=plan.duration-.52)return '';
+ const say=sentence(plan,age);
+ if(say)return say.text;
+ if(isScene(plan))return encounterCaption(plan,age);
+ if(isKnockout(plan))return age>=plan.delay+.15&&age<plan.delay+1.04?plan.text:'';
  if(plan.kit===DEVIL)return age>=plan.delay&&age<plan.delay+3?plan.cry:'';
  if(plan.pit&&age>plan.delay+plan.mouth.length*.05/plan.rate+.47)return '';
  if(age<plan.delay)return age<plan.delay-.10?plan.cry:'';
@@ -67,7 +97,38 @@ function syllable(plan,t){
 // Local-space targets avoid long interpolation paths across the body when
 // the hit is from behind. The lead foot takes the turn in two small steps.
 export function act(p,a,plan,t,reduced=false,peer=false){
+ const pose=direct(p,a,plan,t,reduced,peer);
+ const cue=sentence(plan,t);
+ if(cue?.who==='police'||peer&&cue?.who==='thief'||!peer&&(cue?.who==='companion'||!cue&&companionReply(plan,t)))pose.expression.open=0;
+ else if((peer&&companionReply(plan,t))||cue?.who===(peer?'companion':'thief'))pose.expression.open=.34+.27*Math.cos(26*t);
+ return pose;
+}
+function direct(p,a,plan,t,reduced,peer){
  if(!plan||!Number.isFinite(t)||t<=0||t>=plan.duration)return p;
+ if(!special(plan.kit)||t<=(plan.burstAt??0))return rawPose(p,a,plan,t,reduced,peer);
+ if(TYPES[a.id]?.car)return directPair(p,a,plan,t,reduced,peer,rawPose);
+ const before=plan.prior?rawPose(p,a,plan.prior,plan.burstAt,reduced,peer):p;
+ const held={...before.parcel,center:before.parcel.center.slice()};
+ let q=rawPose(before,a,plan.prior?{...plan,prior:null}:plan,t,reduced,peer);
+ if(isRider(a.id))q=riderResponse(q,a,plan,t,reduced,rawPose);
+ return peer?q:releaseBox(q,held,a,plan,t);
+}
+function rawPose(p,a,plan,t,reduced=false,peer=false){
+ if(!plan||!Number.isFinite(t)||t<=0||t>=plan.duration)return p;
+ if(isScene(plan)){
+  const start=plan.burstAt??0;
+  if(plan.prior)p=act(p,a,plan.prior,Math.min(start,t),reduced,peer);
+  return t<=start?p:encounter(p,a,plan,t-start,reduced,peer);
+ }
+ if(isKnockout(plan)&&!peer){
+  const start=plan.burstAt??0;
+  if(plan.prior)p=act(p,a,plan.prior,Math.min(start,t),reduced);
+  return t<=start?p:knockout(p,a,plan,t-start,reduced);
+ }
+ if(isKnockout(plan)&&peer){
+  t-=(plan.burstAt??0)+loveTime.hit;
+  if(t<=0)return p;
+ }
  if(plan.kit===DEVIL&&!peer){
   const start=plan.burstAt??0;
   if(plan.prior)p=act(p,a,plan.prior,Math.min(start,t),reduced);
@@ -126,7 +187,7 @@ export function act(p,a,plan,t,reduced=false,peer=false){
  const pitchHead=lerp(Math.asin(Math.max(-1,Math.min(1,p.look[1]))),elevation,move)+.31*react+
    (shout?.146:0)*gest-.17*beat+.084*panicWave*Math.cos(16*t)-.67*gazeDown-.44*fold-.60*drop;
  const look=headDir(yawHead,Math.min(.64,Math.max(-1.15,pitchHead)));
- const widen=['scout','boss','impostor'].includes(a.id)?.047:0;
+ const widen=['scout','boss','impostor','cruiser'].includes(a.id)?.047:0;
  const free=protest||shout||panic||angry||kind==='duck';
  const boxYaw=yaw+.57*twist;
  const boxLocal=local(free?.145*gest:.014,.228-.082*gest+.048*react+.036*stomp,.384+widen+.097*upper);
@@ -210,18 +271,19 @@ export function act(p,a,plan,t,reduced=false,peer=false){
  }
  const old=p.expression;
  const blink=Math.max(react*.85,bell(t,1.37,1.415,1.47,1.55),fold*.84);
- const speaking=t>=plan.delay&&t<plan.delay+plan.mouth.length*.05/plan.rate;
+ const speaking=!peer&&t>=plan.delay&&t<plan.delay+plan.mouth.length*.05/plan.rate;
  const lip=Math.max(yell*(stare?.51:1),shout?.78*bell(t,plan.delay-.3,plan.delay,plan.delay+.32,plan.delay+.56):0,speaking?.12+.86*word:(shout?.72:stare?.17:panic?.42:.08)*focus);
  const expression={blink:lerp(old.blink,blink,life),gazeX:lerp(old.gazeX,.001*panicWave,life),gazeY:lerp(old.gazeY,-.003*gazeDown,life),
   brow:lerp(old.brow,.013*react+((angry||protest)?-.008:.006)*focus,life),open:lerp(old.open,lip,life),
   anger:(protest||angry)?focus:0,check:gazeDown};
- const sink=plan.pit&&!peer?sinkAt(t,D,plan.depth):0;
+ const pairPit=plan.pitCenter?.[3]>0;
+ const sink=plan.pit&&(!peer||pairPit)?sinkAt(t,D,plan.depth):0;
  if(sink){
   const anchors=[hips,head,shoulder,parcel.center,...parcel.grips,...p.feet,...p.hands,...p.knees,...p.elbows,...p.kneeStarts,...p.shoulders];
   // A foot on the sloping edge slides toward the centre on the way down.
-  const slide=.78*smooth(sink/(plan.depth??pitDepth()));
-  const dx=plan.pitCenter?(plan.pitCenter[0]-oldHips[0])*slide:0;
-  const dz=plan.pitCenter?(plan.pitCenter[2]-oldHips[2])*slide:0;
+  const slide=pairPit?smooth(sink/.68):.78*smooth(sink/(plan.depth??pitDepth()));
+  const dx=plan.pitCenter?(plan.pitCenter[0]+(pairPit?(peer?.574:-.574):0)-oldHips[0])*slide:0;
+  const dz=plan.pitCenter?(plan.pitCenter[2]+(pairPit?(peer?-.14:.14):0)-oldHips[2])*slide:0;
   for(const part of new Set(anchors)){
    part[0]+=dx;part[1]-=sink;part[2]+=dz;
   }

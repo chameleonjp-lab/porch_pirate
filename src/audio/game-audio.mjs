@@ -1,3 +1,5 @@
+import {isScene,PATROL,SQUAD,GHOST} from '../game/patrol.mjs';
+import {isKnockout} from '../game/love.mjs';
 import {DEVIL,DEVIL_RANK} from '../game/devil.mjs';
 import {musicRate,renderFanfare} from './fanfare.mjs';
 import {popTimes,popTrack} from '../game/paint-contact.mjs';
@@ -9,8 +11,8 @@ const stems={path:'shoe',deck:'shoe-deck',grass:'shoe-grass'};
 const take=(stem,i)=>stem+(i||'');
 export const footSamples=Object.values(stems).flatMap(stem=>Array.from({length:5},(_,i)=>take(stem,i)));
 export const voices=['m','f'].flatMap(sex=>[1,2,3].map(n=>'reaction-'+sex+n));
-const names=[...voices,'dust','pops','earth','wet','door','cardboard',...footSamples];
-const character={sprinter:1,car_team:.95,cautious:.98,scooter:1.06,motorbike:.97,impostor:1.03,scout:.96,boss:.89,partner:1.01};
+const names=[...voices,'patrol','dust','pops','earth','wet','door','cardboard',...footSamples];
+const character={cruiser:.88,runner:1.08,duo:.94,sprinter:1,car_team:.95,cautious:.98,scooter:1.06,motorbike:.97,impostor:1.03,scout:.96,boss:.89,partner:1.01};
 const space=at=>{
  const x=at[0]-CAM.from[0],z=CAM.from[2]-at[2];
  return {depth:Math.hypot(x,z),pan:Math.max(-.6,Math.min(.6,x/Math.max(2,z)))};
@@ -24,7 +26,7 @@ export function movementCues(actor,pose,last,variation=0){
  const crossed=at=>last<at&&at<=time;
  if(!actor.inCar){
   for(const step of pose.steps){
-   if(!crossed(step.time)||step.time>=Math.max(actor.end,b.dur))continue;
+   if((b.car&&step.time>b.dur-1.34)||!crossed(step.time)||step.time>=Math.max(actor.end,b.dur))continue;
    if(isRider(actor.id)&&(step.time<2.14||step.time>=5.71))continue;
    const {ordinal:n,i,surface,speed,at,weight}=step;
    const seed=n+variation*7+(actor.route??0)*3;
@@ -56,14 +58,50 @@ function extraPops(sound,line,fx){
   sound.play('pops',{...fx,offset:popTrack.at(-1)-.003,delay:delay-.003,level:.42});
  }
 }
-export function reactionSound(sound,line,fx,id){
+// One uninterrupted performance for the first cue. Dialogue is subtitled.
+// Schedule on the audio clock and seek past any elapsed sound after pause.
+export function sceneSound(sound,line,fx,elapsed=0){
+ const k=line.kit;
+ const options={...fx,inside:false,depth:3};
+ const cue=(name,at,length,level)=>{
+  if(elapsed>=at+length)return;
+  sound.play(name,{...options,delay:Math.max(0,at-elapsed),offset:Math.max(0,elapsed-at),level});
+ };
+ sound.prepareCue?.(line.words.last.file);
+ cue('scene-'+k+'-'+line.key[0],k===SQUAD?.14:k===GHOST?.32:.22,k===SQUAD?1:k===GHOST?5:3,.92);
+ if(k===PATROL)cue('patrol',.22,4.54,.42);
+ if(k===SQUAD){cue('zap',.12,1.2,.47);cue('dispatch',4.81,4.4,.43)}
+ if(k===GHOST)cue('haunt',.22,5.46,.31);
+}
+// Follow the scene clock, including slow motion, pause and pit follow-ups.
+const lastSound=new WeakMap();
+export function playStory(sound,line,fx,elapsed){
+ if(!line?.effects?.length)return;
+ const last=lastSound.get(line)??-.01;
+ lastSound.set(line,elapsed);
+ for(const {time,name,level,pan,rate} of line.effects){
+  if(last>=time||elapsed<time||elapsed>time+.35)continue;
+  sound.play(name,{...fx,inside:false,depth:3.5,level,pan,rate,offset:Math.max(0,elapsed-time)*rate});
+ }
+}
+export function reactionSound(sound,line,fx,id=fx.actorId){
+ for(const cue of line.effects||[])sound.prepareCue?.(cue.name);
+ if(fx.crew&&(isScene(line)||isKnockout(line)||line.kit===DEVIL)){
+  const at=line.kit===SQUAD?2.03:isKnockout(line)?.94:.52;
+  sound.play(id==='duo'?'reaction-m1':'reaction-f1',{...fx,delay:at,level:.45,pan:.38,rate:1.08});
+ }
+ if(isScene(line))return sceneSound(sound,line,fx);
+ if(isKnockout(line)){
+  sound.play('cardboard',{...fx,level:.43,rate:1.35});
+  return;
+ }
  if(line.kit===DEVIL){
   sound.prepareTerror?.();
   sound.play('cardboard',{...fx,level:.38,rate:.84});
   return;
  }
  // Start only this take while the initial cry plays.
- sound.prepareLine?.(line.key);
+ if(line.customVoice)sound.prepareCue?.(line.customVoice);else sound.prepareLine?.(line.key);
  const voice='reaction-'+line.key[0];
  sound.play(['wet','dust','pops','wet','earth'][line.kit??0],{...fx,level:line.kit===2?.52:.63});
  extraPops(sound,line,fx);
@@ -76,10 +114,10 @@ export function reactionSound(sound,line,fx,id){
  if(line.feeling==='angry'&&!line.pit&&line.kit!==3){
   sound.play(voice+'1',{...fx,delay:line.delay-.47,offset:.29,level:.35,rate:rate*1.1});
  }
- if(fx.crew)sound.play('reaction-f1',{...fx,delay:.29,level:.51,pan:.34,rate:.98});
+ if(fx.crew)sound.play(id==='duo'?'reaction-m'+(start===2?3:2):'reaction-f1',{...fx,delay:.29,level:.51,pan:.34,rate:.98});
 }
 export function repeatImpact(sound,line,fx,second=false){
- if(line.kit===DEVIL)return reactionSound(sound,line,fx);
+ if(isScene(line)||line.kit===DEVIL||isKnockout(line))return reactionSound(sound,line,fx);
  // An interrupted sentence gets a short catch rather than a second long voice.
  const quick=second||line.said;
  sound.play(['wet','dust','pops','wet'][line.kit],{...fx,rate:second?.91:1,level:.68});
@@ -87,13 +125,21 @@ export function repeatImpact(sound,line,fx,second=false){
  sound.play('reaction-'+line.key[0]+(quick?'2':'3'),{...fx,level:quick?.67:.94,delay:.076,rate:second?1.12:1});
 }
 export function spokenLine(sound,line,fx,id,offset=0){
+ if(isScene(line))return sound.play(line.words.last.file,{...fx,depth:3,level:.9,inside:false,offset});
+ if(isKnockout(line)){
+  // The contact cue runs on the animation clock, even at low frame rates.
+  sound.play('earth',{...fx,rate:1.75,level:.69});
+  sound.play('pops',{...fx,offset:popTrack.at(-1)-.003,rate:.84,level:.65});
+  sound.play('reaction-'+line.key[0]+'2',{...fx,delay:.035,level:.86,rate:1.1});
+  return;
+ }
  if(line.kit===DEVIL){
   if(offset<3)sound.play('terror-'+line.key[0],{...fx,rate:1,offset,level:.95});
   return;
  }
  const rate=line.rate??1;
  const level=line.kind==='stare'?.62:line.feeling==='angry'?.98:line.feeling==='scream'?.93:.78;
- sound.play('say-'+line.key,{...fx,rate,offset:offset*rate,level});
+ sound.play(line.customVoice||'say-'+line.key,{...fx,rate,offset:offset*rate,level});
 }
 export function createGameAudio(){
  let ctx,mute=true,master;const buffers=new Map(),playingSources=new Set(),loading=new Map();let generation=0;
@@ -115,6 +161,13 @@ export function createGameAudio(){
     buffers.set(name,buffer);
    }).catch(()=>{}).finally(()=>loading.delete(name));
   loading.set(name,task);
+ }
+ function prepareCue(name){
+  if(!ctx||mute)return;
+  if(buffers.size>52){
+   for(const k of buffers.keys())if((k.startsWith('cue-')||k.startsWith('taunt-'))&&k!==name)buffers.delete(k);
+  }
+  load(name);
  }
  function prepareTerror(){
   if(!ctx||mute)return;
@@ -143,13 +196,15 @@ export function createGameAudio(){
  function play(name,{inside=false,depth=4,delay=0,rate=1,level=1,pan=0,offset=0}={}){
   if(!ctx||mute||document.hidden)return false;
   if(name.startsWith('say-'))prepareLine(name.slice(4));
-  const vocal=name.startsWith('terror-')||name.startsWith('reaction-')||name.startsWith('say-');
+  const custom= /^(order-|car-|bike-|wheel-)/.test(name)||name.startsWith('taunt-')||name.startsWith('cue-')||name.startsWith('scene-')||['dispatch','haunt','zap'].includes(name);
+  if(custom&&!buffers.has(name))prepareCue(name);
+  const vocal=custom||name==='patrol'||name.startsWith('terror-')||name.startsWith('reaction-')||name.startsWith('say-');
   if(!buffers.has(name)&&vocal&&loading.has(name)){
    const call=generation,when=(ctx.currentTime||0)+delay;
    loading.get(name).then(()=>{
     if(call!==generation||!buffers.has(name))return;
     const late=(ctx.currentTime||0)-when;
-    if(late>.25)return;
+    if(late>(custom?1.4:.25))return;
     play(name,{inside,depth,delay:Math.max(0,-late),rate,level,pan,offset:offset+rate*Math.max(0,late)});
    });
    return true;
@@ -190,5 +245,5 @@ export function createGameAudio(){
    signal.start();playingSources.add(signal);return true;
   }catch{return false}
  }
- return {enable,play,stop,prepareLine,prepareTerror,fanfare};
+ return {seconds:()=>ctx?.currentTime,enable,play,stop,prepareCue,prepareLine,prepareTerror,fanfare};
 }

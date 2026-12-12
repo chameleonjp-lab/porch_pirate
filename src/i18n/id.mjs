@@ -30,7 +30,10 @@ export default {
     "Kawasan asri",
     "Rumah pantai",
     "Pondok gunung",
-    "Musim gugur di Jepang"
+    "Musim gugur di Jepang",
+    "Vila gurun",
+    "Rumah bersalju",
+    "Wisma selatan"
   ],
   "periods": [
     "Pagi",
@@ -43,7 +46,11 @@ export default {
     "Petasan",
     "Tinta ganda",
     "Lubang",
-    "Iblis"
+    "Iblis",
+    "Tinju cinta",
+    "Kupanggil bantuan",
+    "Tamat sudah",
+    "Selalu bersama"
   ],
   "info": [
     "Cipratannya menyebar luas. Bidik wajah dan pakaian untuk menambah poin.",
@@ -51,7 +58,11 @@ export default {
     "Bunyi keras dan taburan konfeti. Tanpa noda atau biaya bersih-bersih.",
     "Tinta menyembur dua kali berturut-turut.",
     "Sekali sehari di halaman. Picu paket setelah pencuri jatuh untuk mendapat 450 poin tambahan.",
-    "Gerombolan kecoak hitam dan suara jeritan. Sekali dipicu, skor hari itu terkunci di −10.000 pt."
+    "Gerombolan kecoak hitam dan suara jeritan. Sekali dipicu, skor hari itu terkunci di −10.000 pt.",
+    "Sarung tinju melesat dari kotak dan membuat pencuri tumbang. Pita warna-warni melilit tubuhnya. Biaya membersihkan pita di halaman rumah sekitar separuh dari biasanya.",
+    "Asap hitam dan polisi motor AS. Tanpa biaya kebersihan.",
+    "Sengatan, dua mobil patroli dan empat polisi. Skor tertinggi.",
+    "Hantu terus mengikutimu. Skor harian tetap −20.000 pt."
   ],
   "colors": [
     "Bawaan",
@@ -150,7 +161,10 @@ export default {
     "Awan bubuk",
     "Kena dua kali",
     "Paket dipicu setelah jatuh",
-    "Bonus peningkatan"
+    "Bonus peningkatan",
+    "KO",
+    "Tertangkap",
+    "Ditangkap dan dikawal"
   ],
   "events": [
     "Di luar jangkauan",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "skuter dorong",
     "motor",
-    "mobil"
+    "mobil",
+    "Motor besar",
+    "Pelari",
+    "Duo mobil atap terbuka"
   ],
   "next": "Lokasi berikutnya · {place}",
   "debut": "Mulai pagi, waspadai {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Gambar pratinjau Porch Pirate Trap",
   "swarm": "Kecoak hitam mengerumuni sosok yang disamarkan dengan mosaik",
+  "sharePreview": "Lihat gambar yang akan dibagikan",
   "photo": "{period} · {item} saat dipicu dan skor hari ini",
   "noPhoto": "Teras dan laporan hari ini",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Aku tak percaya!",
     "Mimpi buruk!",
     "Aduh, jangan lagi!"
-  ]
+  ],
+  "ghostTitle": "Satu kutukan menggali dua kubur",
+  "hauntedNote": "Skor harian tetap −20.000 pt."
 };

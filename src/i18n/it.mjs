@@ -30,7 +30,10 @@ export default {
     "Quartiere verde",
     "Casa al mare",
     "Baita in montagna",
-    "Autunno in Giappone"
+    "Autunno in Giappone",
+    "Villa nel deserto",
+    "Casa innevata",
+    "Villa del Sud"
   ],
   "periods": [
     "Mattina",
@@ -43,7 +46,11 @@ export default {
     "Petardi",
     "Doppio getto",
     "Fossa",
-    "Diavolo"
+    "Diavolo",
+    "Pugno d’amore",
+    "Ho chiamato aiuto",
+    "È finita",
+    "Sempre insieme"
   ],
   "info": [
     "Schizza in tutte le direzioni. Colpisci viso e vestiti per fare più punti.",
@@ -51,7 +58,11 @@ export default {
     "Un botto e una pioggia di coriandoli. Niente macchie o costi di pulizia.",
     "Dopo il primo getto d’inchiostro ne parte un altro.",
     "Una volta al giorno in giardino. Attiva il pacco dopo la caduta per ottenere 450 punti extra.",
-    "Uno sciame di scarafaggi neri e tante urla. Se lo attivi, il punteggio del giorno si fissa a −10.000 pt."
+    "Uno sciame di scarafaggi neri e tante urla. Se lo attivi, il punteggio del giorno si fissa a −10.000 pt.",
+    "Un guantone scatta fuori dalla scatola e manda il ladro al tappeto, avvolto dalle stelle filanti. Raccogliere le stelle filanti sulla tua proprietà costa circa la metà del solito.",
+    "Fumo nero e un agente americano in moto. Pulizia gratuita.",
+    "Scossa, due volanti e quattro agenti. Punteggio massimo.",
+    "Un fantasma ti segue. Punteggio fisso di −20.000 pt."
   ],
   "colors": [
     "Originale",
@@ -150,7 +161,10 @@ export default {
     "Nube di polvere",
     "Doppio colpo",
     "Pacco dopo la caduta",
-    "Bonus potenziamento"
+    "Bonus potenziamento",
+    "K.O.",
+    "Cattura",
+    "Arresto e scorta"
   ],
   "events": [
     "Fuori portata",
@@ -178,7 +192,10 @@ export default {
   "vehicles": [
     "monopattini",
     "moto",
-    "auto"
+    "auto",
+    "Moto pesante",
+    "Podista",
+    "Duo in cabrio"
   ],
   "next": "Prossima tappa · {place}",
   "debut": "Dal mattino vedrai anche {vehicle}.",
@@ -272,6 +289,7 @@ export default {
   ],
   "thumbnail": "Anteprima di Porch Pirate Trap",
   "swarm": "Uno sciame di scarafaggi neri avvolge una figura oscurata da un mosaico",
+  "sharePreview": "Vedi l’immagine da condividere",
   "photo": "{period} · {item} in azione e punteggio di oggi",
   "noPhoto": "Ingresso e rapporto di oggi",
   "cries": [
@@ -306,5 +324,7 @@ export default {
     "Non ci credo!",
     "Che incubo!",
     "Oh no, di nuovo!"
-  ]
+  ],
+  "ghostTitle": "Una maledizione scava due fosse",
+  "hauntedNote": "Punteggio del giorno fisso a −20.000 pt."
 };
