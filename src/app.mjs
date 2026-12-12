@@ -22,7 +22,7 @@ const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit',
 let displayLost=false;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
-const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd;
+const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage;
 let adRequested=false;
 let acting=0,streetLead=0,pitUsed=false;
 let talk=null,foley=[],spray=null,visualClock=0;
@@ -55,6 +55,7 @@ function setModal(type,label,title,body,actions){
  ui.dialog.scrollTop=scroll;
 }
 function closeModal(){
+ reportGarage=null;
  disposeAd?.();disposeAd=undefined;
  ui.dialogTitle.className='';
  if(modalType==='share'){sharing?.dispose();sharing=null}
@@ -384,10 +385,21 @@ function summary(){
  }
  showReport(body,grade);
 }
+function refreshReportGarage(save){
+ // Read the same next prices as the garage. A capped level has no price.
+ // Signal indices start at 0 while the displayed level starts at 1.
+ const gear=save.load+1,signal=save.antenna+1;
+ const levels=[];
+ if(save.cash>=(LOAD_COST[gear]??Infinity))levels.push(fmt(L.gear,{n:gear}));
+ if(save.cash>=(ANTENNA[signal]??Infinity))levels.push(fmt(L.antenna,{n:signal+1}));
+ reportGarage.className=levels.length?'canLevelUp':'';
+ reportGarage.setAttribute('aria-description',levels.join(' · '));
+}
 function showReport(body,grade){
  const devil=grade===DEVIL_RANK;
- const actions=[button(L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),
-  button(L.garage,()=>{closeModal();setupHome();openShop()})];
+ reportGarage=button(L.goGarage,()=>{closeModal();setupHome();openShop()});
+ refreshReportGarage(data);
+ const actions=[button(L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),reportGarage];
  if(sharing)actions.push(sharing.send);
  // Keep the dialog's accessible heading, including when the ad is blocked.
  ui.dialogTitle.className=devil?'':'sr';
@@ -613,10 +625,14 @@ function suspend(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)suspend();
- else if(phase==='summary'&&rank(shown)===DEVIL_RANK&&data.sound){sounds.stop();sounds.fanfare(DEVIL_RANK)}
+ else if(phase==='summary'){
+  refreshReportGarage(progress.read());
+  if(rank(shown)===DEVIL_RANK&&data.sound){sounds.stop();sounds.fanfare(DEVIL_RANK)}
+ }
 });
 window.addEventListener('pagehide',suspend);
 window.addEventListener('storage',()=>{
+ if(phase==='summary'){refreshReportGarage(progress.read());return}
  if(phase!=='home')return;
  const warning=progress.warning;
  if(progress.read()===data&&warning===progress.warning)return;

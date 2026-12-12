@@ -27,7 +27,7 @@ doc.defaultView={navigator:{}};
 doc.querySelector=()=>null;
 const checkReportActions=()=>{
  const actions=get('dialogActions').children.filter(e=>e.tag==='button');
- assert.deepEqual(actions.map(b=>b.textContent),['次の日の準備へ','ガレージ','結果をシェア']);
+ assert.deepEqual(actions.map(b=>b.textContent),['次の日の準備へ','ガレージでLvアップ','結果をシェア']);
  assert.equal(actions[2].disabled,false);
  const panel=get('dialogBody').children.find(e=>e.className==='share-result');
  assert.deepEqual(panel.children.map(e=>e.tag),['img']);
@@ -329,7 +329,7 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  modalButton('閉じる').click();get('begin').click();
  assert.ok(step(75,()=>get('dialog').open));
  assert.match(get('dialogBody').children[0].textContent,/Day\s11 クリア/);
- modalButton('ガレージ').click();await Promise.resolve();
+ modalButton('ガレージでLvアップ').click();await Promise.resolve();
  assert.equal(shopDevil().disabled,false);
  shopDevil().click();await Promise.resolve();
  assert.equal(fromJSON(raw).cash,10900);assert.equal(get('kit').value,'5');
@@ -351,6 +351,7 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  checkReportActions();
  assert.equal(get('dialogBody').children[0].children[0].textContent,'-SS');
  assert.equal(fromJSON(raw).cash,900);assert.equal(fromJSON(raw).bestV2,7481);
+ assert.equal(modalButton('ガレージでLvアップ').className,'','use the balance after the penalty');
  assert.equal(fromJSON(raw).day,13);
  assert.equal(writes.length,before+1);
  modalButton('次の日の準備へ').click();await Promise.resolve();
@@ -446,4 +447,63 @@ test('zoom and the pause menu describe the same lens without promising a fixed 2
  get('begin').click();get('controls').click();
  assert.equal(get('zoom').textContent,modalButton('ズーム').textContent);
  modalButton('ホームへ').click();await Promise.resolve();
+});
+
+test('report highlights only affordable level increases and never buys on entry',async()=>{
+ for(const [load,antenna,cash,levels] of [
+  [1,0,3199,''],[1,0,3200,'装備 Lv 2'],[1,0,4200,'装備 Lv 2 · 通信 Lv 2'],
+  [9,0,4199,''],[9,0,4200,'通信 Lv 2'],[8,4,32999,''],[8,4,33000,'装備 Lv 9'],
+  [9,4,100000,'']
+ ]){
+  await auditHome({day:1,owned:[0],load,antenna,cash});
+  get('begin').click();
+  assert.ok(step(75,()=>get('dialog').open));
+  const garage=modalButton('ガレージでLvアップ');
+  const saved=raw;
+  assert.equal(fromJSON(saved).cash,cash);
+  assert.equal(garage.className,levels?'canLevelUp':'');
+  assert.equal(garage.attr['aria-description'],levels);
+  garage.click();await Promise.resolve();
+  assert.equal(get('dialogTitle').textContent,'ガレージ');
+  assert.equal(raw,saved);
+  modalButton('閉じる').click();
+ }
+});
+
+test('a report follows other tabs without repeating a payout or changing the score',async()=>{
+ await auditHome({day:1,owned:[0],cash:3200});
+ get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ const garage=modalButton('ガレージでLvアップ'),before=writes.length,label=get('dialogEyebrow').textContent;
+ assert.equal(garage.className,'canLevelUp');
+ raw=JSON.stringify({v:3,day:2,load:2,cash:0,sound:false});
+ window.dispatchEvent(new Event('storage'));
+ assert.equal(garage.className,'');
+ assert.equal(garage.attr['aria-description'],'');
+ raw=JSON.stringify({v:3,day:2,load:2,cash:4200,sound:false});
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+ assert.equal(garage.className,'canLevelUp');
+ assert.equal(garage.attr['aria-description'],'通信 Lv 2');
+ assert.equal(writes.length,before);
+ assert.equal(get('dialogEyebrow').textContent,label);
+ modalButton('次の日の準備へ').click();
+});
+
+test('earning the missing point lights the frame without a trial purchase or save clone',async()=>{
+ await auditHome({day:1,owned:[0],cash:3199});
+ const before=writes.length;
+ get('begin').click();
+ assert.ok(step(15,()=>currentActor&&!get('trigger').disabled&&preciseAim(currentActor)));
+ get('trigger').click();
+ const clone=globalThis.structuredClone;
+ try{
+  globalThis.structuredClone=undefined;
+  assert.ok(step(80,()=>get('dialog').open));
+ }finally{globalThis.structuredClone=clone}
+ const save=fromJSON(raw);
+ assert.equal(writes.length,before+1);
+ assert.equal(save.load,1);
+ assert.ok(save.cash>=3200);
+ assert.equal(modalButton('ガレージでLvアップ').className,'canLevelUp');
+ modalButton('次の日の準備へ').click();
 });

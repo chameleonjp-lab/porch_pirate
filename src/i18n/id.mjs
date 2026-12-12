@@ -192,7 +192,7 @@ export default {
   "cap": "Saldo mencapai batas satu miliar. Skor dan rekor pribadimu tetap sama.",
   "miss": "Pencuri keluar dari jangkauan sinyal sebelum paket dipicu.",
   "prepare": "Hari berikutnya",
-  "goGarage": "Ke garasi",
+  "goGarage": "Naik level di garasi",
   "mute": "Matikan suara",
   "unmute": "Nyalakan suara",
   "special": "Iblis · Laporan khusus",

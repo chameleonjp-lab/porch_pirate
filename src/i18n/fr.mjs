@@ -192,7 +192,7 @@ export default {
   "cap": "Ton solde a atteint la limite d’un milliard de points. Ton score et ton record restent inchangés.",
   "miss": "Le voleur est sorti de portée avant l’activation du colis.",
   "prepare": "Jour suivant",
-  "goGarage": "Au garage",
+  "goGarage": "Améliorer au garage",
   "mute": "Couper le son",
   "unmute": "Activer le son",
   "special": "Diable · Rapport spécial",

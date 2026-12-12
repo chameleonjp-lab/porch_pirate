@@ -192,7 +192,7 @@ export default {
   "cap": "Il saldo ha raggiunto il limite di un miliardo. Punteggio e record restano invariati.",
   "miss": "Il ladro è uscito dal raggio del segnale prima dell’attivazione.",
   "prepare": "Giorno seguente",
-  "goGarage": "Vai al garage",
+  "goGarage": "Potenzia nel garage",
   "mute": "Disattiva audio",
   "unmute": "Attiva audio",
   "special": "Diavolo · Rapporto speciale",

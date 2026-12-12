@@ -192,7 +192,7 @@ export default {
   "cap": "Balance capped at one billion. Your score and personal best are unchanged.",
   "miss": "They left the signal range before you triggered the box.",
   "prepare": "Next day",
-  "goGarage": "Go to garage",
+  "goGarage": "Level up in the garage",
   "mute": "Mute",
   "unmute": "Unmute",
   "special": "Devil · Special report",
