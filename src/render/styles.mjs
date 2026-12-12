@@ -2,7 +2,7 @@ import {isRider,TYPES} from '../game/cast.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 
 // All pieces are in head space. Keep the lower lip and eyes free to move.
-export function styleHead(id,look,{put,bulb,cord},route){
+export function styleHead(id,look,{put,bulb,cord,lock,eyewear},route){
  const [cloth,pants,cap,trim]=look;
  const sides=[-1,1],tau=Math.PI*2;
  function crown(profile,color,depth,gloss=.85){
@@ -22,7 +22,6 @@ export function styleHead(id,look,{put,bulb,cord},route){
    bulb(trim,k*.124,.037,-.007,.006,.016,.016,.32);
    cord([[k*.104,.016,-.013],[k*.083,-.037,.024],[k*.054,-.071,.062],[0,-.079,.074]],.007,pants);
   }
-  if(id==='ranger')bulb('#332226',0,-.056,.048,.074,.041,.071);
   if(id==='retro')glasses();
   return true;
  }
@@ -36,15 +35,16 @@ export function styleHead(id,look,{put,bulb,cord},route){
  }
  if(TYPES[route]?.car&&id==='rally'){
   bulb('#4c2923',0,.132,-.028,.098,.065,.119);
-  for(const k of sides)bulb('#152434',k*.037,.046,.099,.039,.024,.009,.17).rotation.y=k*.29;
-  cord([[-.01,.048,.108],[0,.053,.112],[.01,.048,.108]],.004,pants);
+  const frame=eyewear();
+  for(const k of sides)frame.bulb('#152434',k*.037,.046,.099,.039,.024,.009,.17).rotation.y=k*.29;
+  frame.cord([[-.01,.048,.108],[0,.053,.112],[.01,.048,.108]],.004,pants);
   return true;
  }
  function glasses(){
+  const {put,cord}=eyewear();
   for(const k of sides){
    put(new T.TorusGeometry(.03,.0036,6,22),'#332328',k*.035,.045,.103,1,.92,1,.35).rotation.y=k*.22;
    cord([[k*.064,.049,.096],[k*.083,.047,.067],[k*.093,.042,-.012]],.0038,'#332328');
-   bulb('#bdb5a6',k*.016,-.018,.106,.021,.006,.007).rotation.z=-k*.24;
   }
   cord([[-.007,.047,.11],[0,.05,.113],[.007,.047,.11]],.003,'#332328');
  }
@@ -59,14 +59,14 @@ export function styleHead(id,look,{put,bulb,cord},route){
    const t=j*2.4,r=Math.sqrt((j+1)/22),x=.092*r*Math.cos(t),z=.115*r*Math.sin(t);
    bulb(j%4?hair:'#362121',x,.187-.061*r*r,-.015+z,.036,.035+.007*Math.sin(j),.036);
   }
-  for(const k of sides)bulb(trim,k*.091,.004,.018,.008,.008,.009,.23);
+  for(const k of sides)bulb(trim,k*.09,.005,.01,.007,.007,.008,.23);
  }else if(id==='beret'){
   const hair='#281c20';
   bulb(hair,0,.04,-.078,.112,.131,.09);
   for(const k of sides){
    for(let j=0;j<5;j++){
     const z=.049-.031*j;
-    cord([[k*.071,.112,z*.54],[k*.088,.055,z],[k*.093,-.01,z-.004],[k*.083,-.067+.007*j,z-.014]],.019,hair);
+    lock([[k*.071,.112,z*.54],[k*.088,.055,z],[k*.093,-.01,z-.004],[k*.068,-.081+.008*j,z-.022]],.021,hair);
    }
    bulb(trim,k*.097,-.013,.032,.008,.013,.008,.36);
   }
@@ -81,8 +81,6 @@ export function styleHead(id,look,{put,bulb,cord},route){
   brim.geometry.computeVertexNormals();
   crown([[.113,.092],[.11,.118]],pants,1.19);
   for(const k of sides)for(const y of [.106,.149])bulb(trim,k*(y>.12?.106:.113),y,.015,.004,.006,.006,.43);
-  bulb('#332226',0,-.059,.049,.077,.043,.073);
-  for(const k of sides)bulb('#332226',k*.063,-.028,.035,.026,.057,.045).rotation.z=-k*.32;
  }else if(id==='wrap'){
   const hair='#25191b';
   bulb(hair,0,.108,-.02,.104,.094,.127);
@@ -94,44 +92,51 @@ export function styleHead(id,look,{put,bulb,cord},route){
    bulb(j%2?hair:'#382322',.057*Math.cos(t),.209,-.106+.052*Math.sin(t),.035,.053,.037);
   }
   for(const k of sides){
-   put(new T.TorusGeometry(.025,.0035,6,18),trim,k*.1,-.018,.021,.85,1,1,.26).rotation.y=k*.49;
-   cord([[0,.14,.074],[k*.055,.105,.087],[k*.086,.063,.039],[k*.088,.017,.022]],.009,hair);
+   bulb(trim,k*.089,.004,.007,.006,.006,.006,.34);
+   put(new T.TorusGeometry(.022,.0029,8,24),trim,k*.089,-.018,.007,.91,1,1,.26).rotation.y=k*.55;
+   lock([[0,.14,.074],[k*.055,.105,.087],[k*.086,.063,.039],[k*.088,.017,.022]],.009,hair);
   }
  }else if(id==='retro'){
   const hair='#bdb5a6';
   bulb(hair,0,.126,-.023,.099,.062,.126);
-  for(let j=0;j<9;j++){
-   const u=j/8,x=-.073+.142*u;
-   cord([[x,.093,.085-.025*Math.abs(u-.5)],[x-.018,.145,.071],[x+.012,.175-.033*u,-.004],[x+.026,.112,-.1]],.021,j%3?hair:'#dbd2bb');
+  for(let j=0;j<13;j++){
+   const u=j/12,x=-.071+.142*u,z=.08-.037*(2*u-1)**2;
+   const arc=.04*Math.sin(Math.PI*u),height=.14+arc;
+   lock([[x,.086+.014*Math.sin(5*u),z-.019],[x-.014,height-.026,z],
+    [x+.004,height,.01],[x+.029,height-.028,-.07],[x*.76+.009,.099,-.107]],.018,j%3?hair:'#d1c9bd');
   }
   for(const k of sides){
-   bulb(hair,k*.079,.062,-.016,.013,.049,.055);
+   for(let j=0;j<5;j++){
+    const y=.091-.007*j;
+    lock([[k*.07,y+.024,.052],[k*.082,y,.022],[k*.084,y-.002,-.036],
+     [k*.058,y-.018,-.081]],.012,j%2?hair:'#afa795');
+   }
   }
   glasses();
  }else if(id==='courier'||id==='rally'){
   const full=id==='rally';
-  const profile=[[.116,full?.048:.078],[.125,full?.061:.085],[.126,.108],[.112,.149],[.082,.185],[.052,.2],[0,.208]];
+  const profile=[[.116,.078],[.125,.085],[.126,.108],[.112,.149],[.082,.185],[.052,.2],[0,.208]];
   crown(profile,cap,1.24,.31);
   // Lay the stripes on the same section radii as the helmet. A chord
   // between the temples would disappear under the shell at the crown.
   const stripe=profile.slice(1,-1).map(([r,y])=>[.043,y,1.24*Math.sqrt(r*r-.043**2)]);
-  const glass='#162a39';
+  const glass='#162a39',shield=full?eyewear():null;
   for(const k of sides){
    bulb(cap,k*.105,.02,-.022,.028,.084,.086,.32);
    bulb(trim,k*.132,.053,.003,.006,.022,.022,.35);
    const line=[...stripe,[.043,.203,0],...stripe.slice().reverse().map(([x,y,z])=>[x,y,-z])];
    cord(line.map(([x,y,z])=>[k*x,y,z-.007]),.005,full?cloth:trim);
    if(full){
-    cord([[k*.111,.005,-.011],[k*.096,-.031,.073],[k*.061,-.046,.126],[0,-.044,.14]],.027,cap);
+    shield.cord([[k*.111,.005,-.011],[k*.096,-.031,.073],[k*.061,-.046,.126],[0,-.044,.14]],.027,cap);
    }else{
     cord([[k*.099,.01,.006],[k*.078,-.046,.043],[k*.038,-.074,.079],[0,-.078,.083]],.007,pants);
     braid(k);
    }
   }
   if(full){
-   const visor=bulb(glass,0,.028,.063,.126,.068,.095,.13);visor.rotation.x=-.12;
-   cord([[-.103,.047,.118],[-.055,.057,.149],[.028,.058,.155],[.086,.049,.133]],.0024,'#7da1b3');
-   for(const x of [-.019,0,.019])bulb(glass,x,-.05,.166,.005,.01,.003);
+   const visor=shield.bulb(glass,0,.028,.063,.126,.068,.095,.13);visor.rotation.x=-.12;
+   shield.cord([[-.103,.047,.118],[-.055,.057,.149],[.028,.058,.155],[.086,.049,.133]],.0024,'#7da1b3');
+   for(const x of [-.019,0,.019])shield.bulb(glass,x,-.05,.166,.005,.01,.003);
   }else bulb(trim,0,.099,.119,.118,.009,.083).rotation.x=-.06;
  }else return false;
  return true;

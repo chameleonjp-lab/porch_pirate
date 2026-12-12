@@ -416,3 +416,60 @@ test('changing outfit releases only owned resources, never a shared body or anot
  assert.ok(cloth(b).skeleton.bones.includes(b.bone.Head));
  b.dispose();
 });
+
+test('all 24 faces on both body meshes close the lids, hinge the jaw and rewind cleanly',async()=>{
+ const bytes=await read('assets/models/porch-subject.glb');
+ const detailed=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ const skinOf=root=>root.getObjectsByProperty('isMesh',true).find(o=>/^Skin/.test(o.material.name));
+ const pose=samplePose(actorAt('cautious',1.68));
+ assert.equal(Object.keys(looks).length,24);
+ for(const source of [src,detailed]){
+  const original=skinOf(source).geometry;
+  const before=original.morphAttributes.position.map(a=>a.array.slice());
+  const faces=new Set();
+  for(const id of Object.keys(looks)){
+   const rig=dress(source,id),skin=skinOf(rig.root);
+   const mesh=name=>rig.face.getObjectByName(name).geometry.attributes.position;
+   const eyes=rig.face.getObjectsByProperty('name','Eye opening');
+   const brows=rig.face.getObjectsByProperty('name','Eyebrow');
+   const motion=expression=>{
+    rig.pose({...pose,expression:{open:0,brow:0,blink:0,gazeX:0,gazeY:0,...expression}});
+    rig.root.updateMatrixWorld(true);
+    rig.face.traverse(checkMesh);
+    const cavity=mesh('Mouth opening'),teeth=mesh('Upper teeth');
+    for(let j=0;j<teeth.count/3;j++){
+     assert.ok(teeth.getY(3*j)>=cavity.getY(6*j)-1e-7,id);
+     assert.ok(teeth.getY(3*j+2)<=cavity.getY(6*j+5)+1e-7,id);
+    }
+    for(const b of brows){
+     const a=b.geometry.attributes.position;
+     for(let i=0;i<a.count;i++)assert.ok(a.getX(i)*a.getX(0)>0,id);
+    }
+    return eyes.map(m=>{
+     const a=m.geometry.attributes.position,i=(a.count-5)/2;
+     return a.getY(i+4)-a.getY(i);
+    });
+   };
+   assert.equal(eyes.length,2);assert.equal(brows.length,2);
+   assert.ok(motion({}).every(h=>h>.009),id);
+   const rest=mesh('Lower lip').array.slice(),edge=mesh('Lower lip').getY(67);
+   faces.add([mesh('Eye opening').getX(0),mesh('Eye opening').getY(0),mesh('Upper lip').getX(0),mesh('Eyebrow').getY(49)].join());
+   assert.ok(motion({blink:.5}).every(h=>h>.004&&h<.006),id);
+   assert.ok(motion({blink:1,anger:1}).every(h=>Math.abs(h)<1e-7),id);
+   motion({brow:.013,open:1});
+   assert.ok(mesh('Lower lip').getY(67)<edge-.016,id);
+   const jaw=skin.morphTargetDictionary.Fear;
+   assert.equal(skin.morphTargetInfluences[jaw],1);
+   assert.ok(skin.geometry.morphAttributes.position[jaw].array.some(v=>v<-.012),id);
+   motion({open:.55,anger:1,brow:-.008,gazeX:.004});
+   motion({open:.14,smirk:-1});
+   assert.equal(skin.morphTargetInfluences[skin.morphTargetDictionary.Relief],1);
+   motion({});motion({});
+   assert.deepEqual(mesh('Lower lip').array,rest,id);
+   assert.equal(skin.morphTargetInfluences[jaw],0);
+   rig.dispose();
+  }
+  assert.equal(faces.size,24);
+  before.forEach((a,i)=>assert.deepEqual(original.morphAttributes.position[i].array,a));
+ }
+});

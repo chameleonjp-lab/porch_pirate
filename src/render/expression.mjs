@@ -1,0 +1,174 @@
+import * as T from '../../vendor/three/three.module.min.js';
+import {faceProfile,orbitalDepth,lipDepth} from './portrait.mjs';
+import {smooth} from '../animation/stride.mjs';
+import {noise} from './realism.mjs';
+
+const sat=x=>Math.min(1,Math.max(0,x||0));
+const color=c=>new T.Color(c);
+const mix=(a,b,t)=>a+(b-a)*t;
+const gauss=x=>Math.exp(-x*x);
+
+// Dynamic strips share their boundaries. All points are in millimetres
+// relative to Head, including the corners which stay put through a blink.
+function strip(parent,name,n,colors,texture=null){
+ const rows=colors.length,count=(n+1)*rows;
+ const g=new T.BufferGeometry(),p=new T.BufferAttribute(new Float32Array(count*3),3);
+ const uv=new T.BufferAttribute(new Float32Array(count*2),2);
+ const rgb=new T.BufferAttribute(new Float32Array(count*3),3),index=[];
+ for(let i=0;i<=n;i++)for(let j=0;j<rows;j++){
+  const at=i*rows+j,c=colors[j];
+  rgb.setXYZ(at,c.r,c.g,c.b);
+  if(i&&j)index.push(at-rows-1,at-1,at,at-rows-1,at,at-rows);
+ }
+ p.setUsage(T.DynamicDrawUsage);uv.setUsage(T.DynamicDrawUsage);
+ g.setIndex(index);g.setAttribute('position',p);g.setAttribute('color',rgb);
+ if(texture)g.setAttribute('uv',uv);
+ const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:texture?.32:.78,map:texture});
+ const mesh=new T.Mesh(g,m);mesh.name=name;mesh.frustumCulled=false;parent.add(mesh);
+ return {
+  point(i,j,x,y,z,u=0,v=0){
+   const k=i*rows+j;
+   p.setXYZ(k,.001*x,.001*y,.001*z);
+   if(texture)uv.setXY(k,u,v);
+  },
+  finish(){
+   p.needsUpdate=true;if(texture)uv.needsUpdate=true;
+   g.computeVertexNormals();
+  }
+ };
+}
+
+function irisMap(iris){
+ const c=document.createElement('canvas');c.width=256;c.height=128;
+ const g=c.getContext('2d');
+ g.fillStyle='#dfd5c8';g.fillRect(0,0,256,128);
+ const disc=(x,y,r,fill)=>{
+  g.fillStyle=fill;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+ };
+ disc(128,64,31,'#302728');
+ disc(128,64,28,iris);
+ for(let i=0;i<83;i++){
+  const t=2.4*i,r=16+9*noise(i,41),s=Math.sin(t),q=Math.cos(t);
+  g.strokeStyle=s>0?'#ffd68b6b':'#17162988';g.lineWidth=1.2;
+  g.beginPath();g.moveTo(128+14*q,64+14*s);g.lineTo(128+r*q,64+r*s);g.stroke();
+ }
+ disc(128,64,15,'#17151b');
+ disc(119,54,5.6,'#fffef6');disc(137,73,2.7,'#c7dae4');
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
+}
+function eye(parent,k,profile,skin,texture){
+ const n=24,shade=s=>skin.clone().multiplyScalar(s),hair=color(profile.hair);
+ const ink=hair.clone().multiplyScalar(.45),brow=hair.clone().lerp(skin,.12);
+ const white=color('#fffdf8');
+ const globe=strip(parent,'Eye opening',n,[color('#bc9991'),white,white,color('#d5c2b9'),color('#867170')],texture);
+ const upper=strip(parent,'Upper lid',n,[ink,ink,shade(.73),shade(.78),shade(.53),shade(.70),shade(.85)]);
+ const lower=strip(parent,'Lower lid',n,[shade(.87),shade(.79),shade(.85),shade(.71),shade(.55)]);
+ const arch=strip(parent,'Eyebrow',n,[brow,hair,hair,brow.clone().lerp(skin,.18)]);
+ const {eye:width,tilt,thickness,arch:height,woman,mature}=profile;
+ return e=>{
+  const {open,grin,blink,anger,surprise,lift,glanceX,glanceY}=e;
+  const awake=(1-blink)*(1-.32*anger-.21*grin+.27*surprise+.075*open);
+  const radius=woman?7.15:6.9;
+  const irisX=k*32+glanceX,irisY=45.1+glanceY;
+  for(let i=0;i<=n;i++){
+   const u=i/n,t=u*2-1,arc=Math.max(.0001,Math.sin(Math.PI*u))**.76;
+   const x=k*(32+width*.5*t),base=44+tilt*t+glanceY*.15;
+   const fold=base-1.45*arc;
+   const top=fold+awake*arc*(woman?8.45:7.75)*(1-.18*t)-anger*(1-u)*1.1;
+   const bottom=fold-awake*arc*(woman?2.55:2.35)-anger*(1-u)*1.1;
+   const ridge=.75+2.12*arc;
+   const z=y=>orbitalDepth(x,y)+ridge;
+   for(let j=0;j<=4;j++){
+    const v=j*.25,y=mix(bottom,top,v);
+    globe.point(i,j,x,y,z(y)+.86*arc*Math.sin(Math.PI*v),
+      .5+(x-irisX)*30/(256*radius),.5+(y-irisY)*30/(128*radius));
+   }
+   const lash=(woman?1.32:.96)*arc+.09;
+   const high=(j,dy,lift)=>upper.point(i,j,x,top+dy,orbitalDepth(x,top+dy)+lift);
+   high(0,-.12*arc,ridge+.16);high(1,lash,ridge+.22);
+   high(2,lash+.43*arc,ridge+.06);
+   high(3,(2.9+blink*3)*arc,ridge*.77);
+   high(4,(4.35+blink*4.1)*arc,ridge*.48);
+   high(5,(5.02+blink*4.3)*arc,ridge*.42);
+   high(6,(8.4+blink*6)*arc,-.35);
+   const low=(j,dy,lift)=>lower.point(i,j,x,bottom-dy,orbitalDepth(x,bottom-dy)+lift);
+   low(0,(mature?7:5.8)*arc,-.32);low(1,3.7*arc,ridge*.35);
+   low(2,1.7*arc,ridge*.9);low(3,.67*arc,ridge+.02);low(4,0,ridge+.1);
+   // Pivot about the brow's own centre, never about the centre of the head.
+   const bx=k*(11.2+46.2*u);
+   const by=63.6+height*Math.sin(Math.PI*u)-2.8*u+lift+
+    anger*(13*u-6.5)+grin*(k*2.15-1.1*t)+surprise*(2.1-2*u);
+   const weight=.14+1.31*thickness*(1-.75*u)*Math.min(1,u*9)*smooth((1-u)*4);
+   for(let j=0;j<4;j++){
+    const y=by+weight*(j/3-.5);
+    arch.point(i,j,bx,y,orbitalDepth(bx,y)+1.22+(j===1||j===2?.64:0));
+   }
+  }
+  for(const part of [globe,upper,lower,arch])part.finish();
+ };
+}
+
+function lips(parent,f,skin){
+ const n=32,lip=skin.clone().lerp(color(f.woman?'#9c4345':'#824239'),f.woman?.51:.34);
+ const shade=v=>lip.clone().multiplyScalar(v);
+ const upper=strip(parent,'Upper lip',n,[shade(.35),shade(.67),shade(.87),skin.clone().multiplyScalar(.88)]);
+ const lower=strip(parent,'Lower lip',n,[skin.clone().multiplyScalar(.88),shade(.91),shade(1.25),shade(.66)]);
+ const cavity=strip(parent,'Mouth opening',n,['#411c24','#883f46','#682b36','#28151b','#21131a','#35191a'].map(color));
+ const enamel=strip(parent,'Upper teeth',n,['#c0aa94','#ede0c8','#ccb7a1'].map(color));
+ return ({open,grin,smirk,anger})=>{
+  const half=f.span*.5+3.2*grin+2.65*anger-(4+3*open)*open*(1-anger);
+  const tongue=smooth((open-.22)/.5);
+  const levels=[0,.10*tongue,.23*tongue,.34*tongue,.73,1];
+  for(let j=0;j<=n;j++){
+   const t=j*2/n-1,u=Math.abs(t),x=t*half;
+   const arc=Math.max(.0001,1-u*u)**.69;
+   const line=-30.6+(.88-8.7*open)*t*t-.6*gauss(t/.24)+grin*5.2*t*t+1.65*smirk*t-anger*4.8*t*t;
+   const gap=.59*arc+open*22.7*arc;
+   const roof=line+open*3.25*arc,bottom=roof-gap;
+   const bow=arc*(4.2+1.62*gauss((u-.27)/.18)-.62*u)*f.fullness*(1-.2*open);
+   const pad=arc*5.8*f.fullness*(1-.18*grin);
+   const base=lipDepth(x)+1.25+1.02*arc;
+   const depth=base+1.8*arc;
+   const retreat=open*(1.3+2.4*arc);
+   const jaw=depth-retreat;
+   const chin=bottom-1.15*pad;
+   upper.point(j,0,x,roof-.1,depth+.15);
+   upper.point(j,1,x,roof+bow*.29,depth+2.48*arc);
+   upper.point(j,2,x,roof+bow*.77,depth+1.25*arc);
+   upper.point(j,3,x,roof+bow*1.26,base-3.5);
+   lower.point(j,0,x,chin,base-4.8-retreat);
+   lower.point(j,1,x,bottom-pad*.62,jaw+1.66*arc);
+   lower.point(j,2,x,bottom-pad*.34,jaw+2.2*arc);
+   lower.point(j,3,x,bottom+.12,jaw+.21);
+   // Restrict teeth and tongue to the moving aperture. They close with
+   // the lips and never become separate floating pieces in profile.
+   for(const [r,v] of levels.entries())
+    cavity.point(j,r,x,mix(bottom,roof,v),base+.38*arc-(1-v)*retreat);
+   const show=Math.min((4.55+1.8*anger)*arc,gap*(.43+.31*anger))*smooth((open-.045)/.14)*smooth((.94-u)/.24);
+   for(let r=0;r<=2;r++)enamel.point(j,r,x,roof-show*(1-r/2),base+.77*arc);
+  }
+  for(const part of [cavity,enamel,upper,lower])part.finish();
+ };
+}
+export function features(parent,id,complexion,jaw){
+ const profile=faceProfile(id),skin=color(complexion),iris=irisMap(profile.iris);
+ const paint=[eye(parent,-1,profile,skin,iris),eye(parent,1,profile,skin,iris),lips(parent,profile,skin)];
+ let last;
+ const apply=({expression:e={},recoil=0,check=0}={})=>{
+  const smirk=Math.max(-1,Math.min(1,e.smirk||0)),grin=Math.abs(smirk);
+  const open=sat(e.open),anger=sat(e.anger),blink=sat(e.blink);
+  const surprise=sat(Math.max(recoil,(e.brow||0)*77,open*.66)*(1-anger));
+  const pose={open,smirk,grin,anger,surprise,blink,
+   lift:Math.max(-4,Math.min(8,(e.brow||0)*610+check*1.1)),
+   glanceX:Math.max(-5,Math.min(5,(e.gazeX||0)*800)),
+   glanceY:Math.max(-3.8,Math.min(3.8,(e.gazeY||0)*720))};
+  jaw?.(pose);
+  // The body rig writes its original jaw channels on every seek, even
+  // when the eyes and lips are stationary.
+  if(last&&Object.keys(pose).every(key=>pose[key]===last[key]))return;
+  last=pose;
+  for(const update of paint)update(pose);
+ };
+ apply();
+ return apply;
+}

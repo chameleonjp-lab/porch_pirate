@@ -35,150 +35,157 @@ export {isWoman,isFull} from '../game/cast.mjs';
 const beard=new Set(['ranger','retro','sprinter','car_team','boss','scout','duo','dj','cruiser']);
 const bell=x=>Math.exp(-x*x);
 
-const round=new T.SphereGeometry(1,14,9);
-export {round as featuresGeometry};
-function freckles(id){
- const c=document.createElement('canvas');c.width=c.height=512;
+// Width across one eye, canthal tilt, brow arch, lip span, lip fullness,
+// brow thickness, temple width. Measurements use head-local millimetres.
+const profiles={
+ cautious:[35,1.9,4.9,52,1.05,4.6,.98],beret:[33,2.4,3.6,54,1.10,4.2,.95],
+ varsity:[34,.4,2.7,59,1.34,6.2,1.04],ranger:[32,-1,3.7,57,.93,6.4,1.05],
+ wrap:[36,2.7,5.3,60,1.4,5.3,1.03],retro:[31,-1.2,4,51,.78,5.6,.95],
+ courier:[34,2.9,3.1,51,1.05,4.8,.97],rally:[32,.6,2.6,57,.86,6.3,1.05],
+ officer:[32,.5,2.3,52,.93,6.1,1.01],deputy:[34,-.3,4.2,59,1.22,6.4,1.04],
+ cruiser:[31,-1.3,3.6,56,1.03,6.5,1.05],runner:[36,2.2,5.4,56,1.28,4.7,.99],
+ duo:[33,1.3,2.6,58,1.11,5.9,1.01],dj:[35,1.6,3.1,56,1.32,5.8,.98],
+ patrol:[32,-.5,2.8,54,.88,5.6,1.02],sprinter:[32,-.2,3.6,56,.98,6.6,1.01],
+ car_team:[34,.6,3.1,58,1.18,6.1,1.04],motorbike:[33,1,3.5,54,.96,5.6,.98],
+ scooter:[35,1.8,4.6,53,1.12,4.3,.96],impostor:[34,1.6,4.5,57,1.08,5,1.03],
+ scout:[31,-1.1,3,58,.94,6,1.03],boss:[32,-.4,2.8,57,1.02,6.8,1.04],
+ partner:[35,2.2,4.8,55,1.16,4.8,.98],passer:[34,1.2,3.8,52,1.15,4.4,.96]
+};
+// White edges keep the neck and back of the skull free of pigment.
+function complexion(f){
+ const c=document.createElement('canvas');c.width=512;c.height=512;
  const g=c.getContext('2d');
- g.fillStyle='white';g.fillRect(0,0,512,512);
- g.translate(256,512);g.scale(2300,-2300);g.translate(0,-1.44);g.lineCap='round';
- const hair=beard.has(id);
+ g.fillStyle='#fff';g.fillRect(0,0,512,512);
+ g.translate(256,256);g.scale(2.45,-2.45);g.translate(0,-14);
+ const wash=(x,y,w,h,tone)=>{
+  g.save();g.translate(x,y);g.scale(w,h);
+  const gradient=g.createRadialGradient(0,0,.02,0,0,1);
+  gradient.addColorStop(0,tone);gradient.addColorStop(1,'#ffffff00');
+  g.fillStyle=gradient;g.fillRect(-1,-1,2,2);g.restore();
+ };
  for(const k of [-1,1]){
-  // Blush, eye folds, lower-lid shadow, smile lines and lip tint in skin space.
-  const wash=(x,y,w,h,ink)=>{
-   g.save();g.translate(x,y);g.scale(w,h);
-   const gradient=g.createRadialGradient(0,0,.06,0,0,1);gradient.addColorStop(0,ink);gradient.addColorStop(1,'#ffffff00');
-   g.fillStyle=gradient;g.fillRect(-1,-1,2,2);g.restore();
-  };
-  wash(k*.048,1.575,.036,.024,isWoman(id)?'#d974563e':'#bd594226');
-  wash(k*.035,1.594,.025,.011,'#74352f2a');
-  wash(k*.032,1.616,.025,.008,'#5a342a38');
-  for(let j=0;j<3;j++){
-   g.strokeStyle=['#4d282464','#60382a40','#481c162b'][j];g.lineWidth=.00086;
-   g.beginPath();g.moveTo(k*.015,1.557-j*.00055);g.quadraticCurveTo(k*(.030+.0011*j),1.546,k*(.03+.0014*j),1.528);g.stroke();
+  wash(k*46,15,29,21,f.woman?'#cf5e4d34':'#ac4c3628');
+  wash(k*32,48,29,17,'#602e2050');
+  wash(k*31,37,22,8,f.mature?'#59332732':'#58344119');
+  wash(k*9.5,-4.4,4.8,2.1,'#30090ccb');
+  wash(k*15,0,4.7,6,'#8443334d');
+  wash(k*26,-29.5,5,3.7,'#7438274a');
+  wash(k*57,46,9,11,f.mature?'#613b322a':'#753f3314');
+  if(f.mature)for(let line=0;line<3;line++){
+   g.lineWidth=.44;g.strokeStyle='#552d2526';g.beginPath();g.moveTo(k*52,44-line*1.2);
+   g.quadraticCurveTo(k*56,45-2*line,k*60,46-4*line);g.stroke();
   }
  }
- {
-  g.fillStyle=isWoman(id)?'#ad444752':'#b95c5047';
-  g.beginPath();g.ellipse(0,1.532,.024,.007,0,0,Math.PI*2);g.fill();
-  g.lineWidth=.0013;g.strokeStyle='#692922a9';g.beginPath();g.moveTo(-.025,1.53);
-  g.quadraticCurveTo(0,1.532,.025,1.53);g.stroke();
- }
-
- // Coordinates are projected in bind space so the stipple follows the lips
- // and jaw through the facial morphs.
- for(let i=0;i<18500;i++){
-  const x=(noise(i,2)-.5)*.194,y=noise(i,13)*.22+1.44,u=Math.abs(x);
-  const lip=bell((y-1.53)/.012)*bell(x/.029);
-  const jaw=1.515+.036*smooth((u-.017)/.044)+.029*smooth((u-.059)/.023);
-  const whisker=y>1.531+.005*bell(x/.02)&&y<1.551-.015*(u/.038)**2&&u<.036;
-  const coverage=smooth((y-1.479)/.018)*smooth((.085-u)/.021);
-  const strand=hair&&noise(i,49)<coverage&&(y<jaw||whisker||u<.017&&y<1.519)&&lip<.46;
-  if(strand){
-   g.lineWidth=.00023+.00032*noise(i,6);
-   g.strokeStyle=noise(i,12)>.89?'#ffdfb686':noise(i,61)>.56?'#54372890':'#26161090';
-   const d=.0013+.0031*noise(i,29);
-   g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sign(x)*d*(whisker?.62:-.39)+.001*(noise(i,67)-.5),y-d);g.stroke();
+ wash(0,-45,20,4,'#56271c34');wash(0,-6,14,6,'#80342532');
+ g.lineCap='round';
+ for(let j=0;j<(f.bearded?14500:5800);j++){
+  const x=noise(j,3)*172-86,y=noise(j,6)*163-72,t=Math.abs(x);
+  const jaw=y< -51+.018*sq(t-7)+(f.bearded?8:0)&&y< -3;
+  const upper=y< -10-.009*t*t&&y> -20-.005*t*t&&t<(f.bearded||f.silver?28:21);
+  if(f.stubble&&(jaw||upper)&&t<74&&noise(j,4)>.14){
+   const gray=f.silver&&upper,long=gray||f.bearded;
+   g.strokeStyle=gray?(noise(j,23)<.56?'#f9f6eac2':'#c6beadbf'):
+    noise(j,23)<.88?'#2417195e':'#f6c49e51';
+   g.lineWidth=long?.65:.38;
+   g.beginPath();g.moveTo(x,y);
+   g.lineTo(x+Math.sign(x)*(upper&&long?3:.34)+.42*noise(j,14),y-(long?2:1)*(.85+.88*noise(j,8)));g.stroke();
   }else{
-   g.fillStyle=noise(i,62)>.98?'#83322042':'#8e49221a';
-   g.fillRect(x,y,.0003+noise(i,42)*.00062,.00059);
+   g.fillStyle='#874a3720';g.fillRect(x,y,.39,.43);
   }
  }
- const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=2;return map;
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
 }
+const sq=x=>x*x;
+const headY=1.56028,headZ=.04952;
+const blend=(a,b,t)=>a+(b-a)*t;
+export const orbitalDepth=(x,y)=>98.6-9.2*(x/51)**2-5.5*(x/64)**6+
+ 3.6*bell((y-67)/10)-2.9*bell((y-45)/12);
+export const lipDepth=x=>97.5-5.5*(x/28)**2;
+export function faceProfile(id){
+ const [eye,tilt,arch,span,fullness,thickness,width]=profiles[id];
+ const [jaw,volume,bridge,chin,iris,hair]=faces[id];
+ return {eye,tilt,arch,span,fullness,thickness,width,jaw,volume,bridge,chin,iris,hair,
+  bearded:id==='cruiser'||id==='ranger',silver:id==='retro',woman:isWoman(id),heavy:isFull(id),stubble:beard.has(id),mature:id==='retro'||id==='ranger'||id==='boss'};
+}
+// The old mesh had a separate painted lip line, fixed smile creases and
+// a beard projection that wrapped around the neck. Use the surface itself
+// for pigmentation, and reserve the moving edges for the expression rig.
 export function shapeSkin(o,id,skin){
- const [jaw,volume,bridge,chin]=faces[id],geom=o.geometry=o.geometry.clone();
- const {position:a,color:c}=geom.attributes,uv=new Float32Array(a.count*2);
- const tint=new T.Color(skin),base=new T.Color('#b58466'),hair=beard.has(id);
- const dark=new T.Color(faces[id][5]);
+ const f=faceProfile(id),g=o.geometry=o.geometry.clone();
+ const {position:a,color:c,skinIndex:indices,skinWeight:weights}=g.attributes;
+ const tint=new T.Color(skin),base=new T.Color('#b58466'),hair=new T.Color(f.hair);
+ const skull=o.skeleton.bones.findIndex(b=>b.name==='Head');
+ // Keep the rest of the shared body intact. Replace only the face's baked
+ // offsets with a jaw hinge and a smile that use the same lip coordinates.
+ const uv=new T.BufferAttribute(new Float32Array(a.count*2),2);
+ const shapes=g.morphAttributes.position??[];
+ for(const shape of shapes)shape.array.fill(0);
+ for(const normal of g.morphAttributes.normal??[])normal.array.fill(0);
+ const drop=shapes[o.morphTargetDictionary?.Fear],smile=shapes[o.morphTargetDictionary?.Relief];
  for(let i=0;i<a.count;i++){
-  const x=a.getX(i),u=Math.abs(x),y=a.getY(i),z=a.getZ(i);
-  const front=smooth((z-.052)/.058);
-  const cheek=bell((u-.045)/.031)*bell((y-1.573)/.027)*front;
-  const nose=bell(u/.016)*bell((y-1.572)/.031)*front;
-  const eye=bell((u-.032)/.023)*bell((y-1.606)/.014)*front;
-  const orbital=bell((u-.032)/.028)*bell((y-1.609)/.019)*front;
-  const eyelid=bell((y-1.61)/.0027)*eye;
-  const lip=bell((y-1.531)/.010)*bell((u/.026)**2)*front;
-  const opening=bell((y-1.53)/.0017)*bell((u/.028)**2)*front;
-  const nostril=bell((u-.010)/.0057)*bell((y-1.555)/.0034)*front;
-  const crease=bell((u-.024+.49*(y-1.55))/.0038)*bell((y-1.541)/.016)*front;
-  const chinWeight=bell((y-1.497)/.033)*front;
-  const jawWeight=bell((y-1.514)/.047)*smooth((z-.02)/.055);
-  const ridge=bell((u-.032)/.029)*bell((y-1.625)/.013)*front;
-  // Widen the eye aperture around its centre and sculpt the brow, bridge,
-  // cheekbone and chin without scaling the eyes out of their sockets.
-  a.setXYZ(i,x*(1+(jaw-1)*jawWeight+(isFull(id)?.13:0)*bell((y-1.55)/.081)),
-    y+chin*chinWeight+(y-1.605)*(isWoman(id)?.56:.33)*eye,
-    z+bridge*nose+volume*cheek+.004*ridge+.003*chinWeight-.0014*eye-.0011*crease+.0011*lip);
-  const ao=(1-.24*orbital-.27*eyelid)*(1-.13*crease)*(1-.72*nostril)*(1-.72*opening)*(1-.19*bell((y-1.515)/.004)*front);
-  const r=c.getX(i)*tint.r/base.r*ao*(1+.045*cheek+.08*nose-.13*lip);
-  const g=c.getY(i)*tint.g/base.g*ao*(1-.055*cheek-.11*nose-.20*lip);
-  const b=c.getZ(i)*tint.b/base.b*ao*(1-.10*cheek-.06*nose-.14*lip);
-  const line=1.515+.036*smooth((u-.017)/.044)+.029*smooth((u-.059)/.023);
-  const whisker=smooth((y-1.532-.005*bell(u/.02))/.005)*smooth((1.554-.015*(u/.038)**2-y)/.005);
-  const shade=hair?smooth((z-.051)/.05)*smooth((y-1.472)/.028)*(1-lip*.82)*
-    Math.max(smooth((line-y+.007)/.015),whisker)*(.61+.18*noise(i,43)):0;
-  c.setXYZ(i,r*(1-shade)+dark.r*shade,g*(1-shade)+dark.g*shade,b*(1-shade)+dark.b*shade);
-  const arc=x+Math.sign(x)*Math.max(0,.124-z)*.53;
-  uv[i*2]=z<.02?0:Math.min(1,Math.max(0,.5+arc*2300/512));
-  uv[i*2+1]=Math.min(1,Math.max(0,(y-1.44)*2300/512));
- }
- geom.setAttribute('uv',new T.BufferAttribute(uv,2));geom.computeVertexNormals();
- o.material.map=freckles(id);o.material.roughness=.79;
-}
-function eyebrow(color,k){
- const positions=[],index=[];
- for(let j=0;j<=16;j++){
-  const u=j/16,t=Math.sin(Math.PI*u);
-  const x=.011+u*.047,y=.062+.005*t-.002*u,z=.104-.004*u-.019*u**3;
-  const width=.00017+.0038*(1-u)**.75*smooth(u/.105)+.0015*t;
-  positions.push(k*x,y-width,z-.001,k*x,y,z+.0015,k*x,y+width,z-.001);
-  if(j)for(let a=j*3-3;a<j*3-1;a++)index.push(a,a+1,a+3,a+3,a+1,a+4);
- }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
- g.setIndex(index);g.computeVertexNormals();
- return new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.96,side:T.DoubleSide}));
-}
-export function features(parent,id){
- const parts=[],[, ,bridge,,iris,hair]=faces[id];
- function oval(parent,color,x,y,z,w,h,d,roughness=.76){
-  const mesh=new T.Mesh(round,new T.MeshStandardMaterial({color,roughness}));
-  mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh;
- }
- for(const k of [-1,1]){
-  const brow=eyebrow(hair,k);brow.scale.set(isWoman(id)?.94:1,1,1.025);parent.add(brow);
-  const socket=new T.Group();socket.position.set(k*.032,.0457,.078);socket.rotation.y=k*.13;parent.add(socket);
-  oval(socket,'#d3c8b2',0,0,0,.017,.0137,.0146,.39);
-  const gaze=new T.Group();socket.add(gaze);
-  oval(gaze,'#301c18',0,0,.0134,.008,.008,.0021,.38);
-  oval(gaze,iris,0,0,.0144,.0064,.0064,.0016,.34);
-  oval(gaze,'#100c09',0,0,.0153,.0042,.0042,.0013,.2);
-  const highlight=oval(gaze,'#fffff7',-.0021,.0024,.0164,.00154,.00154,.00063,.1);
-  highlight.material.emissive.set('#d4cebb');
-  const nostril=oval(parent,'#51251c',k*.0095,-.0048,.104+bridge*.5,.0045,.0019,.0028);
-  nostril.rotation.z=-k*.2;
-  parts.push({socket,gaze,brow,k});
- }
- // Interior of the mouth behind the moving lips, visible on the startled pose.
- const mouth=oval(parent,'#321211',0,-.032,.098,.023,.003,.0065);
- const teeth=oval(parent,'#f3dfc7',0,-.032,.103,.016,.0027,.002);
- const tongue=oval(parent,'#ae524b',0,-.043,.103,.013,.003,.0018);
- const lower=oval(parent,isWoman(id)?'#a74f44':'#925541',0,-.04,.102,.017,.0032,.0034);
- return ({expression:e,recoil,check})=>{
-  const grin=e.smirk||0;
-  mouth.rotation.z=.139*grin;teeth.rotation.z=.139*grin;lower.rotation.z=.139*grin;
-  mouth.scale.x=.023+.006*Math.abs(grin);
-  for(const {socket,gaze,brow,k} of parts){
-   gaze.position.set(e.gazeX*.55-.0009*k,e.gazeY+.0007,-.00095);
-   socket.scale.y=(1-.986*e.blink)*(1-.23*Math.abs(grin)-.09*grin*k);
-   brow.position.y=e.brow+.0014*k*check+.005*k*grin;
-   brow.rotation.z=k*(-.038+.103*recoil-.09*check+.31*(e.anger||0));
+  const x0=a.getX(i)*1000,y0=(a.getY(i)-headY)*1000,z0=(a.getZ(i)-headZ)*1000;
+  const front=smooth((z0-3)/44),abs=Math.abs(x0);
+  const cheek=bell((abs-46)/24)*bell((y0-18)/22)*front;
+  const cheekHollow=bell((abs-56)/20)*bell((y0+12)/21)*front;
+  const chin=bell((y0+61)/18)*bell(x0/29)*front;
+  const jaw=bell((y0+41)/36)*smooth((z0+17)/56)*smooth((abs-17)/27);
+  const neck=smooth((-y0-52)/35)*(1-smooth((-y0-104)/51));
+  const x=x0*(1+(f.width-1)*bell((y0-29)/83)+(f.jaw-1)*.68*jaw+
+    (f.heavy?.054:0)*bell((y0+5)/56)-neck*(f.woman?.21:.11));
+  const u=Math.abs(x),y=y0+chin*f.chin*800;
+  const orbital=bell((u-32)/24)*bell((y-47)/15)*front;
+  const nose=bell(x/13)*bell((y-7)/20)*front;
+  const wing=bell((u-12)/6)*bell(y/7)*front;
+  const nostril=bell((u-9)/4.4)*bell((y+4.7)/2.5)*front;
+  const philtrum=bell(x/3.5)*bell((y+13)/6)*front;
+  // Soften the protruding dental arch, bring out the cheek planes and
+  // keep the bridge and nasal wings distinct under a profile light.
+  let z=z0+(.53*f.volume*1000+1)*cheek-(f.heavy?1.7:3.6)*cheekHollow+
+   (f.bridge*640+3.1)*nose+3.1*wing-2.7*nostril-1.6*philtrum+3*chin;
+  const mask=smooth((u-6)/8)*(1-smooth((u-53)/14))*smooth((y-20)/15)*
+   (1-smooth((y-74)/13))*smooth((z0-27)/28);
+  z=blend(z,orbitalDepth(u,y),mask);
+  const zone=(1-smooth((u-27)/13))*smooth((y+65)/17)*(1-smooth((y+17)/11))*smooth((z0-32)/28);
+  z=blend(z,lipDepth(x),zone);
+  const lower=smooth((-y-23)/24)*smooth((z0-6)/60);
+  const corner=bell((u-26)/17)*bell((y+30)/17)*front;
+  if(drop)drop.setXYZ(i,0,-.0135*lower,-.0038*lower);
+  if(smile)smile.setXYZ(i,Math.sign(x)*.002*corner,.0055*corner+.0025*cheek,-.001*corner);
+  a.setXYZ(i,x*.001,headY+y*.001,headZ+z*.001);
+  // A jaw is part of the skull. Blending it into the neck made the chin
+  // stretch sideways at a shoulder check. Only blend below the mandible.
+  const solid=front*smooth((y+85)/20);
+  if(skull>=0&&solid>0){
+   let h=-1;
+   for(let j=0;j<4;j++)if(indices.getComponent(i,j)===skull)h=j;
+   if(h>=0)for(let j=0;j<4;j++)weights.setComponent(i,j,blend(weights.getComponent(i,j),+(j===h),solid));
   }
-  mouth.visible=e.open>.2;mouth.scale.y=.0019+.0136*e.open;
-  mouth.position.y=-.0306-.0071*e.open;
-  lower.position.y=mouth.position.y-mouth.scale.y+.0008;
-  lower.visible=e.open>.21;tongue.visible=e.open>.51;tongue.position.y=lower.position.y+.006;
-  teeth.visible=e.open>.39||Math.abs(grin)>.7;
+  // Unwrap the visible half of the face once. Keep an empty margin
+  // around the projected features at both ears and below the chin.
+  const side=1-smooth((z0-6)/42);
+  const arc=x+Math.sign(x)*side*32;
+  uv.setXY(i,Math.min(1,Math.max(0,.5+arc*2.45/512)),z0<0||y< -85?0:Math.min(1,Math.max(0,.5+(y-14)*2.45/512)));
+  const grain=noise(i,13)-.5;
+  const ao=(1-.23*orbital)*(1-.56*nostril)*(1-.072*philtrum)*
+   (1-.13*bell((y+48)/4.8)*bell(u/24)*front)*(1-.08*cheekHollow);
+  const warmth=cheek*.074+wing*.055+nose*.052;
+  const jawline=-48+.026*(Math.min(u,55)-10)**2+(f.bearded?9:0);
+  const hairline=smooth((jawline-y)/(f.bearded?12:21))*smooth((-y+4)/19);
+  const philtrumHair=bell((y+16+.007*u*u)/6)*bell((u-6)/20);
+  const beard=f.stubble?smooth((z0+9)/47)*smooth((y+82)/14)*
+   Math.max(hairline,(f.bearded||f.silver?1:.63)*philtrumHair)*((f.bearded?.94:.60)+grain*.105):0;
+  const colorScale=(v,b)=>blend(1,v/b,.36)*ao*(1+grain*.026);
+  c.setXYZ(i,
+   blend(tint.r*colorScale(c.getX(i),base.r)*(1+warmth),hair.r,beard),
+   blend(tint.g*colorScale(c.getY(i),base.g)*(1-warmth*.52),hair.g,beard),
+   blend(tint.b*colorScale(c.getZ(i),base.b)*(1-warmth*.4),hair.b,beard));
+ }
+ g.setAttribute('uv',uv);g.computeVertexNormals();o.material.map=complexion(f);o.material.roughness=.77;
+ return ({open,grin})=>{
+  const m=o.morphTargetDictionary,v=o.morphTargetInfluences;
+  if(!m||!v)return;
+  for(const key of ['Blink','Effort','Pain'])if(m[key]!=null)v[m[key]]=0;
+  if(m.Fear!=null)v[m.Fear]=open;
+  if(m.Relief!=null)v[m.Relief]=grin;
  };
 }
