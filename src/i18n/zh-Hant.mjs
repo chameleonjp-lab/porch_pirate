@@ -192,7 +192,7 @@ export default {
   "cap": "持有點數已達 10 億上限。得分和個人最佳紀錄不受影響。",
   "miss": "還沒啟動箱子，對方就已離開訊號範圍。",
   "prepare": "準備下一天",
-  "goGarage": "前往車庫",
+  "goGarage": "到車庫升級",
   "mute": "靜音",
   "unmute": "開啟聲音",
   "special": "惡魔 · 特別報告",

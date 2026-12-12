@@ -192,7 +192,7 @@ export default {
   "cap": "Você atingiu o limite de um bilhão de pontos no saldo. Sua pontuação e seu recorde continuam iguais.",
   "miss": "O ladrão saiu do alcance do sinal antes que você ativasse a caixa.",
   "prepare": "Próximo dia",
-  "goGarage": "Ir à garagem",
+  "goGarage": "Subir de nível na garagem",
   "mute": "Desligar som",
   "unmute": "Ligar som",
   "special": "Demônio · Relatório especial",

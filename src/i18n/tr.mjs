@@ -192,7 +192,7 @@ export default {
   "cap": "Bakiyen bir milyar puan sınırına ulaştı. Puanın ve kişisel rekorun değişmedi.",
   "miss": "Kutuyu patlatamadan hırsız menzilden çıktı.",
   "prepare": "Sonraki gün",
-  "goGarage": "Garaja git",
+  "goGarage": "Garajda seviye atla",
   "mute": "Sesi kapat",
   "unmute": "Sesi aç",
   "special": "Şeytan · Özel rapor",

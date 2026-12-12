@@ -192,7 +192,7 @@ export default {
   "cap": "Số dư đã đạt mức tối đa một tỷ điểm. Điểm và kỷ lục cá nhân vẫn được giữ nguyên.",
   "miss": "Kẻ trộm đã ra khỏi tầm tín hiệu trước khi bạn kích hoạt hộp.",
   "prepare": "Ngày tiếp theo",
-  "goGarage": "Đến gara",
+  "goGarage": "Nâng cấp trong gara",
   "mute": "Tắt âm",
   "unmute": "Bật âm",
   "special": "Ác quỷ · Báo cáo đặc biệt",

@@ -192,7 +192,7 @@ export default {
   "cap": "积分余额已达 10 亿上限。得分和个人最佳纪录不受影响。",
   "miss": "还没触发箱子，对方就已离开信号范围。",
   "prepare": "准备下一天",
-  "goGarage": "前往车库",
+  "goGarage": "去车库升级",
   "mute": "静音",
   "unmute": "开启声音",
   "special": "恶魔 · 特别报告",

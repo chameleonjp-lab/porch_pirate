@@ -192,7 +192,7 @@ export default {
   "cap": "Has alcanzado el límite de mil millones de puntos. Se conservan tu puntuación y tu récord.",
   "miss": "El ladrón salió del alcance antes de que activaras la caja.",
   "prepare": "Día siguiente",
-  "goGarage": "Ir al garaje",
+  "goGarage": "Subir de nivel en el garaje",
   "mute": "Silenciar",
   "unmute": "Activar sonido",
   "special": "Demonio · Informe especial",

@@ -192,7 +192,7 @@ export default {
   "cap": "Dein Guthaben ist auf eine Milliarde Punkte begrenzt. Dein Ergebnis und dein Rekord bleiben erhalten.",
   "miss": "Der Dieb war schon außer Reichweite, bevor du das Paket ausgelöst hast.",
   "prepare": "Nächster Tag",
-  "goGarage": "Zur Garage",
+  "goGarage": "In der Garage aufrüsten",
   "mute": "Ton aus",
   "unmute": "Ton an",
   "special": "Teufel · Sonderbericht",
