@@ -92,3 +92,36 @@ test('cold reopen hands the original IDB-only start to the durable collector onc
   ]);
   assert.equal(journal.size,0);
 });
+
+test('a new start during an in-flight durable handoff is not lost behind the older snapshot',async()=>{
+  const journal=new Map(), handed=[];
+  const backup={
+    async list(){return [...journal.values()]},
+    async save(row){journal.set(row.id,row);return true},
+    async remove(row){if(journal.get(row.id)?.startedAt===row.startedAt)journal.delete(row.id)}
+  };
+  const env=makeEnv(origin+'/porch_pirate/');
+  env.localStorage={getItem(){throw Error('storage denied')}};
+  const base=Date.parse('2026-12-12T14:59:59Z');
+  let clock=base;
+  env.Date={now:()=>clock};
+  let release;
+  const delayed=new Promise(resolve=>{release=resolve});
+  const send=()=>false;
+  send.durable=async (name,row)=>{
+    handed.push([name,row]);
+    if(handed.length===1) await delayed;
+    return true;
+  };
+  const start=makeStartCounter(env,async()=>({recordPlayStart:send}),backup);
+  await tick();start();await tick();
+  assert.equal(handed.length,1);
+  const first=handed[0][1];
+  clock+=2000;start();await tick();
+  const second=[...journal.values()].find(row=>row.id!==first.id);
+  assert.equal(second?.startedAt,base+2000);
+  assert.deepEqual(handed,[['porch_pirate',first]]);
+  release();await tick();await tick();
+  assert.deepEqual(handed,[['porch_pirate',first],['porch_pirate',second]]);
+  assert.equal(journal.size,0);
+});
