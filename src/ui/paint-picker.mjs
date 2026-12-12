@@ -1,3 +1,4 @@
+import {L,fmt,n} from '../i18n/index.mjs';
 import {colors,COLOR_COST,hasColor} from '../game/palette.mjs';
 
 function tag(name,cls,text=''){
@@ -10,7 +11,7 @@ function dot(hex){
 export function colorShopLink(open){
  const b=tag('button','colorShop'),row=tag('span','pigments');
  for(const c of colors.slice(1))row.append(dot(c.hex));
- b.append(tag('span','','インクと粉の色'),row);
+ b.append(tag('span','',L.colorsTitle),row);
  b.addEventListener('click',open);return b;
 }
 
@@ -44,33 +45,33 @@ export function colorPicker(data,shop,base,apply,back){
  const canvas=tag('canvas','');canvas.width=288;canvas.height=144;canvas.setAttribute('aria-hidden','true');
  label.append(name,status);sample.append(label,canvas);
  sample.setAttribute('aria-live','polite');
- const rows=[],money=n=>n.toLocaleString('ja-JP')+' pt';
+ const rows=[],money=value=>n(value)+' pt';
  const action=tag('button','primary paintConfirm');
  let selected=data.paint;
  function preview(id){
   selected=id;
   const c=colors[id],own=hasColor(data.colorMask,id),active=data.paint===id;
-  name.textContent=c.name;
-  status.textContent=active?'使用中':own?'無料で切り替え':money(COLOR_COST);
+  name.textContent=L.colors[id];
+  status.textContent=active?L.active:own?L.freeSwitch:money(COLOR_COST);
   drawSample(canvas,c.hex??base);
   for(const [key,b] of rows)b.setAttribute('aria-pressed',String(key===id));
   action.disabled=active||!own&&data.cash<COLOR_COST;
-  action.textContent=active?'この色を使用中':own?'この色を使う':
-   data.cash<COLOR_COST?'あと '+money(COLOR_COST-data.cash)+' 必要':money(COLOR_COST)+' で購入して使う';
+  action.textContent=active?L.inUse:own?L.use:
+   data.cash<COLOR_COST?fmt(L.need,{price:money(COLOR_COST-data.cash)}):fmt(L.buy,{price:money(COLOR_COST)});
  }
  for(const [i,c] of colors.entries()){
   const own=hasColor(data.colorMask,i);
   if(!own&&!shop)continue;
   const b=tag('button','paintChoice');
-  const note=i===data.paint?'使用中':i===0?'無料':own?'購入済み':money(COLOR_COST);
+  const note=i===data.paint?L.active:i===0?L.free:own?L.owned:money(COLOR_COST);
   b.dataset.color=String(i);b.dataset.active=String(i===data.paint);
-  b.setAttribute('aria-label',c.name+'　'+note);
-  b.append(dot(c.hex??base),tag('span','',c.name.replace('蛍光','')),tag('small','',note));
+  b.setAttribute('aria-label',L.colors[i]+'　'+note);
+  b.append(dot(c.hex??base),tag('span','',L.swatches[i]),tag('small','',note));
   b.addEventListener('click',()=>preview(i));rows.push([i,b]);choices.append(b);
  }
  preview(data.paint);
  action.addEventListener('click',()=>{if(!action.disabled)apply(selected,!hasColor(data.colorMask,selected))});
- const body=[sample,choices,tag('p','paintHelp','インク・色の粉・2段インクで共通です。初期色に戻すと、中身ごとの元の色になります。')];
- if(shop)body.unshift(tag('p','points','所持ポイント　'+money(data.cash)));
+ const body=[sample,choices,tag('p','paintHelp',L.colorHelp)];
+ if(shop)body.unshift(tag('p','points',L.balance+'　'+money(data.cash)));
  return {body,actions:[action,back],focus:rows.find(([i])=>i===data.paint)[1]};
 }

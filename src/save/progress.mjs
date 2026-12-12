@@ -1,3 +1,4 @@
+import {L} from '../i18n/index.mjs';
 import {fromJSON,initial} from '../game/core.mjs';
 import {pack,readableSave,FORMAT,MAX_BALANCE,MAX_DAY} from './save-format.mjs';
 
@@ -19,23 +20,23 @@ export function progressStore(getStorage=()=>localStorage){
      try{parsed=JSON.parse(raw)}catch{}
      const future=Array.isArray(parsed)?parsed[0]>FORMAT:parsed?.v>current.v;
      if(future){
-      warning='新しい版の記録を保護しています。この画面の変更は端末に保存されません。';
+      warning=1;
       return current;
      }
      if(!readableSave(parsed)){
-      warning='記録を読み取れないため、元の記録を保護しています。この画面の変更は端末に保存されません。';
+      warning=2;
       return current;
      }
     }
     if(dirty){
-     warning='別の画面で記録が変わりました。この画面の変更は端末に保存されません。';
+     warning=3;
      return current;
     }
     current=fromJSON(raw);last=raw;
    }
    writable=true;
    warning=dirty?failed:'';
-  }catch{warning='記録を読み込めません。この画面を開いている間は続けられます。'}
+  }catch{warning=4}
   return current;
  }
  function update(change){
@@ -51,8 +52,8 @@ export function progressStore(getStorage=()=>localStorage){
   }catch{dirty=true;warning=failed}
   return current;
  }
- const failed='端末に保存できませんでした。この画面を開いている間は続けられます。';
- return {read,update,get warning(){return warning}};
+ const failed=5;
+ return {read,update,get warning(){return warning?L.warnings[warning-1]:''}};
 }
 
 export function settleDay(prev,day,score){

@@ -93,6 +93,9 @@ export function createElevatorRig(source,color){
   for(const [joint,base] of rest)joint.quaternion.copy(base);
   const yaw=qu().setFromAxisAngle(Y,p.yaw);
   const pelvis=qu().setFromAxisAngle(Y,p.yaw+p.hipTurn);
+  // Rotate about the actual hip pivot. Bending only Spine leaves the
+  // pelvis upright under a horizontal torso and folds the jacket inward.
+  if(p.pelvisPitch)pelvis.multiply(qu().setFromAxisAngle(Xaxis,p.pelvisPitch));
   root.quaternion.copy(pelvis);root.position.set(...p.hips).sub(origin.clone().applyQuaternion(pelvis));
   // Seat/stand offset preserves the original rig proportions (no length changes).
   root.position.y-=p.crouch*.055;
@@ -107,7 +110,7 @@ export function createElevatorRig(source,color){
   const faceYaw=Math.atan2(facing.x,facing.z);
   const pitch=-Math.asin(T.MathUtils.clamp(facing.y,-.70-.22*(p.drop||0),.7+.30*(p.faint||0)));
   const turn=qu().setFromEuler(new T.Euler(pitch,faceYaw,.024*p.weight-.12*p.recoil,'YXZ'));
-  const half=yaw.clone().slerp(turn,.30);
+  const half=(p.pelvisPitch?pelvis:yaw).clone().slerp(turn,.30);
   qWorld(bone.Neck,half.multiply(neckNeutral));
   qWorld(bone.Head,turn.multiply(headNeutral));
   // Lower the pelvis only enough for the real skinned model to reach its
@@ -128,7 +131,9 @@ export function createElevatorRig(source,color){
    const s=i===0?'r':'l';
    const footTarget=v().fromArray(p.feet[i]);
    const kneeYaw=p.yaw+(p.footYaw[i]-p.yaw)*.53;
-   const kneecap=v(Math.sin(kneeYaw),0,Math.cos(kneeYaw)).add(pos(bone['Thigh_'+s]));
+   // In a supine pose the bend plane faces up, away from the ankle.
+   const bend=p.pelvisPitch??0;
+   const kneecap=v(Math.sin(kneeYaw)*Math.cos(bend),-Math.sin(bend),Math.cos(kneeYaw)*Math.cos(bend)).add(pos(bone['Thigh_'+s]));
    solve(bone['Thigh_'+s],bone['Shin_'+s],bone['Foot_'+s],footTarget,kneecap);
    const shoe=qu().setFromAxisAngle(Y,p.footYaw[i]).multiply(qu().setFromAxisAngle(Xaxis,p.footPitch[i]));
    qWorld(bone['Foot_'+s],shoe.multiply(feet[i]));

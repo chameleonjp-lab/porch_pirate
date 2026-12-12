@@ -200,3 +200,29 @@ test('the swarm follows moving clothes on both rigs and produces foam only after
   assert.deepEqual(render(.001).slice(-1),[0]);
  }
 });
+
+test('the waist follows the spine through a faint and both knees bend upward on landing',async()=>{
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const {DEVIL,devilTime}=await import('../src/game/devil.mjs');
+ const bytes=await read('assets/models/porch-subject.glb');
+ const detailed=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ for(const [source,id] of [[src,'sprinter'],[detailed,'cautious'],[detailed,'motorbike'],[src,'boss']]){
+  const actor=actorAt(id,id==='motorbike'?7.5:id==='boss'?9.35:3.4,4,0,0);
+  const plan=performanceFor(actor,{kit:DEVIL});
+  const rig=dress(source,id),world=name=>rig.bone[name].getWorldPosition(new T.Vector3());
+  for(let i=-2;i<=60;i++){
+   const pose=act(samplePose(actor),actor,plan,devilTime.fall+i/60);
+   rig.pose(pose);rig.root.updateMatrixWorld(true);
+   const waist=world('Spine').sub(world('Hips')).normalize();
+   const spine=world('Chest').sub(world('Spine')).normalize();
+   assert.ok(waist.dot(spine)>.94,id+' bent at waist on frame '+i);
+   if(i<50)continue;
+   assert.ok(Math.abs(waist.y)<.13);
+   for(const side of ['l','r']){
+    const knee=world('Shin_'+side),thigh=world('Thigh_'+side),foot=world('Foot_'+side);
+    assert.ok(knee.y>Math.max(thigh.y,foot.y),id+' reversed knee '+side);
+    assert.ok(foot.distanceTo(thigh)>.77,id+' folded leg '+side);
+   }
+  }
+ }
+});

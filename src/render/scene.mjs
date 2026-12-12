@@ -1,3 +1,4 @@
+import {L} from '../i18n/index.mjs';
 import {DEVIL} from '../game/devil.mjs';
 import {makeSwarm} from './swarm.mjs';
 import {sensorSize} from "../ui/viewport.mjs";
@@ -35,7 +36,7 @@ export function makeScene(root,onDisplayChange){
  }catch{canvas=document.createElement('canvas')}
  canvas.className='models';
  const render=gpu||softwareRenderer(canvas);
- if(!render){root.textContent='映像を読み込めません。';return empty}
+ if(!render){root.textContent=L.videoError;return empty}
  const stage=locationArt(root);root.append(canvas);
  const world=new T.Scene(),cam=new T.PerspectiveCamera(CAM.fov,1,.06,60);
  cam.position.fromArray(CAM.from);cam.lookAt(...CAM.aim);

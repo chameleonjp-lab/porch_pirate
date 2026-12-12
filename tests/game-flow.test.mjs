@@ -311,7 +311,7 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  get('openShop').click();assert.equal(shopDevil().disabled,true);
  modalButton('閉じる').click();get('begin').click();
  assert.ok(step(75,()=>get('dialog').open));
- assert.match(get('dialogBody').children[0].textContent,/Day 11 クリア/);
+ assert.match(get('dialogBody').children[0].textContent,/Day\s11 クリア/);
  modalButton('ガレージへ').click();await Promise.resolve();
  assert.equal(shopDevil().disabled,false);
  shopDevil().click();await Promise.resolve();
