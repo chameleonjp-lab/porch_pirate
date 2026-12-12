@@ -1,0 +1,176 @@
+import {unpack} from '../save/save-format.mjs';
+import {samplePose} from '../animation/pickup.mjs';
+import {simulate} from './paint-contact.mjs';
+import {TYPES} from './cast.mjs';
+import {CAM,VIEW} from '../render/doorcam.mjs';
+import {stride} from '../animation/stride.mjs';
+import {ride} from '../animation/rider.mjs';
+export {TYPES};
+export const KITS=[
+ {name:'インク',price:0,color:'#39e6ff',style:'広く飛び散る液体。服や顔に当たるほど高得点。'},
+ {name:'色の粉',price:1250,color:'#ff75ba',style:'色の付いた煙が広がり、ゆっくり沈む。近くを巻き込みやすい。'},
+ {name:'爆竹',price:1700,color:'#ffbc54',style:'音と紙吹雪で驚かせる。色は付かず、清掃減点なし。'},
+ {name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
+];
+export const PIT=4,PIT_COST=2800;
+export const LOAD_COST=[0,0,850,1500,2400,3600,4900,6400,8200,10200];
+export const LOCATIONS=['緑の住宅街','海辺の家','山あいのロッジ','紅葉の和風邸宅'];
+export const periods=['朝','昼','夜'];
+export const inkLevel=(day=1,antenna=0)=>Math.min(5,Math.max(1,day))+Math.max(0,Math.min(4,antenna));
+export const rangeFor=level=>+(9.9+.35*(level-1)).toFixed(2);
+export const DECOYS=[['Chameleon.JP 段ボール',0],['優先配送ラベル',3000],['特急配送ラベル',6500]];
+export const ANTENNA=[0,2100,4500,7800,11000];
+const S='sprinter',C='car_team',Q='cautious',K='scooter',F='impostor',P='scout',B='boss';
+const schedule=[[S,Q,P],[C,K,C],[[Q,1],[S,1],[F,1]],[S,[C,1],P],[Q,K,[C,1]],[Q,C,K],[S,C,[B,1]],[F,P,C],[[K,1],[F,1],[P,1]],[F,P,B]];
+export function daySpec(n){
+ const a=schedule[n-1]??Array.from({length:3},(_,i)=>i===2&&n%5===0?B:[[S,C,Q,K,F,P][(n*5+i*7)%6],(n+i)%3===1]);
+ const events=a.map((v,i)=>{
+  const [one,cross]=Array.isArray(v)?v:[v];
+  return {actors:[one],crew:TYPES[one].car,bystander:!!cross,delay:i===0?2:1.85,
+   period:periods[i],weather:i===2?'night':i===0?'evening':n%5===0?'rain':'sunny'};
+ });
+ return {n,location:(n-1)%LOCATIONS.length,myCar:n>=4,events,weather:events[0].weather};
+}
+export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+// The rear-seat silhouette replaces the upright rig at this same instant.
+export const driverSeatAt=id=>TYPES[id].dur-1.48-.24;
+export const rearSeatAt=id=>TYPES[id].dur-1.48+.36;
+export const carTravel=a=>3.55*Math.max(0,a.local-TYPES[a.id].dur+.24)**2;
+function distanceAt(id,local,route){
+ const b=TYPES[id],a={id,local,route,end:b.dur};
+ if(b.car&&local>=rearSeatAt(id))return Math.hypot(VIEW.lane[0]-.59+carTravel(a)-CAM.from[0],-3.10-CAM.from[2]);
+ const s=stride(a,0);let [x,,z]=s.root;
+ if(id==='scooter'){
+  const {board,steer}=ride(a,s.info.park);
+  x+=(board.x-x)*steer;z+=(board.z-z)*steer;
+ }
+ return Math.hypot(x-CAM.from[0],z-CAM.from[2]);
+}
+// Find the actual point where the route leaves radio range. Upgrades never
+// stretch the gait cycle or delay the car's departure.
+const cutoffs=new Map();
+export function rangeExit(id,route,level){
+ const key=[id,route,level].join('/');
+ if(!cutoffs.has(key)){
+  let lo=TYPES[id].grab+.5,hi=TYPES[id].dur+4.5;
+  const limit=rangeFor(level);
+  for(let j=0;j<19;j++){
+   const m=(lo+hi)/2;
+   if(distanceAt(id,m,route)<limit)lo=m;else hi=m;
+  }
+  cutoffs.set(key,hi);
+ }
+ return cutoffs.get(key);
+}
+export function actorAt(id,t,antenna=0,decoy=0,route=0,level=inkLevel(1,antenna)){
+ const b=TYPES[id],local=Math.max(0,t),end=rangeExit(id,route,level),active=local>=b.grab&&local<end;
+ const inCar=b.car&&local>=rearSeatAt(id),enclosed=inCar&&local>=b.dur-.98;
+ const ratio=clamp((local-b.grab)/(end-b.grab),0,1);
+ const distance=distanceAt(id,local,route),limit=rangeFor(level);
+ const signal=local>=end?0:Math.max(1,Math.min(100,Math.ceil(100*(limit-distance)/(limit-2.24))));
+ const zone=local<b.grab+.26?'A':inCar?'D':distance<6.95?'B':'C';
+ return {id,local,end,route,level,limit,distance,ratio,signal,active,zone,inCar,enclosed,opening:local>=b.look[0]&&local<=b.look[1]+decoy*.23,
+  stage:local<b.grab-1.15?'approach':local<b.grab?'inspect':local>=end?'escape':inCar?'seated':'flee'};
+}
+export function canPit(a){
+ if(!a?.active||a.inCar||a.id==='scooter'&&a.local>5.63)return false;
+ const [x,,z]=stride(a).root;
+ return z>.23&&z<3.07&&x>CAM.from[0]-1.28&&x<CAM.from[0]+1.98;
+}
+export const LABEL={timing:'発動距離',face:'顔',body:'服・手',inside:'車内',outside:'逃走車',accomplice:'同行者',wall:'玄関・外壁',yard:'庭・私道',mycar:'自家用車',passer:'通行人',noise:'驚き',pit:'落とし穴',cloud:'色の粉の広がり',chain:'2段命中',combo:'落下後に箱を発動'};
+export function preciseAim(a){
+ return !!a?.active&&(TYPES[a.id].car?a.enclosed&&a.local>=TYPES[a.id].dur-.72&&a.local<=TYPES[a.id].dur-.08:a.zone==='C'&&a.signal>=10&&a.signal<=24);
+}
+export function outcome(a,kit=0,e={},day={}){
+ if(!a?.active||a.stage==='escape'||kit===PIT&&!canPit(a))return miss('範囲外');
+ const level=e.level||a.level||1,pit=kit===PIT;
+ const spray=simulate({...e,pose:e.pose||samplePose(a),inside:a.inCar,kit,level,
+  car:TYPES[a.id].car?(a.id==='boss'?'minivan':'sedan'):null,own:!!day.myCar});
+ const hits=spray.groups,parts=[],bonuses=[];
+ const add=(key,value,cells=1)=>{if(value)parts.push({key,value,cells})};
+ // Only unique touched patches contribute. Dense discharges and a second
+ // hit on the same spot cannot multiply the same points indefinitely.
+ const count=arr=>new Set(arr.map(q=>q.u!=null?
+  [Math.floor(q.u*28),Math.floor(q.v*36)].join('/'):
+  [Math.floor(q.x*6),Math.floor(q.y*6),Math.floor(q.z*6)].join('/'))).size;
+ const award=(key,arr,rate,cap)=>{
+  if(!arr?.length)return;
+  const cells=count(arr);add(key,Math.sign(rate)*Math.min(cap,Math.abs(rate)*cells),cells);
+ };
+ const early=a.zone==='A'||a.zone==='B';
+ const precise=preciseAim(a);
+ const edge=a.signal<=3&&!precise;
+ const distance=Math.round(130+450*clamp((a.distance-2.4)/7.1,0,1));
+ add('timing',pit?320:distance);
+ if(pit){
+  const centered=1-Math.abs(1.7-stride(a).root[2])/1.76;
+  add('pit',Math.round(470+centered*260+level*13));
+ }else if(kit===2)add('noise',Math.round(371+level*23+(a.inCar?80:0)));
+ else{
+  award('face',hits.face,kit===1?56:47,256);
+  award('body',hits.body,kit===1?20:15,342);
+  award('accomplice',hits.accomplice,24,154);
+  award('inside',hits.inside,16,598);
+  award('outside',hits.outside,18,138);
+  award('mycar',hits.mycar,-43,470);
+  award('passer',hits.passer,-78,620);
+  award('wall',[...hits.deck||[],...hits.wall||[]],-16,315);
+  award('yard',hits.yard,-6,189);
+  if(kit===1&&hits.face&&hits.body)add('cloud',73);
+  if(kit===3&&[0,1].every(n=>spray.contacts.some(h=>['body','face','inside'].includes(h.key)&&spray.particles[h.id].wave===n)))add('chain',92);
+ }
+ if(!pit){
+  if(precise)bonuses.push({label:'狙いどころ',x:1.32});
+  else if(edge)bonuses.push({label:'圏外寸前',x:.74});
+  else if(early)bonuses.push({label:'早押し',x:.7});
+  if(a.enclosed)bonuses.push({label:'ドアが閉じた後',x:1.13});
+  if(a.opening&&!a.inCar&&kit!==2&&hits.face)bonuses.push({label:'開封中',x:1.12});
+ }
+ const base=parts.reduce((s,p)=>s+Math.max(0,p.value),0);
+ const penalty=parts.reduce((s,p)=>s-Math.min(0,p.value),0);
+ const score=Math.max(0,Math.round(base*bonuses.reduce((n,b)=>n*b.x,1))-penalty);
+ return {score,base,penalty,parts,bonuses,fail:false,spray,
+  title:pit?'落とし穴！':precise?'絶好のタイミング！':a.enclosed?'車内で発動':early?'早すぎた！':edge?'圏外寸前':KITS[kit].name};
+}
+export const miss=(title)=>({title,score:0,base:0,penalty:0,parts:[],bonuses:[],fail:false,miss:true});
+export const rank=n=>n>=4100?'S':n>=3150?'A':n>=2200?'B':n>=1100?'C':'F';
+export function pitCombo(pit,box){
+ // One daily report entry. The timing points belong to the fall. Count the
+ // second payload's actual hits once, with a separate reward for timing it.
+ if(!pit?.parts.some(p=>p.key==='pit')||pit.parts.some(p=>p.key==='combo')||!box?.spray||box.spray.kit===PIT)return pit;
+ const parts=[...pit.parts,...box.parts.filter(p=>p.key!=='timing'),{key:'combo',value:450,cells:1}];
+ const base=parts.reduce((sum,p)=>sum+Math.max(0,p.value),0);
+ const penalty=parts.reduce((sum,p)=>sum-Math.min(0,p.value),0);
+ return {...pit,parts,base,penalty,score:Math.max(0,base-penalty),title:'落とし穴 ＋ '+KITS[box.spray.kit].name};
+}
+export const initial=()=>({v:3,day:1,cash:0,best:0,bestV2:0,owned:[0],load:1,pit:false,antenna:0,decoy:0,zoom:false,guide:false,sound:true});
+export function fromJSON(s){
+ try{const d=unpack(JSON.parse(s)),x=initial();if(![1,2,3].includes(d?.v))return x;
+  for(const [k,lo,hi] of [['day',1,100000],['cash',0,1e9],['best',0,1e9],['bestV2',0,1e9],['antenna',0,4],['decoy',0,2],['load',1,9]])if(Number.isSafeInteger(d[k]))x[k]=clamp(d[k],lo,hi);
+  for(const k of ['zoom','guide','sound'])if(typeof d[k]==='boolean')x[k]=d[k];
+  if(d.v===3){
+   x.pit=d.pit===true;
+   if(Array.isArray(d.owned))x.owned=KITS.map((_,i)=>i).filter(i=>!i||d.owned.includes(i));
+  }else{
+   // Old G rewards were one tenth of the daily score. Preserve purchasing
+   // power, earned levels and hardware. v2's freely available kits were not purchases.
+   if(d.v===1&&Array.isArray(d.owned))for(const id of new Set(d.owned)){
+    if(Number.isInteger(id)&&id>=1&&id<=4)x.cash+=[0,350,650,900,1200][id];
+   }
+   x.cash=Math.min(1e9,x.cash*10);x.load=inkLevel(x.day,x.antenna);
+  }
+  return x;
+ }catch{return initial()}
+}
+export function order(d,kind,i){
+ const t=structuredClone(d);let cost;
+ if(!Number.isInteger(i)||i<0)return d;
+ if(kind==='kit'&&KITS[i]&&!d.owned.includes(i)){cost=KITS[i].price;t.owned.push(i);t.owned.sort((a,b)=>a-b)}
+ if(kind==='pit'&&!d.pit){cost=PIT_COST;t.pit=true}
+ if(kind==='load'&&i===d.load+1&&i<=9){cost=LOAD_COST[i];t.load=i}
+ if(kind==='decoy'&&DECOYS[i]&&i===d.decoy+1){cost=DECOYS[i][1];if(d.cash>=cost)t.decoy=i}
+ if(kind==='antenna'&&ANTENNA[i]&&i===d.antenna+1){cost=ANTENNA[i];if(d.cash>=cost)t.antenna=i}
+ if(kind==='zoom'&&!d.zoom){cost=3200;if(d.cash>=cost)t.zoom=true}
+ if(kind==='guide'&&!d.guide){cost=3600;if(d.cash>=cost)t.guide=true}
+ if(cost===undefined||d.cash<cost)return d;t.cash-=cost;return t;
+}

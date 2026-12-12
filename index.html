@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080f1d">
+<meta name="description" content="玄関カメラで置き配を見張ろう。朝・昼・夜の3回。4種類の箱と落とし穴で、持ち去る相手を驚かせよう！">
+<title>置き配トラップ | Porch Pirate</title>
+<link rel="canonical" href="https://chameleonjp-lab.github.io/porch_pirate/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content="https://chameleonjp-lab.github.io/porch_pirate/">
+<meta property="og:title" content="置き配トラップ | Porch Pirate">
+<meta property="og:description" content="玄関カメラで置き配を見張ろう。相手が箱を持ったら、タイミングを狙ってインクを発動！">
+<meta property="og:image" content="https://chameleonjp-lab.github.io/porch_pirate/assets/art/share-frame.jpg">
+<meta property="og:image:secure_url" content="https://chameleonjp-lab.github.io/porch_pirate/assets/art/share-frame.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="置き配トラップ | Porch Pirate　段ボールを抱えた人物に水色のインクが飛び散る場面">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="置き配トラップ | Porch Pirate">
+<meta name="twitter:description" content="玄関カメラで置き配を見張ろう。相手が箱を持ったら、タイミングを狙ってインクを発動！">
+<meta name="twitter:image" content="https://chameleonjp-lab.github.io/porch_pirate/assets/art/share-frame.jpg">
+<meta name="twitter:image:alt" content="置き配トラップ | Porch Pirate　段ボールを抱えた人物に水色のインクが飛び散る場面">
+<link rel="stylesheet" href="./styles/game.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+
+<symbol id="garage" viewBox="0 0 24 24"><path d="M2 21V7l10-4 10 4v14H2ZM6 21V10h12v11M6 14h12M6 17.5h12"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/></symbol>
+<symbol id="paint" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M10 2C8 3 12 8 8 8S2 4 1 6s6 4 4 6-6 1-5 4 5-2 7-1-2 7 1 7 2-5 5-5 4 5 6 3-4-4-1-6 6 0 6-3-6 0-7-2 5-6 3-7-4 6-6 5-2-6-4-5Z"/><circle cx="4" cy="20" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="2" r="1.3" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<main class="shell"><div class="frame">
+<div class="guides" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<header class="top">
+ <div class="camera"><i></i> REC <span id="locationName">緑の住宅街</span></div>
+ <div class="tools"><span class="balance"><i aria-hidden="true">P</i><strong id="cash">0 pt</strong></span>
+ <button id="shareHome" aria-label="ゲームをシェア" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-4.5 4.5L12 2l4.5 4.5M6 10H4v11h16V10h-2"/></svg><span>シェア</span></button>
+ <button id="sound" aria-label="音あり" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z"/><path class="waves" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></svg></button>
+ <button id="controls" aria-label="一時停止とメニュー" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M8 5v14M16 5v14"/></svg></button></div>
+</header>
+<section class="studio" aria-label="監視ゲーム">
+ <div class="feed">
+  <div id="scene" tabindex="-1" aria-label="架空の玄関、前庭と路肩のカメラ映像"></div>
+  <div id="colorLayer" aria-hidden="true"></div><div class="lensrim" aria-hidden="true"></div><p id="reaction" class="reaction" hidden></p>
+ </div>
+ <div class="stats"><strong id="day">DAY 01</strong><span id="visit"></span><b><span id="score">0</span> pt</b></div>
+ <div class="shortcuts"><button id="zoom" hidden aria-pressed="false">ズーム</button><button id="speed" disabled aria-pressed="false">通常速度</button></div>
+ <div class="console">
+  <p id="recapNote" class="recap-note" hidden></p>
+  <div class="readout"><span id="target" hidden></span><progress id="signal" value="0" max="100" aria-label="信号"></progress><span id="signalText">—</span></div>
+  <div class="live-actions">
+  <button id="pit" disabled hidden>落とし穴</button>
+  <button id="trigger" disabled>待機中</button></div>
+ </div>
+ <div class="sr"><span id="phaseBadge"></span><span id="zone"></span><span id="hint"></span><button id="pause" hidden disabled>一時停止</button></div>
+</section>
+<section id="start" class="cover" aria-labelledby="start-title">
+ <div id="coverArt" class="keyart"></div>
+ <p id="saveNotice" role="status" hidden></p>
+ <div class="intro">
+  <h1 id="start-title" aria-label="置き配トラップ | Porch Pirate">
+   <img src="./assets/art/wordmark.svg" alt="置き配トラップ | Porch Pirate" width="580" height="390">
+  </h1>
+  <div class="menu">
+   <label class="field"><svg aria-hidden="true"><use href="#paint"/></svg><span id="paintLevel">中身 Lv 1</span><select aria-label="箱の中身" id="kit"><option value="0">インク</option></select></label>
+   <button class="primary" id="begin" disabled>読み込み中…</button>
+   <div class="links"><button id="openShop"><svg aria-hidden="true"><use href="#garage"/></svg>ガレージ</button><button id="rules"><svg aria-hidden="true"><use href="#book"/></svg>遊び方</button></div>
+  </div>
+ </div>
+</section>
+<dialog id="dialog" aria-labelledby="dialogTitle"><section class="sheet"><small id="dialogEyebrow" class="eyebrow"></small><h2 id="dialogTitle"></h2><div id="dialogBody"></div><div id="dialogActions" class="dialog-actions"></div></section></dialog>
+<p id="announce" class="sr" aria-live="polite"></p>
+</div></main><script type="module" src="./src/main.mjs"></script></body></html>

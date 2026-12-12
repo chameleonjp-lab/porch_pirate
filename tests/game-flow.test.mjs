@@ -1,0 +1,294 @@
+import test from 'node:test';
+import {fromJSON} from '../src/game/core.mjs';
+import assert from 'node:assert/strict';
+
+class E extends EventTarget {
+ constructor(k){super();this.tag=k;this.style={};this.dataset={};this.hidden=false;this.open=false;this.clientWidth=402;this.clientHeight=700;this.value=0;this.disabled=false;this.textContent='';this.children=[];this.attr={};}
+ setAttribute(k,v){this.attr[k]=String(v);}
+ prepend(...children){this.children.unshift(...children);}
+ append(...children){this.children.push(...children);}
+ replaceChildren(...children){this.children=[...children];}
+ querySelector(k){return this.children.find(x=>x.tag===k);}
+ focus(){doc.activeElement=this;}
+ showModal(){this.open=true;}
+ close(){this.open=false;}
+ click(){if(!this.disabled)this.dispatchEvent(new Event('click'));}
+ getContext(){return null;}
+ getBoundingClientRect(){return {width:402,height:700};}
+}
+let stamp=0,seq=1;
+const frames=new Map(),ids=new Map(),writes=[];
+const get=id=>{if(!ids.has(id))ids.set(id,new E(id));return ids.get(id);};
+const doc=new EventTarget();
+Object.assign(doc,{hidden:false,body:{classList:{toggle(){}}},getElementById:get,createElement:k=>new E(k)});
+globalThis.document=doc;globalThis.window=new EventTarget();
+Object.defineProperty(globalThis,'performance',{value:{now:()=>stamp},configurable:true});
+globalThis.matchMedia=()=>({matches:false});
+globalThis.requestAnimationFrame=fn=>{const i=seq++;frames.set(i,fn);return i;};
+globalThis.cancelAnimationFrame=i=>frames.delete(i);
+let raw=JSON.stringify({v:3,day:7,cash:36795,owned:[0,3],pit:true,load:4,sound:false,best:9876});
+globalThis.localStorage={getItem:()=>raw,setItem:(_,v)=>{raw=v;writes.push(fromJSON(v))}};
+// Exercise actual DOM event callbacks and real model clock, with no GPU/network.
+const {mountGame}=await import('../src/app.mjs');
+const visits=[],effects=[];
+const scene={setup(day){visits.push(day)},frame(){},splash(t,color,slot,report){effects.push(report)}};
+let displayChanged;
+mountGame((root,notify)=>{displayChanged=notify;return scene});
+const step=(seconds,until=()=>false)=>{
+ for(let i=0;i<Math.round(seconds*60);i++){
+  stamp+=1000/60;
+  const q=[...frames.values()];frames.clear();
+  for(const fn of q)fn(stamp);
+  if(until())return true;
+ }
+ return false;
+};
+const modalButton=text=>get('dialogActions').children.find(x=>x.textContent===text);
+const choose=(id,value)=>{get(id).value=String(value);get(id).dispatchEvent(new Event('change'));};
+
+test('actual game: one double for the crew, visibility pauses timer, no extra awards on reopen',()=>{
+ choose('kit',3);get('begin').click();
+ // Day 7 first event: intentionally let the single actor go.
+ assert.ok(step(20,()=>get('visit').textContent==='昼'));
+ assert.ok(step(8,()=>!get('trigger').disabled));
+ get('trigger').click();
+ assert.equal(get('trigger').textContent,'発動！');
+ step(.42);
+ assert.equal(get('trigger').disabled,true);
+ get('trigger').click();
+ assert.equal(get('trigger').textContent,'発動！');
+ doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));step(3);
+ assert.equal(get('dialog').open,true);
+ assert.ok(modalButton('監視に戻る'));
+ doc.hidden=false;modalButton('監視に戻る').click();
+ step(.20);
+ assert.equal(get('trigger').textContent,'発動！');
+ assert.ok(step(7,()=>!get('recapNote').hidden));
+ assert.match(get('recapNote').textContent,/pt/);
+ assert.equal(writes.length,0);
+ // Remaining events time out. Progress awards once and preserves old best.
+ assert.ok(step(60,()=>get('dialogTitle').textContent==='監視レポート'));
+ assert.equal(writes.length,1);
+ assert.equal(writes[0].day,8);
+ assert.equal(writes[0].best,9876);
+ step(6);assert.equal(writes.length,1);
+ modalButton('次の日の準備へ').click();
+ assert.match(get('begin').textContent,/Day 8/);
+});
+test('a hit at pickup holds the signal and locks controls for the whole performance, including a pause',()=>{
+ choose('kit',0);get('begin').click();
+ assert.ok(step(9,()=>!get('trigger').disabled));
+ get('trigger').click();
+ step(.64);
+ const signal=get('signalText').textContent;
+ assert.equal(get('trigger').disabled,true);assert.equal(get('reaction').hidden,false);
+ step(1.26);assert.equal(get('signalText').textContent,signal);
+ const line=get('reaction').textContent;
+ assert.ok(line.length>=1);
+ get('controls').click();step(6);
+ assert.equal(get('dialog').open,true);assert.equal(get('reaction').hidden,true);
+ modalButton('監視に戻る').click();step(.24);
+ assert.equal(get('reaction').textContent,line);assert.equal(get('signalText').textContent,signal);
+ assert.ok(get('recapNote').hidden);
+ step(.61);assert.equal(get('signalText').textContent,signal);
+ assert.ok(step(4,()=>!get('recapNote').hidden));
+ assert.equal(get('reaction').hidden,true);
+ assert.ok(step(3,()=>get('signalText').textContent!==signal));
+});
+test('pit allows a follow-up once after landing, is used for the day, and resets on the next day',()=>{
+ get('controls').click();modalButton('この日を最初から').click();
+ assert.ok(step(14,()=>!get('pit').hidden&&!get('pit').disabled));
+ get('pit').click();
+ assert.ok(get('pit').hidden&&get('trigger').disabled);
+ const landed=+get('score').textContent.replaceAll(',','');
+ step(.35);assert.equal(get('trigger').disabled,true);
+ assert.ok(step(.95,()=>!get('trigger').disabled));
+ assert.match(get('trigger').textContent,/450/);
+ get('trigger').click();
+ const after=+get('score').textContent.replaceAll(',','');
+ const box=effects.at(-1);
+ const extra=box.parts.filter(p=>p.key!=='timing').reduce((sum,p)=>sum+p.value,0);
+ assert.equal(after,Math.max(0,landed+450+extra));
+ get('trigger').click();assert.equal(+get('score').textContent.replaceAll(',',''),after);
+ assert.ok(get('trigger').disabled);
+ assert.ok(step(10,()=>!get('recapNote').hidden));
+ assert.match(get('recapNote').textContent,/落とし穴 ＋ インク/);
+ const points=get('score').textContent;
+ assert.ok(step(16,()=>get('visit').textContent==='昼'&&!get('trigger').disabled));
+ assert.ok(get('pit').hidden);get('pit').click();assert.equal(get('score').textContent,points);
+ assert.ok(step(45,()=>get('dialogTitle').textContent==='監視レポート'&&get('dialog').open));
+ assert.equal(writes.at(-1).day,9);
+ modalButton('次の日の準備へ').click();get('begin').click();
+ assert.equal(get('visit').textContent,'朝');assert.equal(get('pit').hidden,false);
+});
+test('shop opens from a locked option, takes one payment, equips it and upgrades the independent load',()=>{
+ get('controls').click();modalButton('ホームへ').click();
+ const before=writes.at(-1);
+ choose('kit',1);
+ assert.equal(get('dialogTitle').textContent,'ガレージ');
+ assert.equal(get('kit').value,'0');
+ const buttons=()=>get('dialogBody').children.flatMap(g=>g.children.flatMap(r=>r.children)).filter(b=>b.tag==='button');
+ const buy=buttons().find(b=>b.attr['aria-label']?.startsWith('色の粉'));
+ assert.equal(buy.disabled,false);
+ buy.click();
+ assert.equal(writes.at(-1).cash,before.cash-1250);assert.equal(get('kit').value,'1');
+ assert.deepEqual(writes.at(-1).owned,[0,1,3]);
+ buy.click();assert.equal(writes.at(-1).cash,before.cash-1250);
+ buttons().find(b=>b.attr['aria-label']?.startsWith('中身 Lv 4')).click();
+ assert.equal(writes.at(-1).cash,before.cash-1250-3600);
+ assert.equal(writes.at(-1).load,5);assert.equal(get('paintLevel').textContent,'中身 Lv 5');
+ assert.equal(before.bestV2,writes.at(-1).bestV2);
+ modalButton('閉じる').click();assert.equal(get('dialog').open,false);
+});
+
+test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, repeated taps, pause and fast forward',()=>{
+ raw=JSON.stringify({...writes.at(-1),day:1});
+ writes.push(fromJSON(raw));window.dispatchEvent(new Event('storage'));
+ let rounds=0,seen=new Set(),locations=new Set(),weather=new Set();
+ for(let k=0;k<20;k++){
+  const before=writes.at(-1),day=before.day;
+  choose('kit',[3,0,1][k%3]);get('begin').click();
+  if(k%2===0){get('controls').click();modalButton('早送り 2×').click();modalButton('監視に戻る').click()}
+  for(let i=0;i<3;i++){
+   const period=['朝','昼','夜'][i];
+   assert.ok(step(24,()=>get('visit').textContent===period&&!get('trigger').disabled),day+' '+period);
+   const visit=visits.at(-1);
+   assert.equal(visit.period,period);assert.equal(visit.location,(day-1)%4);
+   seen.add(visit.actors[0]);locations.add(visit.location);weather.add(visit.weather);rounds++;
+   const count=effects.length;
+   if(i===0&&(k%3===0||visit.actors[0]==='scooter')){
+    assert.ok(step(8,()=>!get('pit').disabled));
+    get('pit').click();assert.ok(step(1,()=>!get('trigger').disabled));
+    const score=get('score').textContent;
+    window.dispatchEvent(new Event('pagehide'));step(5);
+    get('trigger').click();assert.equal(get('score').textContent,score);
+    modalButton('監視に戻る').click();
+    if(k%2===0){
+     for(let j=0;j<12;j++)get('trigger').click();
+     assert.equal(effects.length,count+2);
+    }else{
+     step(4.3);assert.ok(get('trigger').disabled);
+     get('trigger').click();assert.equal(effects.length,count+1);
+    }
+   }else if(i!==1||k%2){
+    assert.ok(step(12,()=>get('trigger').dataset.perfect==='true'),visit.actors[0]);
+    assert.match(get('trigger').textContent,/1\.32/);
+    for(let j=0;j<8;j++)get('trigger').click();
+    assert.equal(effects.length,count+1);
+    assert.ok(effects.at(-1).bonuses.some(b=>b.x===1.32));
+   }
+  }
+  assert.ok(step(35,()=>get('dialog').open&&get('dialogTitle').textContent==='監視レポート'));
+  const entries=get('dialogBody').children.filter(e=>e.tag==='details');
+  assert.equal(entries.length,3);
+  const total=entries.reduce((sum,row)=>sum+Number(row.children[0].textContent.split('／ ')[1].replace(/[^0-9]/g,'')),0);
+  assert.equal(writes.at(-1).cash,before.cash+total);
+  assert.equal(writes.at(-1).bestV2,Math.max(before.bestV2,total));
+  assert.equal(writes.at(-1).day,day+1);
+  modalButton('次の日の準備へ').click();
+ }
+ assert.equal(rounds,60);assert.equal(seen.size,7);assert.equal(locations.size,4);assert.equal(weather.size,4);
+});
+
+test('an old load completion cannot enable play after a newer scene fails',async()=>{
+ let done;
+ scene.ready=new Promise(resolve=>{done=resolve});
+ get('begin').click();get('controls').click();modalButton('ホームへ').click();
+ assert.ok(get('begin').disabled);
+ scene.ready=Promise.resolve(false);
+ raw=JSON.stringify({...writes.at(-1),day:99});window.dispatchEvent(new Event('storage'));
+ await Promise.resolve();done(true);await Promise.resolve();
+ assert.match(get('begin').textContent,/再読み込み/);
+ scene.ready=Promise.resolve(true);
+ raw=JSON.stringify({...writes.at(-1),day:100});window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ assert.equal(get('begin').disabled,false);assert.match(get('begin').textContent,/Day 100/);
+});
+
+test('idle clock stops on home, page hide and report, then resumes only once',()=>{
+ assert.equal(frames.size,0);get('begin').click();assert.equal(frames.size,1);
+ step(1);window.dispatchEvent(new Event('pagehide'));step(1);
+ assert.equal(frames.size,0);assert.ok(get('dialog').open);
+ modalButton('監視に戻る').click();assert.equal(frames.size,1);
+ step(70,()=>get('dialog').open);assert.equal(get('dialogTitle').textContent,'監視レポート');
+ assert.equal(frames.size,0);
+});
+
+async function prepareRecoveryTest(){
+ if(get('dialog').open)modalButton('次の日の準備へ').click();
+ raw=JSON.stringify({v:3,day:4,owned:[0],pit:true,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ assert.ok(!get('begin').disabled);
+}
+
+test('3D loss freezes the pit bonus until the player resumes after recovery',async()=>{
+ await prepareRecoveryTest();
+ get('begin').click();
+ assert.ok(step(10,()=>!get('pit').disabled));
+ get('pit').click();
+ assert.ok(step(2,()=>!get('trigger').disabled));
+ const count=effects.length;
+ displayChanged(false);
+ assert.equal(get('dialog').open,true);
+ assert.equal(frames.size,0);
+ assert.ok(modalButton('監視に戻る').disabled);
+ assert.ok(modalButton('この日を最初から').disabled);
+ get('dialog').dispatchEvent(new Event('cancel',{cancelable:true}));
+ get('trigger').click();step(12);
+ assert.equal(effects.length,count);
+ assert.equal(frames.size,0);
+ displayChanged(true);step(12);
+ assert.ok(get('dialog').open);
+ assert.equal(frames.size,0);
+ modalButton('監視に戻る').click();
+ assert.equal(frames.size,1);
+ get('trigger').click();get('trigger').click();
+ assert.equal(effects.length,count+1);
+ get('controls').click();modalButton('ホームへ').click();await Promise.resolve();
+});
+
+test('3D loss during pause or loading blocks play until the display recovers',async()=>{
+ await prepareRecoveryTest();
+ get('begin').click();step(1);get('controls').click();
+ displayChanged(false);displayChanged(false);
+ assert.ok(modalButton('監視に戻る').disabled);
+ modalButton('ホームへ').click();await Promise.resolve();
+ assert.match(get('begin').textContent,/再読み込み/);
+ assert.equal(frames.size,0);
+ displayChanged(true);await Promise.resolve();
+ assert.match(get('begin').textContent,/Day 4/);
+ get('begin').click();step(1);
+ get('controls').click();displayChanged(false);displayChanged(true);
+ assert.ok(get('dialog').open);assert.equal(frames.size,0);
+ modalButton('監視に戻る').click();assert.equal(frames.size,1);
+ get('controls').click();modalButton('ホームへ').click();await Promise.resolve();
+});
+
+test('Escape opens the pause menu without letting the same keystroke cancel it',async()=>{
+ await prepareRecoveryTest();
+ globalThis.HTMLElement=E;
+ get('begin').click();
+ const key=Object.assign(new Event('keydown',{cancelable:true}),{code:'Escape'});
+ window.dispatchEvent(key);
+ if(!key.defaultPrevented&&get('dialog').open)get('dialog').dispatchEvent(new Event('cancel',{cancelable:true}));
+ assert.ok(get('dialog').open);assert.equal(frames.size,0);
+ get('dialog').dispatchEvent(new Event('cancel',{cancelable:true}));
+ assert.ok(!get('dialog').open);assert.equal(frames.size,1);
+ get('controls').click();modalButton('ホームへ').click();
+});
+
+test('display loss on the report keeps the result and never repeats the daily award',async()=>{
+ await prepareRecoveryTest();
+ const before=writes.length;
+ get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ assert.equal(get('dialogTitle').textContent,'監視レポート');
+ assert.equal(doc.activeElement,get('dialogTitle'));
+ assert.equal(writes.length,before+1);
+ displayChanged(false);displayChanged(true);step(5);
+ assert.ok(get('dialog').open);
+ assert.equal(get('dialogTitle').textContent,'監視レポート');
+ assert.equal(doc.activeElement,get('dialogTitle'));
+ assert.equal(writes.length,before+1);
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.match(get('begin').textContent,/Day 5/);
+});

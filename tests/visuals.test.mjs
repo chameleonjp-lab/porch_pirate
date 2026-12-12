@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import * as T from '../vendor/three/three.module.min.js';
+import {GLTFLoader} from '../vendor/three/GLTFLoader.js';
+import {looks,dress} from '../src/render/wardrobe.mjs';
+import {samplePose} from '../src/animation/pickup.mjs';
+import {TYPES,actorAt,daySpec,outcome} from '../src/game/core.mjs';
+import {loadGarage,roadVehicle} from '../src/render/traffic.mjs';
+import {vehicleProfiles} from '../src/render/realism.mjs';
+import {parcelModel} from '../src/render/props.mjs';
+import {createColorPop} from '../src/render/color-pop.mjs';
+import {VIEW} from '../src/render/doorcam.mjs';
+
+// Test full model traversal and the shader inputs without requiring a GPU.
+// The drawing context here checks numeric inputs only, not raster quality.
+let draws=0;
+const methods={
+ getImageData:()=>({data:new Uint8ClampedArray(0)}),
+ createRadialGradient:()=>({addColorStop(){}}),
+ createLinearGradient:()=>({addColorStop(){}})
+};
+const ctx=new Proxy(methods,{get(obj,key){
+ return key in obj?obj[key]:(...args)=>{
+  for(const n of args)if(typeof n==='number')assert.ok(Number.isFinite(n),key);
+  draws++;
+ };
+}});
+globalThis.document={createElement:()=>({getContext:()=>ctx,setAttribute(){}})};
+globalThis.self=globalThis;
+globalThis.createImageBitmap=async()=>({width:4,height:4,close(){}});
+globalThis.Image=class {set src(x){queueMicrotask(()=>this.onload())}};
+const read=path=>readFile(new URL('../'+path,import.meta.url));
+const file=await read('assets/models/elevator-subject-low.glb');
+const src=(await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'')).scene;
+function checkMesh(o){
+ if(!o.isMesh)return;
+ for(const attr of ['position','normal','uv']){
+  const a=o.geometry.attributes[attr];
+  if(a)assert.ok(a.array.every(Number.isFinite),attr);
+ }
+ assert.ok(o.matrixWorld.elements.every(Number.isFinite));
+}
+test('each role has its own outfit, pose and local paint uniform on skin and fabric',()=>{
+ const colors=new Set();
+ for(const id of [...Object.keys(TYPES),'passer']){
+  const role=id==='passer'?'sprinter':id;
+  const a=dress(src,id);colors.add(looks[id][0]);
+  const p=samplePose(actorAt(role,TYPES[role].grab+.42));
+  a.pose(p);a.paint('#ff3355',1,1,[{hitMs:4,u:.5,v:.35,phi:1,w:.05,id:1}],23);let count=0;
+  a.root.traverseVisible(o=>{
+   checkMesh(o);const m=o.material;if(!m?.userData.ink)return;
+   const shader={...T.ShaderLib.standard,uniforms:{}};
+   m.onBeforeCompile(shader);
+   assert.ok(shader.vertexShader.includes('vCloth=vec2('));
+   assert.ok(shader.fragmentShader.includes('float wetInk=')&&shader.fragmentShader.includes('inkLoad*vFront'));
+   assert.ok(shader.fragmentShader.includes('roughnessFactor=mix('));
+   assert.equal(shader.uniforms.inkLoad.value,1);count++;
+  });
+  assert.ok(count>=3);a.paint(null);
+  a.root.traverseVisible(o=>{if(o.material?.userData.ink)assert.equal(o.material.userData.ink.strength.value,0)});
+ }
+ assert.equal(colors.size,Object.keys(TYPES).length+1);
+});
+test('all seasons and the local vehicle texture sheets ship with the game',async()=>{
+ const names=new Set(Array.from({length:16},(_,i)=>daySpec(i+1).events.map(v=>v.weather)).flat());
+ for(const name of [...names,'coachwork','tail','camera-frame']){
+  const f=await read('assets/art/'+name+'.webp');
+  assert.equal(f.toString('ascii',8,12),'WEBP');
+ }
+});
+test('new vehicle meshes have finite UVs, full width, ground contact and movable doors',async()=>{
+ await loadGarage();
+ for(const [id,profile] of Object.entries(vehicleProfiles)){
+  const {car,paint}=roadVehicle(id),bounds=new T.Box3().setFromObject(car);
+  const size=bounds.getSize(new T.Vector3());
+  assert.ok(Math.abs(size.x-profile.length)<.1);
+  assert.ok(Math.abs(bounds.min.y)<.007);
+  assert.ok(Math.abs(size.z-profile.width)<.30);
+  const door=car.children.find(x=>x.isGroup);
+  paint({opening:.82,outside:'#3abcde'});car.updateMatrixWorld(true);
+  if(id!=='suv')assert.equal(door.visible,true);
+  car.traverse(checkMesh);paint({inside:'#39eeff'});
+  if(id!=='suv')assert.equal(door.visible,false);
+ }
+});
+test('parcel skins, late paint cleanup and a projected splash are independent',()=>{
+ const p=parcelModel(),pos={center:VIEW.package,yaw:.13},maps=new Set();
+ for(let i=0;i<3;i++){p.update(pos,i,'#55deff');maps.add(p.root.children[0].material.map);p.root.traverse(checkMesh)}
+ assert.equal(maps.size,3);p.update(pos,0,null);assert.equal(p.root.children.at(-1).visible,false);
+ const begin=draws,pop=createColorPop({append(){}});
+ for(const kit of [0,1,2,3,4]){
+  const {spray}=outcome(actorAt('sprinter',4.2),kit);
+  for(const zoom of [true,false])for(const time of [.01,.06,.13,.175,.25,.49,.92])pop.draw(spray,time,zoom,'#55deff');
+ }
+ assert.ok(draws>begin);pop.clear();
+ const end=draws;pop.draw(null,3,false,'#55deff');assert.equal(draws,end);
+});
+test('the latest weather wins even when older background images load later',async()=>{
+ const {locationArt}=await import('../src/render/location.mjs');
+ const prev={Image:globalThis.Image,document:globalThis.document},files={},rendered=[];
+ globalThis.Image=class{
+  width=1254;height=1254;complete=true;
+  set src(url){this.key=url.split('/').at(-1);files[this.key]=this}
+ };
+ globalThis.document={createElement(){
+  const canvas={style:{}};
+  canvas.getContext=()=>({...ctx,canvas,save(){},restore(){},translate(){},scale(){},
+   clearRect(){},beginPath(){},lineTo(){},closePath(){},clip(){},
+   drawImage(img){if(img.key)rendered.push(img.key)}
+  });
+  return canvas;
+ }};
+ try{
+  const stage=locationArt({append(){}});
+  const one=stage.setup({weather:'sunny'}),two=stage.setup({weather:'rain'});
+  assert.deepEqual(rendered,[]);
+  files['rain.webp'].onload();assert.equal(await two,true);
+  files['sunny.webp'].onload();await one;
+  assert.deepEqual([...new Set(rendered)],['rain.webp']);
+  await stage.setup({weather:'sunny'});assert.equal(rendered.at(-1),'sunny.webp');
+  const failed=stage.setup({weather:'night'});files['night.webp'].onerror();
+  assert.equal(await failed,false);
+  const retry=stage.setup({weather:'night'});files['night.webp'].onload();
+  assert.equal(await retry,true);assert.equal(rendered.at(-1),'night.webp');
+  const day={weather:'sunny',events:[{weather:'sunny'},{weather:'evening'},{weather:'night'}]};
+  const warm=stage.setup(day);
+  files['evening.webp'].onerror();assert.equal(await warm,false);
+  const fresh=stage.setup(day);files['evening.webp'].onload();assert.equal(await fresh,true);
+ }finally{Object.assign(globalThis,prev)}
+});

@@ -1,0 +1,61 @@
+import {actorAt,miss,TYPES,inkLevel,driverSeatAt} from './core.mjs';
+import {DOOR} from '../render/doorcam.mjs';
+import {SECOND_BURST} from './paint-contact.mjs';
+import {act} from '../animation/performance.mjs';
+import {samplePose,partnerPose,bystanderPose} from '../animation/pickup.mjs';
+
+export {inkLevel};
+export {OWN_CAR} from './paint-contact.mjs';
+export function actorsAt(event,time,day,idx,antenna=0,decoy=0){
+ if(!event)return [];
+ const id=event.actors[0],local=time-event.delay;
+ if(local<(id==='scooter'?0:-1.52))return [];
+ return [{...actorAt(id,local,antenna,decoy,(day*13+idx*7)%5,inkLevel(day,antenna)),local,entered:true}];
+}
+// A passer starts beyond the edge, after the box has cleared the ground.
+// Run their clock independently while a startled visitor has stopped.
+const edge=7.84,pace=2.24,centerSpeed=1.60;
+const easeAt=(edge-2.76)/pace, easedDistance=(pace+centerSpeed)*.5*.77;
+function crossed(u){
+ const transition=Math.min(.77,Math.max(0,u-easeAt));
+ return pace*Math.min(u,easeAt)+pace*transition-(pace-centerSpeed)*transition**2/(2*.77)+centerSpeed*Math.max(0,u-easeAt-.77);
+}
+export const passerStart=event=>event.delay+TYPES[event.actors[0]].grab+.46;
+export const passerEnd=event=>event?.bystander?passerStart(event)+easeAt+.77+(edge+2.76-easedDistance)/centerSpeed:0;
+export function passerAt(event,time){
+ if(!event?.bystander)return null;
+ const u=time-passerStart(event);
+ if(u<0||time>passerEnd(event))return null;
+ const direction=event.actors[0]==='sprinter'||event.actors[0]==='car_team'?-1:1;
+ return {x:DOOR.x+direction*(crossed(u)-edge),z:-1.07,local:crossed(u)/1.60,direction};
+}
+export function impactContext(actor,slot,event,time,day,kit=0,plan=null,reduced=false){
+ if(!actor)return {};
+ const at=passerAt(event,time);
+ const partner=event.crew&&actor.local<driverSeatAt(actor.id)?partnerPose(actor):null;
+ const start=plan?.burstAt??0;
+ const context={level:actor.load??actor.level??1,pose:act(samplePose(actor,slot),actor,plan,start,reduced),partner,passer:at&&bystanderPose(at),pit:plan?.pitCenter};
+ if(kit!==2&&kit!==4&&!actor.inCar){
+  context.movingPose=age=>{
+   const lift=Math.min(age,Math.max(0,TYPES[actor.id].grab+.42-actor.local));
+   const b={...actor,local:actor.local+lift},pedestrian=passerAt(event,time+age);
+   return {
+    pose:act(samplePose(b,slot),b,plan,start+age,reduced),
+    passer:pedestrian&&bystanderPose(pedestrian),
+    partner:partner&&act(partnerPose(b),b,plan,start+age-.07,reduced,true)
+   };
+  };
+  if(kit===3){
+   const next=context.movingPose(SECOND_BURST);
+   context.secondPose=next.pose;context.secondPartner=next.partner;context.secondPasser=next.passer;
+  }
+ }
+ return context;
+}
+export function shotAction(actor,kit,done){
+ return !done&&actor?.active&&actor.entered!==false?'score':'none';
+}
+export function expireShots({event,day,index,now,antenna,decoy,spent}){
+ const [actor]=actorsAt(event,now,day.n,index,antenna,decoy);
+ return !spent[0]&&actor?.stage==='escape'?[{slot:0,actor:null,result:miss('範囲外・取り逃がし'),time:now}]:[];
+}
