@@ -57,7 +57,7 @@ export function progressStore(getStorage=()=>localStorage){
 
 export function settleDay(prev,day,score){
  const repeated=prev.day>day;
- const credit=repeated?0:Math.min(score,MAX_BALANCE-prev.cash);
+ const credit=repeated?0:Math.max(-prev.cash,Math.min(score,MAX_BALANCE-prev.cash));
  const data={...prev,cash:prev.cash+credit,bestV2:Math.max(prev.bestV2,score),
   day:Math.min(MAX_DAY,Math.max(prev.day,day+1))};
  return {data,credit,repeated};

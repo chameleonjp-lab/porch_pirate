@@ -1,3 +1,4 @@
+import {DEVIL,DEVIL_RANK,DEVIL_SCORE,DEVIL_TITLE,devilAvailable} from './devil.mjs';
 import {COLOR_COST,colors,hasColor,tintable} from './palette.mjs';
 import {unpack} from '../save/save-format.mjs';
 import {samplePose} from '../animation/pickup.mjs';
@@ -7,12 +8,14 @@ import {CAM,VIEW} from '../render/doorcam.mjs';
 import {stride} from '../animation/stride.mjs';
 import {ride} from '../animation/rider.mjs';
 export {TYPES};
-export const KITS=[
- {name:'インク',price:0,color:'#39e6ff',style:'広く飛び散る液体。服や顔に当たるほど高得点。'},
- {name:'色の粉',price:1250,color:'#ff75ba',style:'色の付いた煙が広がり、ゆっくり沈む。近くを巻き込みやすい。'},
- {name:'爆竹',price:1700,color:'#ffbc54',style:'音と紙吹雪で驚かせる。色は付かず、清掃減点なし。'},
- {name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
-];
+export const KITS={
+ 0:{name:'インク',price:0,color:'#39e6ff',style:'広く飛び散る液体。服や顔に当たるほど高得点。'},
+ 1:{name:'色の粉',price:1250,color:'#ff75ba',style:'色の付いた煙が広がり、ゆっくり沈む。近くを巻き込みやすい。'},
+ 2:{name:'爆竹',price:1700,color:'#ffbc54',style:'音と紙吹雪で驚かせる。色は付かず、清掃減点なし。'},
+ 3:{name:'2段インク暴発',price:4250,color:'#a9ed60',style:'最初の飛沫のあと、もう一度インクが飛び出す。'},
+ [DEVIL]:{name:'悪魔',price:100000,color:'#0a090d',style:'大量の黒いゴキブリと悲鳴。発動するとその日の得点は −10,000 pt 固定。'},
+};
+export const kitIds=Object.keys(KITS).map(Number);
 export function paintColor(d,kit){
  const custom=tintable(kit)&&hasColor(d.colorMask,d.paint)&&d.paint;
  return custom?colors[custom].hex:KITS[kit]?.color??'#966747';
@@ -108,6 +111,12 @@ export const timingRates={early:.55,precise:1.32,edge:.6};
 export const atEdge=a=>!!a?.active&&a.signal<=5&&!preciseAim(a);
 export function outcome(a,kit=0,e={},day={}){
  if(!a?.active||a.stage==='escape'||kit===PIT&&!canPit(a))return miss('範囲外');
+ if(kit===DEVIL){
+  const at=[...(e.pose??samplePose(a)).parcel.center];
+  if(a.inCar)at[0]+=carTravel(a);
+  return {devil:true,score:DEVIL_SCORE,title:DEVIL_TITLE,base:0,penalty:0,parts:[],bonuses:[],fail:false,
+   spray:{at,kit,inside:a.inCar,groups:{},contacts:[],floor:[],particles:[]}};
+ }
  const level=e.level??a.load??1,pit=kit===PIT;
  const spray=simulate({...e,pose:e.pose||samplePose(a),inside:a.inCar,kit,level,
   car:TYPES[a.id].car?(a.id==='boss'?'minivan':'sedan'):null,own:!!day.myCar});
@@ -166,12 +175,16 @@ export const grades=[
  {rank:'F',min:0},{rank:'C',min:1500},{rank:'B',min:2900},
  {rank:'A',min:4400},{rank:'S',min:6300}
 ];
-export const rank=score=>grades.findLast(g=>score>=g.min)?.rank??'F';
-export const nextGrade=score=>grades.find(g=>g.min>score);
+export const rank=score=>score===DEVIL_SCORE?DEVIL_RANK:grades.findLast(g=>score>=g.min)?.rank??'F';
+export const nextGrade=score=>score===DEVIL_SCORE?undefined:grades.find(g=>g.min>score);
 export function pitCombo(pit,box){
  // One daily report entry. The timing points belong to the fall. Count the
  // second payload's actual hits once, with a separate reward for timing it.
  if(!pit?.parts.some(p=>p.key==='pit')||pit.parts.some(p=>p.key==='combo')||!box?.spray||box.spray.kit===PIT)return pit;
+ if(box.devil){
+  const {spray,...report}=box;
+  return report;
+ }
  const parts=[...pit.parts,...box.parts.filter(p=>p.key!=='timing'),{key:'combo',value:450,cells:1}];
  const base=parts.reduce((sum,p)=>sum+Math.max(0,p.value),0);
  const penalty=parts.reduce((sum,p)=>sum-Math.min(0,p.value),0);
@@ -187,7 +200,7 @@ export function fromJSON(s){
    if(Number.isInteger(d.colorMask)&&d.colorMask>=0&&d.colorMask<128&&hasColor(d.colorMask,d.paint)){
     x.colorMask=d.colorMask;x.paint=d.paint;
    }
-   if(Array.isArray(d.owned))x.owned=KITS.map((_,i)=>i).filter(i=>!i||d.owned.includes(i));
+   if(Array.isArray(d.owned))x.owned=kitIds.filter(i=>!i||d.owned.includes(i)&&(i!==DEVIL||devilAvailable(x.day)));
   }else{
    // Old G rewards were one tenth of the daily score. Preserve purchasing
    // power, earned levels and hardware. v2's freely available kits were not purchases.
@@ -202,6 +215,7 @@ export function fromJSON(s){
 export function order(d,kind,i){
  const t=structuredClone(d);let cost;
  if(!Number.isInteger(i)||i<0)return d;
+ if(kind==='kit'&&i===DEVIL&&!devilAvailable(d.day))return d;
  if(kind==='kit'&&KITS[i]&&!d.owned.includes(i)){cost=KITS[i].price;t.owned.push(i);t.owned.sort((a,b)=>a-b)}
  if(kind==='color'&&i>0&&i<colors.length&&!hasColor(d.colorMask,i)){
   cost=COLOR_COST;t.colorMask=d.colorMask|(1<<(i-1));t.paint=i;

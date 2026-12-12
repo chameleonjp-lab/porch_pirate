@@ -302,3 +302,40 @@ test('display loss on the report keeps the result and never repeats the daily aw
  modalButton('次の日の準備へ').click();await Promise.resolve();
  assert.match(get('begin').textContent,/Day 5/);
 });
+
+test('Day 11 unlock, purchase, direct and pit releases share one negative daily report',async()=>{
+ raw=JSON.stringify({v:3,day:11,owned:[0],pit:true,cash:110900,bestV2:7481,sound:false});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ const shopDevil=()=>get('dialogBody').children.flatMap(x=>x.children)
+  .flatMap(x=>x.children??[]).find(x=>x.attr?.['aria-label']?.startsWith('悪魔'));
+ get('openShop').click();assert.equal(shopDevil().disabled,true);
+ modalButton('閉じる').click();get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ assert.match(get('dialogBody').children[0].textContent,/Day 11 クリア/);
+ modalButton('ガレージへ').click();await Promise.resolve();
+ assert.equal(shopDevil().disabled,false);
+ shopDevil().click();await Promise.resolve();
+ assert.equal(fromJSON(raw).cash,10900);assert.equal(get('kit').value,'5');
+ modalButton('閉じる').click();get('begin').click();
+ const before=writes.length;
+ assert.ok(step(12,()=>!get('trigger').disabled));get('trigger').click();
+ assert.equal(get('score').textContent,'-10,000');
+ step(1.25);get('controls').click();step(2);modalButton('監視に戻る').click();
+ assert.ok(step(9,()=>!get('recapNote').hidden));
+ assert.ok(step(19,()=>!get('pit').disabled));get('pit').click();
+ assert.ok(step(2,()=>!get('trigger').disabled));
+ assert.equal(get('trigger').textContent,'悪魔 発動');
+ get('trigger').click();step(.7);
+ assert.equal(get('score').textContent,'-10,000');
+ assert.ok(step(52,()=>get('dialog').open));
+ assert.match(get('dialogTitle').textContent,/具現化した悪意/);
+ assert.equal(get('dialogBody').children[0].children[0].textContent,'-SS');
+ assert.equal(fromJSON(raw).cash,900);assert.equal(fromJSON(raw).bestV2,7481);
+ assert.equal(fromJSON(raw).day,13);
+ assert.equal(writes.length,before+1);
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.equal(get('kit').value,'5');get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ assert.equal(get('dialogTitle').textContent,'監視レポート');
+ assert.equal(fromJSON(raw).cash,900);
+});

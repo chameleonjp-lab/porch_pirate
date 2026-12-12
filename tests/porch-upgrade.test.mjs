@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {initial,fromJSON,order,KITS,LOAD_COST,PIT_COST,TYPES,daySpec,actorAt,canPit,outcome,pitCombo} from '../src/game/core.mjs';
+import {initial,fromJSON,order,LOAD_COST,PIT_COST,TYPES,daySpec,actorAt,canPit,outcome,pitCombo} from '../src/game/core.mjs';
 import {impactContext,passerAt,passerStart,passerEnd} from '../src/game/play-rules.mjs';
 import {samplePose,partnerPose,bystanderPose} from '../src/animation/pickup.mjs';
 import {performanceFor,act,reactions,burstInPit} from '../src/animation/performance.mjs';
@@ -35,7 +35,7 @@ test('wallet migrations and permanent upgrades keep records and never charge twi
   assert.equal(order(paid,key,id),paid);
   d=fromJSON(JSON.stringify(paid));
  }
- assert.ok(d.pit&&d.guide&&d.zoom);assert.equal(d.load,1);assert.equal(d.owned.length,KITS.length);
+ assert.ok(d.pit&&d.guide&&d.zoom);assert.equal(d.load,1);assert.deepEqual(d.owned,[0,1,2,3]);
 });
 test('load buys more actual droplets at nine successive levels separately from range',()=>{
  const day=daySpec(7),e=day.events[0],a=actorAt('sprinter',4,4,0,1,9);

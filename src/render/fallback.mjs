@@ -33,8 +33,16 @@ export function softwareRenderer(canvas){
   let left=W,top=W,right=0,bottom=0;
   depth.fill(1e5);
   if(prev)for(let y=prev[1];y<=prev[3];y++)buffer.fill(0,(y*W+prev[0])*4,(y*W+prev[2]+1)*4);
+  const instance=new T.Matrix4(),world=new T.Matrix4();
   scene.traverseVisible(obj=>{
    if(!obj.isMesh)return;
+   if(!obj.isInstancedMesh)return draw(obj,obj.matrixWorld);
+   for(let i=0;i<obj.count;i++){
+    obj.getMatrixAt(i,instance);
+    draw(obj,world.multiplyMatrices(obj.matrixWorld,instance));
+   }
+  });
+  function draw(obj,transform){
    const g=obj.geometry,att=g.attributes,pos=att.position,uv=att.uv,colors=att.color,idx=g.index?.array;
    const mat=obj.material;if(!mat.visible)return;
    const ink=mat.userData.ink,wet=ink?.strength?.value>0?sample(ink.mask):null;
@@ -43,7 +51,7 @@ export function softwareRenderer(canvas){
    const r=255*base.r,b=255*base.b,gr=255*base.g;
    if(mem.length<pos.count*stride)mem=new Float32Array(pos.count*stride);
    const M=mem;
-   mvp.multiplyMatrices(clip,obj.matrixWorld);
+   mvp.multiplyMatrices(clip,transform);
    let lo=W,hi=0,up=W,down=0;
    for(let i=0,j=0;i<pos.count;i++,j+=stride){
     const point=obj.getVertexPosition(i,vector).applyMatrix4(mvp);
@@ -119,7 +127,7 @@ export function softwareRenderer(canvas){
      }
     }
    }
-  });
+  }
   const now=[Math.max(0,Math.floor(left)),Math.max(0,Math.floor(top)),Math.min(W-1,Math.ceil(right)),Math.min(W-1,Math.ceil(bottom))];
   const [x,y,r,b]=prev?now.map((v,i)=>i<2?Math.min(v,prev[i]):Math.max(v,prev[i])):now;
   if(r>=x&&b>=y)ctx.putImageData(pixels,0,0,x,y,r-x+1,b-y+1);

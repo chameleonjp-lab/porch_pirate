@@ -12,13 +12,13 @@ function shot(a,kit,seed,own=false){
  const plan=performanceFor(a,{take:2,kit});
  return outcome(a,kit,{...impactContext(a,0,event,a.local,day,kit,plan),seed},day);
 }
-test('exactly three daylight periods and one starter ink and three unlockable choices, one-time conversion of purchased colors',()=>{
+test('exactly three daylight periods and one starter ink and four unlockable choices, one-time conversion of purchased colors',()=>{
  for(let n=1;n<150;n++){
   const e=daySpec(n).events;
   assert.deepEqual(e.map(x=>x.period),['朝','昼','夜']);
   assert.equal(e[2].weather,'night');assert.equal(new Set(e.map(x=>x.weather)).size,3);
  }
- assert.deepEqual(initial().owned,[0]);assert.equal(KITS.length,4);
+ assert.deepEqual(initial().owned,[0]);assert.deepEqual(Object.keys(KITS),['0','1','2','3','5']);
  const d=fromJSON(JSON.stringify({v:1,day:8,owned:[0,2,2,3,4,-1],cash:91,zoom:true,antenna:3}));
  assert.equal(d.cash,10*(91+650+900+1200));assert.equal(d.day,8);assert.equal(d.zoom,true);assert.equal(d.antenna,3);
  assert.deepEqual(fromJSON(JSON.stringify(d)),d);

@@ -1,3 +1,5 @@
+import {DEVIL} from '../game/devil.mjs';
+import {faint,terrorPlan} from './faint.mjs';
 // A performance has its own clock. The route, steering and door clocks are
 // stationary throughout, so the end can return to the exact departure pose.
 import {sinkAt,pitDepth,pitExtra} from '../render/excavation.mjs';
@@ -17,6 +19,7 @@ const scripts={
 };
 export function performanceFor(a,cue,turn=0,override){
  const sex=['impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
+ if(cue?.kit===DEVIL)return {...cue,...terrorPlan(sex),load:a.load,release:a.inCar?Infinity:.42};
  const riding=isRider(a.id)&&a.local>=5.69;
  // The outdoor rig, the hit field and the release all change on the same frame.
  const boarding=a.inCar||a.stage==='seated';
@@ -36,6 +39,7 @@ export function performanceFor(a,cue,turn=0,override){
  return {...cue,pit,depth,load:a.load,release,kind,delay,rate,duration,cry,key,text,mouth,riding,feeling,english};
 }
 export function burstInPit(plan,kit,age){
+ if(kit===DEVIL)return {...plan,...terrorPlan(plan.key[0],age),burstAt:age,prior:plan};
  const spoken=plan.said||age>=plan.delay;
  const delay=spoken?plan.delay:Math.max(plan.delay,age+(kit===3?SECOND_BURST+.49:.89));
  return {...plan,kit,delay,burstAt:age,release:age+(kit===3?SECOND_BURST:0)+.55,
@@ -43,6 +47,7 @@ export function burstInPit(plan,kit,age){
 }
 export function caption(plan,age){
  if(!plan||age<.08||age>=plan.duration-.52)return '';
+ if(plan.kit===DEVIL)return age>=plan.delay&&age<plan.delay+3?plan.cry:'';
  if(plan.pit&&age>plan.delay+plan.mouth.length*.05/plan.rate+.47)return '';
  if(age<plan.delay)return age<plan.delay-.10?plan.cry:'';
  return plan.text;
@@ -61,6 +66,11 @@ function syllable(plan,t){
 // the hit is from behind. The lead foot takes the turn in two small steps.
 export function act(p,a,plan,t,reduced=false,peer=false){
  if(!plan||!Number.isFinite(t)||t<=0||t>=plan.duration)return p;
+ if(plan.kit===DEVIL&&!peer){
+  const start=plan.burstAt??0;
+  if(plan.prior)p=act(p,a,plan.prior,Math.min(start,t),reduced);
+  return t<start?p:faint(p,a,plan,t-start,reduced);
+ }
  const {duration:D,riding}=plan,kind=peer?'stare':plan.kind;
  const atDoor=!peer&&TYPES[a.id]?.car&&!a.inCar&&p.sitting>0&&Number.isFinite(plan.release);
  const cabin=kind==='cabin'||(p.sitting>.15&&!atDoor);
