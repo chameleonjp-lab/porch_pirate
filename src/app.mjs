@@ -23,11 +23,7 @@ let displayLost=false;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
 const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd;
-// Load only the local helper in advance. A blocked or late import must
-// never prevent startup, delay scoring or move an already visible result.
-if(window.location?.origin==='https://chameleonjp.com'){
- import('./ui/result-ad.mjs').then(module=>{mountResultAd=module.mountResultAd}).catch(()=>{});
-}
+let adRequested=false;
 let acting=0,streetLead=0,pitUsed=false;
 let talk=null,foley=[],spray=null,visualClock=0;
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -248,6 +244,12 @@ function start(){
  if(selected===DEVIL)sounds.prepareTerror();
  warn(L.started);paintUI([]);ui.scene.focus();scheduleFrame();
  recordStart();
+ // Load only the local helper, once play has started. A blocked or late
+ // import must not delay the page, scoring or move an existing result.
+ if(!adRequested&&window.location?.origin==='https://chameleonjp.com'){
+  adRequested=true;
+  import('./ui/result-ad.mjs').then(module=>{mountResultAd=module.mountResultAd}).catch(()=>{});
+ }
 }
 function nextEvent(){
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);

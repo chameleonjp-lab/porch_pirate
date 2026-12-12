@@ -58,7 +58,8 @@ test('the lab link follows garage and help and the ad is not in startup HTML',as
 test('the ad module is optional when the browser blocks it',async()=>{
  const app=await readFile(new URL('../src/app.mjs',import.meta.url),'utf8');
  assert.doesNotMatch(app,/from\s*['"]\.\/ui\/result-ad\.mjs['"]/);
- assert.match(app,/import\(['"]\.\/ui\/result-ad\.mjs['"]\)/);
+ const start=app.slice(app.indexOf('function start()'),app.indexOf('function nextEvent()'));
+ assert.match(start,/recordStart\(\);[^]*import\(['"]\.\/ui\/result-ad\.mjs['"]\)/);
 });
 
 test('removing a narrow or empty slot cancels its observers and timers',()=>{
