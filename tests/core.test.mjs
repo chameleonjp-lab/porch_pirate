@@ -11,7 +11,17 @@ test('repeated splashes on the same front patch count once',()=>{
 });
 test('early paint lower than clear and enclosed; penalties not multiplied',()=>{const a=outcome(actorAt('sprinter',2.56)),b=outcome(actorAt('sprinter',6.0,3)),c=outcome(actorAt('car_team',7.9,3));assert.ok(a.score<200);assert.ok(a.penalty>0&&b.score>a.score&&c.score>b.score);assert.ok(c.score<4000);assert.equal(c.score,Math.round(c.base*c.bonuses.reduce((v,x)=>v*x.x,1)-c.penalty));});
 test('ready and no-signal boundaries; scout keeps carrying',()=>{assert.equal(actorAt('sprinter',2.549).active,false);assert.equal(actorAt('sprinter',2.55).active,true);assert.equal(actorAt('sprinter',actorAt('sprinter',0).end).active,false);assert.equal(outcome(actorAt('sprinter',actorAt('sprinter',0).end)).score,0);assert.equal(actorAt('scout',4.8,1).active,true);});
-test('purchase cannot repeat or skip levels',()=>{const d={...initial(),cash:5100};const x=order(d,'antenna',1);assert.equal(x.cash,900);assert.deepEqual(x.owned,[0]);assert.equal(order(x,'antenna',1),x);assert.equal(order(x,'kit',1),x);assert.equal(order(d,'antenna',2),d);assert.equal(order(initial(),'kit',1).cash,0);});
+test('purchase cannot repeat or skip levels',()=>{
+ const d={...initial(),cash:2200};
+ const x=order(d,'antenna',1);
+ assert.equal(x.cash,900);
+ assert.deepEqual(x.owned,[0]);
+ assert.equal(order(x,'antenna',1),x);
+ assert.equal(order(x,'kit',1),x);
+ const rich={...d,cash:2400};
+ assert.equal(order(rich,'antenna',2),rich);
+ assert.equal(order(initial(),'kit',1).cash,0);
+});
 test('broken save is restored, values bounded and rank boundaries fixed',()=>{assert.deepEqual(fromJSON('bad'),initial());assert.equal(fromJSON('{"v":1,"day":-1}').day,1);assert.deepEqual(fromJSON('{"v":1,"owned":[-1,1,1,8]}').owned,[0]);assert.equal(rank(4500),'A');assert.equal(rank(799),'F');});
 test('ordinary clean shots are reduced; enclosed shots cannot score paint outside; last frame is not optimal',()=>{
  const clear=outcome(actorAt('sprinter',4.5,3));

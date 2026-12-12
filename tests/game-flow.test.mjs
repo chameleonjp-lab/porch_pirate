@@ -457,8 +457,12 @@ test('zoom and the pause menu describe the same lens without promising a fixed 2
 
 test('report highlights only affordable level increases and never buys on entry',async()=>{
  for(const [load,antenna,cash,levels] of [
-  [1,0,3199,''],[1,0,3200,'装備 Lv 2'],[1,0,4200,'装備 Lv 2 · 通信 Lv 2'],
-  [9,0,4199,''],[9,0,4200,'通信 Lv 2'],[8,4,32999,''],[8,4,33000,'装備 Lv 9'],
+  [1,0,3199,'通信 Lv 2'],[1,0,3200,'装備 Lv 2 · 通信 Lv 2'],
+  [1,4,3199,''],[1,4,3200,'装備 Lv 2'],[8,4,32999,''],[8,4,33000,'装備 Lv 9'],
+  [9,0,1299,''],[9,0,1300,'通信 Lv 2'],
+  [9,1,2399,''],[9,1,2400,'通信 Lv 3'],
+  [9,2,4199,''],[9,2,4200,'通信 Lv 4'],
+  [9,3,6599,''],[9,3,6600,'通信 Lv 5'],
   [9,4,100000,'']
  ]){
   await auditHome({day:1,owned:[0],load,antenna,cash});
@@ -476,6 +480,38 @@ test('report highlights only affordable level increases and never buys on entry'
  }
 });
 
+test('garage shows and charges each range price once in all languages, then stops at Lv 5',async()=>{
+ const {languages,setLanguage,keepUnits,n,fmt}=await import('../src/i18n/index.mjs');
+ try{
+  for(const [code,,pack] of languages){
+   setLanguage(code);
+   let cash=14500;
+   await auditHome({day:1,owned:[0],cash});
+   get('openShop').click();
+   const offer=()=>get('dialogBody').children.find(g=>g.children[0]?.textContent===pack.range)
+    .children[1].children[1];
+   for(const [i,cost] of [1300,2400,4200,6600].entries()){
+    const buy=offer(),price=n(cost)+' pt',level=fmt(pack.antenna,{n:i+1});
+    assert.equal(buy.textContent,keepUnits(price),code);
+    assert.equal(buy.attr['aria-label'],level+' → '+(i+2)+'　'+price,code);
+    assert.equal(buy.disabled,false);
+    const before=writes.length;
+    buy.click();buy.click();await Promise.resolve();
+    cash-=cost;
+    const saved=fromJSON(raw);
+    assert.equal(writes.length,before+1);
+    assert.equal(saved.cash,cash);
+    assert.equal(saved.antenna,i+1);
+    assert.equal(saved.load,1);
+   }
+   assert.equal(cash,0);
+   assert.equal(offer().textContent,keepUnits(pack.max));
+   assert.equal(offer().disabled,true);
+   modalButton(keepUnits(pack.close)).click();
+  }
+ }finally{setLanguage('ja')}
+});
+
 test('a report follows other tabs without repeating a payout or changing the score',async()=>{
  await auditHome({day:1,owned:[0],cash:3200});
  get('begin').click();
@@ -486,7 +522,7 @@ test('a report follows other tabs without repeating a payout or changing the sco
  window.dispatchEvent(new Event('storage'));
  assert.equal(garage.className,'');
  assert.equal(garage.attr['aria-description'],'');
- raw=JSON.stringify({v:3,day:2,load:2,cash:4200,sound:false});
+ raw=JSON.stringify({v:3,day:2,load:2,cash:1300,sound:false});
  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
  assert.equal(garage.className,'canLevelUp');
  assert.equal(garage.attr['aria-description'],'通信 Lv 2');
@@ -496,7 +532,7 @@ test('a report follows other tabs without repeating a payout or changing the sco
 });
 
 test('earning the missing point lights the frame without a trial purchase or save clone',async()=>{
- await auditHome({day:1,owned:[0],cash:3199});
+ await auditHome({day:1,owned:[0],cash:1299});
  const before=writes.length;
  get('begin').click();
  assert.ok(step(15,()=>currentActor&&!get('trigger').disabled&&preciseAim(currentActor)));
@@ -509,7 +545,8 @@ test('earning the missing point lights the frame without a trial purchase or sav
  const save=fromJSON(raw);
  assert.equal(writes.length,before+1);
  assert.equal(save.load,1);
- assert.ok(save.cash>=3200);
+ assert.equal(save.antenna,0);
+ assert.ok(save.cash>=1300);
  assert.equal(modalButton('ガレージでLvアップ').className,'canLevelUp');
  modalButton('次の日の準備へ').click();
 });

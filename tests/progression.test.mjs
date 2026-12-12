@@ -22,7 +22,7 @@ test('days and payloads never extend the signal or grant equipment levels',()=>{
  assert.equal(outcome(actorAt('car_team',8),2).score,0);
 });
 
-test('spend exact higher prices in sequence and preserve every purchase on reload',()=>{
+test('pay the listed upgrade prices in sequence and preserve every purchase on reload',()=>{
  for(const [kind,prices,start] of [['antenna',ANTENNA,1],['load',LOAD_COST,2]]){
   let d={...initial(),cash:prices.reduce((sum,p)=>sum+p,0)};
   for(let i=start;i<prices.length;i++){
@@ -38,7 +38,7 @@ test('spend exact higher prices in sequence and preserve every purchase on reloa
   assert.equal(d.cash,0);
  }
  assert.equal(LOAD_COST[2],3200);
- assert.equal(ANTENNA[1],4200);
+ assert.deepEqual(ANTENNA,[0,1300,2400,4200,6600]);
 });
 
 test('all nine levels boost actual effects, not the distance or cleanup',()=>{
