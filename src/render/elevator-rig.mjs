@@ -42,13 +42,14 @@ function bindArm(bone,s){
  const rest=(joint,boneDir)=>frame(hinge,boneDir).invert().multiply(joint.getWorldQuaternion(qu()));
  return {a,b,c,first:rest(a,upper),second:rest(b,lower),l1:upper.length(),l2:lower.length()};
 }
-function poseArm(arm,hand,yaw,side,grip,reach){
+function poseArm(arm,hand,yaw,side,grip,reach,rest=0){
  const {a,b,l1,l2}=arm,dir=hand.clone().sub(pos(a));
  const d=T.MathUtils.clamp(dir.length(),.182,l1+l2-.007);
  dir.normalize();
  // Keep the hinge across the chest even when the wrist passes directly
  // beneath the shoulder. Let it turn out a little for a two-handed grip.
  const hint=v(1,side*(-.125-.35*grip-.19*reach),side*(-.18-.21*grip)).applyQuaternion(yaw);
+ if(rest)hint.lerp(v(0,-side,-.24*side).applyQuaternion(yaw),rest);
  const bend=hint.cross(dir).normalize();
  const hinge=dir.clone().cross(bend).normalize();
  const x=(l1*l1-l2*l2+d*d)/(2*d);
@@ -106,12 +107,29 @@ export function createElevatorRig(source,color){
   pointTo(bone.Ribcage,bone.Chest,pos(bone.Ribcage).add(lean));
   const twist=qu().setFromAxisAngle(lean,p.twist-p.hipTurn);
   qWorld(bone.Ribcage,twist.multiply(bone.Ribcage.getWorldQuaternion(qu())));
+  // The bind pose carries a forward offset at both the neck and the
+  // skull. Rotating the hips alone stacks these offsets above the ground.
+  const down=p.rest||0;
+  let along;
+  if(down){
+   const chest=pos(bone.Chest),neck=pos(bone.Neck);
+   const reach=neck.distanceTo(chest)+pos(bone.Head).distanceTo(neck);
+   const dy=(p.headSupport-chest.y)/reach;
+   along=v(-Math.sin(p.yaw),dy,-Math.cos(p.yaw));
+   const line=neck.sub(chest).normalize().lerp(along,down);
+   pointTo(bone.Chest,bone.Neck,pos(bone.Chest).add(line));
+  }
   const facing=v().fromArray(p.look).normalize();
   const faceYaw=Math.atan2(facing.x,facing.z);
   const pitch=-Math.asin(T.MathUtils.clamp(facing.y,-.70-.22*(p.drop||0),.7+.30*(p.faint||0)));
   const turn=qu().setFromEuler(new T.Euler(pitch,faceYaw,.024*p.weight-.12*p.recoil,'YXZ'));
   const half=(p.pelvisPitch?pelvis:yaw).clone().slerp(turn,.30);
   qWorld(bone.Neck,half.multiply(neckNeutral));
+  if(down){
+   const line=pos(bone.Head).sub(pos(bone.Neck)).normalize().lerp(along,down);
+   pointTo(bone.Neck,bone.Head,pos(bone.Neck).add(line));
+   turn.multiply(qu().setFromAxisAngle(Y,.39*down));
+  }
   qWorld(bone.Head,turn.multiply(headNeutral));
   // Lower the pelvis only enough for the real skinned model to reach its
   // supporting ankle. An immovable foot target alone still permits skating
@@ -130,12 +148,14 @@ export function createElevatorRig(source,color){
   for(let i=0;i<2;i++){
    const s=i===0?'r':'l';
    const footTarget=v().fromArray(p.feet[i]);
-   const kneeYaw=p.yaw+(p.footYaw[i]-p.yaw)*.53;
+   const delta=p.footYaw[i]-p.yaw;
+   const kneeYaw=p.yaw+(p.faint?Math.atan2(Math.sin(delta),Math.cos(delta)):delta)*.53;
    // In a supine pose the bend plane faces up, away from the ankle.
    const bend=p.pelvisPitch??0;
    const kneecap=v(Math.sin(kneeYaw)*Math.cos(bend),-Math.sin(bend),Math.cos(kneeYaw)*Math.cos(bend)).add(pos(bone['Thigh_'+s]));
    solve(bone['Thigh_'+s],bone['Shin_'+s],bone['Foot_'+s],footTarget,kneecap);
    const shoe=qu().setFromAxisAngle(Y,p.footYaw[i]).multiply(qu().setFromAxisAngle(Xaxis,p.footPitch[i]));
+   if(down)shoe.multiply(qu().setFromAxisAngle(Z,(i?.34:-.49)*down));
    qWorld(bone['Foot_'+s],shoe.multiply(feet[i]));
    const grip=p.handGrips[i],side=i===0?1:-1;
    const boxYaw=qu().setFromAxisAngle(Y,p.parcel.yaw);
@@ -145,7 +165,7 @@ export function createElevatorRig(source,color){
    const grasp=v(-side*.012,.012,-.051).applyQuaternion(boxYaw).add(hand);
    hand.addScaledVector(straight,-.062).lerp(grasp,grip);
    const aim=qu().setFromAxisAngle(Y,p.yaw+p.twist*.62);
-   const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield));
+   const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield),down);
    const palm=frame(hinge,forearm);
    const handle=qu().setFromAxisAngle(Y,p.yaw).multiply(qu().setFromAxisAngle(Xaxis,.69));
    const goal=boxYaw.multiply(qu().setFromAxisAngle(Xaxis,.12+p.parcel.tilt));
@@ -157,6 +177,12 @@ export function createElevatorRig(source,color){
    const relaxed=aim.clone().multiply(qu().setFromAxisAngle(Xaxis,1.39-.32*p.run+side*.205*p.beats));
    const hanging=1-Math.max(grip,p.steer,p.gestures[i],i?0:p.shield);
    palm.rotateTowards(relaxed,.34*hanging);
+   if(down){
+    // Once the forearm settles the wrist uncurls. Keep fingers running
+    // along the floor instead of dangling through it.
+    const flat=forearm.clone().setY(-.035).normalize();
+    palm.slerp(frame(v(0,-side,0),flat),down);
+   }
    qWorld(bone['Hand_'+s],palm.multiply(palms[i]));
    for(let f=2;f<=5;f++){
     for(let j=1;j<=3;j++){

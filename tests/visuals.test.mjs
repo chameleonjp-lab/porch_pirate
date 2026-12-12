@@ -10,7 +10,7 @@ import {loadGarage,roadVehicle} from '../src/render/traffic.mjs';
 import {vehicleProfiles} from '../src/render/realism.mjs';
 import {parcelModel,motorbikeModel} from '../src/render/props.mjs';
 import {createColorPop} from '../src/render/color-pop.mjs';
-import {VIEW} from '../src/render/doorcam.mjs';
+import {VIEW,porchFloor} from '../src/render/doorcam.mjs';
 
 // Test full model traversal and the shader inputs without requiring a GPU.
 // The drawing context here checks numeric inputs only, not raster quality.
@@ -224,5 +224,54 @@ test('the waist follows the spine through a faint and both knees bend upward on 
     assert.ok(foot.distanceTo(thigh)>.77,id+' folded leg '+side);
    }
   }
+ }
+});
+
+test('all eight dressed models settle on one level with head, waist, hands and heels supported',async()=>{
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const {DEVIL}=await import('../src/game/devil.mjs');
+ const bytes=await read('assets/models/porch-subject.glb');
+ const detailed=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ for(const id of Object.keys(TYPES)){
+  const actor=actorAt(id,TYPES[id].grab+.69,4),rig=dress(detailed,id);
+  const pose=act(samplePose(actor),actor,performanceFor(actor,{kit:DEVIL}),id==='cautious'?4.85:5.15);
+  rig.pose(pose);rig.root.updateMatrixWorld(true);
+  const [x,,z]=pose.hips,ground=porchFloor(x,z);
+  const pos=name=>rig.bone[name].getWorldPosition(new T.Vector3());
+  for(const name of ['Hips','Chest','Neck','Head','Foot_l','Foot_r']){
+   const p=pos(name);
+   assert.equal(porchFloor(p.x,p.z),ground,id+' on a stair at '+name);
+   assert.ok(p.y-ground<.25,id+' raised '+name);
+  }
+  assert.ok(Math.abs(pos('Head').y-pos('Hips').y)<.10,id+' arched back');
+  // Skin, hair, shoes and accessories are the actual surfaces the viewer sees.
+  // The suit includes the thighs, so split it along the long axis of the body.
+  const gap={waist:Infinity,back:Infinity,head:Infinity,hands:Infinity,heels:Infinity};
+  const v=new T.Vector3();
+  rig.root.traverseVisible(mesh=>{
+   if(!mesh.isMesh)return;
+   let parent=mesh;
+   while(parent&&!parent.isBone)parent=parent.parent;
+   const m=mesh.material.name;
+   const part=m==='Hands'?'hands':m==='Black outsole'?'heels':
+    parent?.name==='Head'?'head':parent?.name==='Chest'?'back':null;
+   if(!part&&m!=='Suit wool')return;
+   for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+    mesh.getVertexPosition(i,v);v.applyMatrix4(mesh.matrixWorld);
+    let key=part;
+    if(m==='Suit wool'){
+     const along=(v.x-x)*Math.sin(pose.yaw)+(v.z-z)*Math.cos(pose.yaw);
+     if(along>=.17)continue;
+     key=along<-.18?'back':'waist';
+    }
+    gap[key]=Math.min(gap[key],v.y-porchFloor(v.x,v.z));
+   }
+  });
+  for(const [part,metres] of Object.entries(gap)){
+   assert.ok(metres>-.015&&metres<(part==='back'?.036:.015),id+' '+part+' gap: '+metres);
+  }
+  rig.pose(samplePose(actor));
+  const hood=rig.root.getObjectByName('Folded hood');
+  if(hood)assert.equal(hood.scale.z,1);
  }
 });

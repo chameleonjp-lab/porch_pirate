@@ -2,11 +2,13 @@
 
 Run python tools/devil-reel.py <output directory> with Playwright WebKit
 installed. Feed the output directory to devil-audio.py for the sound edit.
+Add --landing for a silent daylight inspection clip at half speed instead.
 """
 import base64
 import functools
 import http.server
 from pathlib import Path
+import subprocess
 import sys
 import threading
 
@@ -14,6 +16,8 @@ from playwright.sync_api import sync_playwright
 
 repo = Path(__file__).resolve().parents[1]
 output = Path(sys.argv[1])
+landing = '--landing' in sys.argv[2:]
+count = 96 if landing else 116
 output.mkdir(exist_ok=True, parents=True)
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(repo))
 server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
@@ -36,10 +40,11 @@ with sync_playwright() as pw:
       const ui={scene:root,colorLayer:document.createElement('div'),reaction:document.createElement('div')};
       const screen=document.createElement('canvas');screen.width=screen.height=720;
       const g=screen.getContext('2d');
-      let a,plan;
-      window.choose=async id=>{
+      let a,plan,daylight;
+      window.choose=async ([id,landing])=>{
+        daylight=landing;
         a=actorAt(id,TYPES[id].grab+.69,4);
-        scene.setup({...daySpec(13),weather:'night'});
+        scene.setup({...daySpec(13),weather:daylight?'sunny':'night'});
         if(!await scene.ready)throw Error('Missing assets');
         plan=performanceFor(a,{kit:DEVIL});
         const r=outcome(a,DEVIL);scene.splash(a.local,'#000',0,r,r.spray.at);
@@ -57,6 +62,13 @@ with sync_playwright() as pw:
           }
           g.drawImage(c,0,0,720,720);g.restore();
         }
+        if(daylight){
+          g.fillStyle='#0b1225d9';
+          g.beginPath();g.roundRect(22,22,228,46,14);g.fill();
+          g.fillStyle='#fff';g.font='bold 21px monospace';
+          g.fillText('0'+(a.id==='cautious'?2:1)+'  0.5×  '+t.toFixed(2)+' s',39,52);
+          return screen.toDataURL('image/jpeg',.95);
+        }
         const grad=g.createRadialGradient(360,320,115,360,335,465);
         grad.addColorStop(0,'rgba(16,12,26,0)');grad.addColorStop(1,'rgba(9,1,11,.90)');
         g.fillStyle=grad;g.fillRect(0,0,720,720);
@@ -70,9 +82,15 @@ with sync_playwright() as pw:
       };
     }""")
     for i, actor in enumerate(['sprinter','cautious']):
-        page.evaluate('id=>choose(id)', actor)
-        for j in range(116):
-            data = page.evaluate('t=>draw(t)', j/20)
-            (output/f'{i*116+j:03d}.jpg').write_bytes(base64.b64decode(data.split(',')[1]))
+        page.evaluate('args=>choose(args)', [actor, landing])
+        for j in range(count):
+            data = page.evaluate('t=>draw(t)', 3.25+j/40 if landing else j/20)
+            (output/f'{i*count+j:03d}.jpg').write_bytes(base64.b64decode(data.split(',')[1]))
     browser.close()
 server.shutdown()
+
+if landing:
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-framerate','20',
+                    '-i',str(output/'%03d.jpg'),'-frames:v',str(count*2),'-an',
+                    '-c:v','libx264','-crf','21','-threads','3','-pix_fmt','yuv420p',
+                    '-movflags','+faststart',str(repo/'review/porch-landing-v3.mp4')],check=True)
