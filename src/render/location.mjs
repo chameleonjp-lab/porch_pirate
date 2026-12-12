@@ -108,8 +108,24 @@ export function locationArt(root){
  function person(p,guide){
   if(p.sink)return;
   shade(p.hips,.44,.117,.29);
-  if(p.faint)for(const point of [p.hips,p.chest,p.shoulder,p.head,...p.hands,...p.knees]){
-   shade(point,point===p.head?.204:.284,.15,.47*p.faint);
+  if(p.faint){
+   // Project contact shadows under the length of the body. Don't cast
+   // a dark silhouette from a raised arm before it gets near the floor.
+   const contact=(a,b,t,size)=>{
+    const point=a.map((v,i)=>v+(b[i]-v)*t);
+    const h=point[1]-porchFloor(point[0],point[2]);
+    const opacity=Math.max(0,Math.min(.7,1.12-2.8*h))*p.faint;
+    if(opacity)shade(point,size,size*.62,opacity);
+   };
+   contact(p.hips,p.shoulder,.12,.36);
+   contact(p.hips,p.shoulder,.77,.38);
+   contact(p.shoulder,p.head,1,.235);
+   for(let i=0;i<2;i++){
+    contact(p.shoulders[i],p.hands[i],.62,.225);
+    contact(p.shoulders[i],p.hands[i],1,.162);
+    contact(p.kneeStarts[i],p.knees[i],.52,.28);
+    contact(p.knees[i],p.feet[i],.56,.245);
+   }
   }
   for(const foot of p.feet){
    const h=foot[1]-porchFloor(foot[0],foot[2]);

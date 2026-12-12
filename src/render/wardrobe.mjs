@@ -252,9 +252,20 @@ export function dress(source,id){
   else if(/calfskin/.test(name)){m.color.set(pants);m.roughness=.74;}
  });
  const head=mount(bone.Head),emote=features(head,id);
- rig.face=head;headwear(head,id);outerwear(mount(bone.Chest),id);
+ rig.face=head;headwear(head,id);
+ const jacket=mount(bone.Chest);
+ outerwear(jacket,id);
+ const hood=jacket.getObjectByName('Folded hood');
+ const bag=id==='scooter'||id==='scout';
  const move=rig.pose;
- rig.pose=p=>{move(p);emote(p)};
+ rig.pose=p=>{
+  // Compress soft material between the shoulder blades and the ground.
+  // Recompute from rest every frame, including a seek back to walking.
+  const pressure=p.rest||0;
+  if(hood)hood.scale.z=1-.15*pressure;
+  if(bag)jacket.scale.z=1-.25*pressure;
+  move(p);emote(p);
+ };
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  rig.paint=ink.apply;
  return rig;

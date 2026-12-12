@@ -32,6 +32,8 @@ Day 11 の夜まで終えると、Day 12 からガレージで「悪魔」を100
 
 黒いゴキブリは62匹が体を這い、36匹が飛び、46匹が地面を走ります。[衣服の表面をたどる処理](../src/render/swarm.mjs)と[人物の動き](../src/animation/faint.mjs)が同じ時計で進みます。車では後席からドアの横へ、乗り物では車体から離れた位置へ移ります。悲鳴は発動から0.24秒後に始まり、3秒続きます。2.08秒後に人物だけをモザイクにして、虫を重ね直します。泡が出るのは3.26秒後、倒れ始めるのは3.94秒後です。そのまま気絶した状態で次の場面に切り替わります。
 
+気絶するときは玄関の段差を避け、膝を曲げてから腰と背中を順番に下ろします。[昼間のスロー再生](../review/porch-landing-v3.mp4)では、男女それぞれの倒れ方を半分の速さで確認できます。左上の秒数は発動からの経過時間です。作り直すには WebKit と FFmpeg を用意し、`python tools/devil-reel.py /tmp/porch-landing --landing` を実行します。動画はゲーム本体には含まれません。
+
 [確認動画](../review/devil.mp4)の前半は本編の3Dモデルで作った夜の場面です。後半には[本編で作成した共有画像](../review/devil-share.jpg)と12秒の専用曲が入ります。どちらも公開ファイルには含めません。動画と音声を作り直す場合は、Playwright の WebKit で `python tools/devil-reel.py /tmp/porch-frames` を実行し、続けて `python tools/devil-audio.py /path/to/cc0/sounds/players /tmp/porch-frames` を実行します。音声には NumPy、SciPy、rubberband を含む FFmpeg と Node.js が必要です。動画の音声から切り出した男女各72,000サンプルを24 kHzで保存します。
 
 ## ガレージと強化の確認

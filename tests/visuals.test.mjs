@@ -10,7 +10,7 @@ import {loadGarage,roadVehicle} from '../src/render/traffic.mjs';
 import {vehicleProfiles} from '../src/render/realism.mjs';
 import {parcelModel,motorbikeModel} from '../src/render/props.mjs';
 import {createColorPop} from '../src/render/color-pop.mjs';
-import {VIEW} from '../src/render/doorcam.mjs';
+import {VIEW,porchFloor} from '../src/render/doorcam.mjs';
 
 // Test full model traversal and the shader inputs without requiring a GPU.
 // The drawing context here checks numeric inputs only, not raster quality.
@@ -222,6 +222,88 @@ test('the waist follows the spine through a faint and both knees bend upward on 
     const knee=world('Shin_'+side),thigh=world('Thigh_'+side),foot=world('Foot_'+side);
     assert.ok(knee.y>Math.max(thigh.y,foot.y),id+' reversed knee '+side);
     assert.ok(foot.distanceTo(thigh)>.77,id+' folded leg '+side);
+   }
+  }
+ }
+});
+
+test('all eight dressed models settle on one level with head, waist, hands and heels supported',async()=>{
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const {DEVIL}=await import('../src/game/devil.mjs');
+ const bytes=await read('assets/models/porch-subject.glb');
+ const detailed=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ for(const id of Object.keys(TYPES)){
+  const actor=actorAt(id,TYPES[id].grab+.69,4),rig=dress(detailed,id);
+  const pose=act(samplePose(actor),actor,performanceFor(actor,{kit:DEVIL}),id==='cautious'?4.85:5.15);
+  rig.pose(pose);rig.root.updateMatrixWorld(true);
+  const [x,,z]=pose.hips,ground=porchFloor(x,z);
+  const pos=name=>rig.bone[name].getWorldPosition(new T.Vector3());
+  for(const name of ['Hips','Chest','Neck','Head','Foot_l','Foot_r']){
+   const p=pos(name);
+   assert.equal(porchFloor(p.x,p.z),ground,id+' on a stair at '+name);
+   assert.ok(p.y-ground<.25,id+' raised '+name);
+  }
+  assert.ok(Math.abs(pos('Head').y-pos('Hips').y)<.10,id+' arched back');
+  // Skin, hair, shoes and accessories are the actual surfaces the viewer sees.
+  // The suit includes the thighs, so split it along the long axis of the body.
+  const gap={waist:Infinity,back:Infinity,head:Infinity,
+   handsL:Infinity,handsR:Infinity,heelsL:Infinity,heelsR:Infinity};
+  const v=new T.Vector3();
+  rig.root.traverseVisible(mesh=>{
+   if(!mesh.isMesh)return;
+   let parent=mesh;
+   while(parent&&!parent.isBone)parent=parent.parent;
+   const m=mesh.material.name;
+   const part=m==='Hands'?'hands':m==='Black outsole'?'heels':
+    parent?.name==='Head'?'head':parent?.name==='Chest'?'back':null;
+   if(!part&&m!=='Suit wool')return;
+   for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+    mesh.getVertexPosition(i,v);v.applyMatrix4(mesh.matrixWorld);
+    let key=part;
+    if(part==='hands'||part==='heels'){
+     const side=(v.x-x)*Math.cos(pose.yaw)-(v.z-z)*Math.sin(pose.yaw);
+     key+=side>0?'L':'R';
+    }
+    if(m==='Suit wool'){
+     const along=(v.x-x)*Math.sin(pose.yaw)+(v.z-z)*Math.cos(pose.yaw);
+     if(along>=.17)continue;
+     key=along<-.18?'back':'waist';
+    }
+    gap[key]=Math.min(gap[key],v.y-porchFloor(v.x,v.z));
+   }
+  });
+  for(const [part,metres] of Object.entries(gap)){
+   assert.ok(metres>-.015&&metres<(part==='back'?.036:.015),id+' '+part+' gap: '+metres);
+  }
+  rig.pose(samplePose(actor));
+  const hood=rig.root.getObjectByName('Folded hood');
+  if(hood)assert.equal(hood.scale.z,1);
+ }
+});
+
+test('wrists sweep clear of shoulders and knees keep the same bend plane throughout a faint',async()=>{
+ const {act,performanceFor}=await import('../src/animation/performance.mjs');
+ const {DEVIL,devilTime}=await import('../src/game/devil.mjs');
+ const joints=['Forearm_l','Forearm_r','Hand_l','Hand_r','Shin_l','Shin_r'];
+ for(const id of ['sprinter','cautious','scooter','motorbike']){
+  const rig=dress(src,id);
+  for(const local of [TYPES[id].grab+.69,TYPES[id].dur-.1]){
+   const actor=actorAt(id,local,4,0,0,9),plan=performanceFor(actor,{kit:DEVIL});
+   const prev={};
+   for(let frame=-36;frame<=50;frame++){
+    const t=devilTime.fall+frame/60;
+    rig.pose(act(samplePose(actor),actor,plan,t));
+    rig.root.updateMatrixWorld(true);
+    for(const name of joints){
+     const point=rig.bone[name].getWorldPosition(new T.Vector3());
+     const q=rig.bone[name].getWorldQuaternion(new T.Quaternion());
+     if(prev[name]){
+      const label=id+' '+name+' at '+t;
+      assert.ok(q.angleTo(prev[name].q)<.35,label+' sudden rotation');
+      assert.ok(point.distanceTo(prev[name].point)<.135,label+' sudden displacement');
+     }
+     prev[name]={q,point};
+    }
    }
   }
  }
