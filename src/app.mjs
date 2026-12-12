@@ -4,7 +4,7 @@ import {DEVIL,DEVIL_DAY,DEVIL_RANK,dailyScore,devilAvailable} from './game/devil
 import {chooseColor,tintable} from './game/palette.mjs';
 import {colorPicker,colorShopLink} from './ui/paint-picker.mjs';
 import {dayPhoto,shareReport,shareHome} from './ui/share.mjs';
-import {progressStore,settleDay} from './save/progress.mjs';
+import {progressStore,settleDay,sameRun} from './save/progress.mjs';
 import {closeup} from './ui/closeup.mjs';
 import {canBurst,windowStart,windowEnd,pitDepth,pitExtra} from './render/excavation.mjs';
 import {chargedCount,popTimes,SECOND_BURST} from './game/paint-contact.mjs';
@@ -112,11 +112,13 @@ function openColors(shop){
   if(shop)openShop(message);
   else{closeModal();ui.paintPick.focus()}
  };
+ const displayed=data;
  const kit=tintable(selected)?selected:0;
  function apply(id,buy){
   if(phase!=='home'||modalType!=='colors'||buy&&!shop)return;
   let changed=false;
   data=progress.update(prev=>{
+   if(prev!==displayed)return prev;
    const next=buy?order(prev,'color',id):chooseColor(prev,id);
    changed=next!==prev;return next;
   });
@@ -167,6 +169,7 @@ function upgradePreview(lv,full){
 function openShop(message=''){
  if(phase!=='home')return;
  if(progress.read()!==data)setupHome();
+ const displayed=data;
  const lv=data.load,signal=data.antenna+1,full=lv===9;
  const body=[paragraph(L.balance+'　'+n(data.cash)+' pt')];body[0].className='points';
  if(progress.warning)body.push(paragraph(progress.warning));
@@ -208,6 +211,7 @@ function openShop(message=''){
     if(modalType!=='shop'||phase!=='home')return;
     let paid=false;
     data=progress.update(prev=>{
+     if(prev!==displayed)return prev;
      const next=order(prev,kind,i);paid=next!==prev;return next;
     });
     if(!paid){setupHome();openShop(L.check);return}
@@ -235,7 +239,7 @@ function start(){
  if(displayLost)return;
  if(phase!=='home'&&modalType!=='pause')return;
  if(phase==='home'&&(ui.begin.disabled||ui.dialog.open))return;
- if(modalType==='pause'&&progress.read().day!==day.n){
+ if(modalType==='pause'&&!sameRun(data,progress.read())){
   closeModal();setupHome();warn(L.refreshed);return;
  }
  if(phase==='home'&&progress.read()!==data){
@@ -330,7 +334,7 @@ function summary(){
  shown=total;
  let result;
  data=progress.update(prev=>{
-  result=settleDay(prev,day.n,total);return result.data;
+  result=settleDay(prev,day.n,total,data);return result.data;
  });
  const {credit,repeated,restored,atLimit}=result,grade=rank(total),next=nextGrade(total);
  const notice=restored?L.restored:atLimit?L.dayLimit:'';
@@ -436,7 +440,7 @@ function paintUI(as){
  document.body.classList.toggle('acting',phase==='resolve'&&!!talk);document.body.classList.toggle('report',phase==='summary');document.body.classList.toggle('watching',underway);ui.controls.hidden=!underway;ui.recapNote.hidden=phase!=='recap'||paused;
  ui.visit.textContent=periodLabel(ev.period);ui.day.textContent=dayLabel(String(day.n).padStart(2,'0'));ui.score.textContent=n(phase==='summary'?shown:dailyScore(outcomes));ui.cash.textContent=n(data.cash)+' pt';
  ui.phaseBadge.textContent=phase==='home'?L.phases[0]:phase==='recap'?L.phases[1]:phase==='resolve'?(talk?L.phases[2]:L.phases[3]):phase==='summary'?L.phases[4]:!as.length?L.phases[5]:a?.zone==='D'?L.phases[6]:L.phases[7];
- ui.pause.disabled=!underway;ui.speed.disabled=!underway;ui.speed.textContent=speed?L.fast:L.normal;ui.speed.setAttribute('aria-pressed',String(speed));ui.zoom.hidden=!data.zoom;ui.zoom.setAttribute('aria-pressed',String(zoomOn));ui.zoom.textContent=zoomOn?L.unzoom:'2× '+L.zoom;
+ ui.pause.disabled=!underway;ui.speed.disabled=!underway;ui.speed.textContent=speed?L.fast:L.normal;ui.speed.setAttribute('aria-pressed',String(speed));ui.zoom.hidden=!data.zoom;ui.zoom.setAttribute('aria-pressed',String(zoomOn));ui.zoom.textContent=zoomOn?L.unzoom:L.zoom;
 
  const prev=as.length? a?.signal??0:0;
  ui.signal.value=prev;ui.signalText.textContent=underway&&a?(prev===0?L.phases[3]:a.distance.toFixed(1)+' / '+a.limit+' m'):'—';
@@ -577,11 +581,15 @@ ui.kit.addEventListener('change',()=>{
 ui.zoom.addEventListener('click',()=>{zoomOn=!zoomOn;paintUI(actorsNow())});
 ui.sound.addEventListener('click',()=>{
  const sound=!data.sound;
- const saved=progress.update(prev=>({...prev,sound}));
+ let refreshed=false;
+ const saved=progress.update(prev=>{
+  refreshed=prev!==data;
+  if(phase!=='home'&&!sameRun(data,prev))return prev;
+  return {...prev,sound};
+ });
  // Keep the current day's loadout fixed even when another tab is in the garage.
  if(phase==='home'){
-  const changed=saved.day!==data.day||saved.cash!==data.cash;
-  data=saved;if(changed)setupHome();storageNotice();
+  data=saved;if(refreshed)setupHome();storageNotice();
  }else data={...data,sound};
  setSound();sounds.enable(sound&&!paused&&phase!=='home');
  if(sound&&selected===DEVIL&&phase!=='home')sounds.prepareTerror();

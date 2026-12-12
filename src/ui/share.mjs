@@ -239,10 +239,13 @@ export function shareReport(ui,photo,day,score,rank){
  status.className='share-status';area.append(image);
  const send=doc.createElement('button');send.className='send-photo';
  send.textContent=L.sharing[2];send.disabled=true;
- let current=true,objectURL,payload;
+ let current=true,objectURL,payload,waiting=true;
+ // Some mobile encoders never invoke their callback under memory pressure.
+ // Once the text fallback is enabled a late callback must not unlock a busy button.
+ const deadline=setTimeout(()=>ready(null),4000);
  const dispose=()=>{
   if(!current)return;
-  current=false;payload=null;
+  current=false;clearTimeout(deadline);payload=null;
   if(objectURL)URL.revokeObjectURL(objectURL);
   area.remove();
  };
@@ -250,18 +253,23 @@ export function shareReport(ui,photo,day,score,rank){
   if(!current||send.disabled)return;
   send.disabled=true;status.textContent='';
   try{
-   if(nav.share)await nav.share(payload??{text:message.text});
-   else{
-    await nav.clipboard.writeText(message.text);
-    if(current)status.textContent=L.sharing[7];
+   if(nav.share){
+    try{await nav.share(payload??{text:message.text});return}
+    catch(error){
+     // Only an unsupported payload may fall back to copy. A user cancelling
+     // their share sheet must never change the clipboard.
+     if(!current||!['TypeError','NotSupportedError'].includes(error?.name))throw error;
+    }
    }
+   await nav.clipboard.writeText(message.text);
+   if(current)status.textContent=L.sharing[7];
   }catch(error){
    if(current&&error?.name!=='AbortError')status.textContent=L.sharing[15];
   }finally{if(current)send.disabled=false}
  });
  function ready(blob){
-  if(!current)return;
-  send.disabled=false;
+  if(!current||!waiting)return;
+  waiting=false;clearTimeout(deadline);send.disabled=false;
   if(!blob?.size||!['image/jpeg','image/png'].includes(blob.type))return;
   try{
    objectURL=URL.createObjectURL(blob);

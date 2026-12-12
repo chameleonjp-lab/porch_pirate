@@ -371,3 +371,79 @@ test('a different day restored while paused cancels restart without counting ano
  assert.match(get('begin').textContent,/Day\s2/);
  assert.equal(raw,restored);assert.equal(starts,before);
 });
+
+async function auditHome(record){
+ if(get('dialog').open)modalButton('次の日の準備へ')?.click();
+ if(get('start').hidden){
+  if(!get('dialog').open)get('controls').click();
+  modalButton('ホームへ').click();
+ }
+ raw=JSON.stringify({v:3,day:12,cash:11700,owned:[0,5],sound:false,...record});
+ window.dispatchEvent(new Event('storage'));await Promise.resolve();
+ assert.equal(get('begin').disabled,false);
+}
+
+test('a same-day restore cannot be charged for a Devil the restored player never owned',async()=>{
+ await auditHome();
+ choose('kit',5);get('begin').click();
+ assert.ok(step(18,()=>!get('trigger').disabled));
+ get('trigger').click();assert.equal(get('score').textContent,'-10,000');
+ const restored=raw='[4,12,11700,344,64]';
+ window.dispatchEvent(new Event('storage'));
+ assert.ok(step(80,()=>get('dialog').open));
+ assert.equal(raw,restored);
+ assert.ok(get('dialogBody').children.some(e=>e.textContent.includes('復元')));
+});
+
+test('restarting cannot keep equipment removed by a same-day restore',async()=>{
+ await auditHome();choose('kit',5);get('begin').click();
+ get('controls').click();
+ const before=starts;
+ raw='[4,12,11700,0,64]';window.dispatchEvent(new Event('storage'));
+ modalButton('この日を最初から').click();await Promise.resolve();
+ assert.equal(starts,before);
+ assert.equal(get('start').hidden,false);
+ assert.equal(get('kit').value,'0');
+});
+
+test('sound change synchronizes equipment even if a replacement save has the same balance and day',async()=>{
+ await auditHome();choose('kit',5);
+ raw='[4,12,11700,0,0]';
+ get('sound').click();await Promise.resolve();
+ assert.equal(get('kit').value,'0');
+ assert.deepEqual(get('kit').children.map(e=>e.value),[0]);
+ get('begin').click();
+ assert.ok(step(18,()=>!get('trigger').disabled));
+ const before=effects.length;get('trigger').click();
+ assert.equal(effects.length,before+1);
+});
+
+test('stale purchase button cannot spend a different restored day’s balance before storage notification',async()=>{
+ await auditHome();
+ get('openShop').click();
+ const item=get('dialogBody').children.flatMap(g=>g.children.flatMap(r=>r.children))
+  .find(b=>b.attr['aria-label']?.startsWith('色の粉'));
+ const restored=raw='[4,2,8900,333,64]';
+ item.click();
+ modalButton('閉じる').click();
+ assert.equal(raw,restored);
+});
+
+test('a color confirmation is bound to the balance shown when the picker opened',async()=>{
+ await auditHome();
+ get('openShop').click();
+ get('dialogBody').children.find(e=>e.className==='colorShop').click();
+ const choices=get('dialogBody').children.find(e=>e.className==='paintChoices');
+ choices.children[1].click();
+ const restored=raw='[4,2,8900,333,64]';
+ get('dialogActions').children[0].click();
+ modalButton('閉じる').click();
+ assert.equal(raw,restored);
+});
+
+test('zoom and the pause menu describe the same lens without promising a fixed 2x magnification',async()=>{
+ await auditHome({zoom:true});
+ get('begin').click();get('controls').click();
+ assert.equal(get('zoom').textContent,modalButton('ズーム').textContent);
+ modalButton('ホームへ').click();await Promise.resolve();
+});

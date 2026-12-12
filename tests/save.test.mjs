@@ -113,3 +113,18 @@ test('at the day limit, replays can improve the best but do not repeatedly pay o
  assert.equal(second.data.day,day);assert.equal(second.data.cash,250);
  assert.equal(second.data.bestV2,500);
 });
+
+test('keep legitimate same-day upgrades but never charge a replacement save',()=>{
+ const start={...initial(),day:12,cash:12000,load:4,antenna:1,pit:true,guide:true,zoom:true,decoy:1,owned:[0,5],colorMask:3};
+ for(const change of [{load:3},{antenna:0},{decoy:0},{pit:false},{guide:false},{zoom:false},
+  {owned:[0]},{colorMask:1},{cash:2500}]){
+  const restored={...start,...change};
+  const result=settleDay(restored,12,-10000,start);
+  assert.equal(result.restored,true,JSON.stringify(change));assert.equal(result.data,restored);
+ }
+ const bought=order(start,'kit',1);
+ const result=settleDay({...bought,paint:2,sound:false},12,1700,start);
+ assert.equal(result.data.cash,12450);
+ assert.equal(result.data.day,13);assert.equal(result.data.paint,2);
+ assert.deepEqual(result.data.owned,[0,1,5]);
+});
