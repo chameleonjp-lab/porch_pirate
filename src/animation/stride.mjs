@@ -1,7 +1,7 @@
 // A footfall schedule is sampled in world space. Replay, slow motion, audio
 // and the renderer can seek independently without advancing a second clock.
 import {TYPES,isRider,onMotorbike} from '../game/cast.mjs';
-import {VIEW,DOOR,OWN_CAR,parcelAt,porchFloor,project} from '../render/doorcam.mjs';
+import {VIEW,DOOR,PORCH,OWN_CAR,parcelAt,porchFloor,project} from '../render/doorcam.mjs';
 export const sat=t=>Math.max(0,Math.min(1,t));
 export const smooth=t=>sat(t)**2*(3-2*sat(t));
 export const lerp=(a,b,t)=>a+(b-a)*t;
@@ -15,10 +15,13 @@ const PI=Math.PI,ankle=.0755;
 const leftEdge=OWN_CAR[0]+.96+.525;
 function steerClear(root,yaw){
  const d=root[0]-leftEdge,w=.44;
- if(d>=w)return {root,yaw};
+ // Release the driveway clearance continuously once past the bumper.
+ // The street arc starts on the original tangent, outside the parked car.
+ if(d>=w||root[2]<=-1.88)return {root,yaw};
+ const clear=smooth((root[2]+1.88)/1.25);
  const u=Math.max(0,(d+w)/(2*w));
- root[0]=leftEdge+w*u*u;
- return {root,yaw:Math.atan2(Math.sin(yaw)*u,Math.cos(yaw))};
+ root[0]=lerp(root[0],leftEdge+w*u*u,clear);
+ return {root,yaw:Math.atan2(Math.sin(yaw)*lerp(1,u,clear),Math.cos(yaw))};
 }
 const styles={
  // step seconds in / out / running / pelvis sway / head turn / arm swing
@@ -147,10 +150,31 @@ function pathFor(a,slot){
   const {root,yaw}=path(style==='pose'?leanIn:stop?arrive:pivot?time+(time-go>.34?.125:.041):time+duration*.46);
   const wide=style==='pose'?.179:stop?.128:pivot?.112:lerp(.082,.069,speed);
   const at=offset(root,yaw,wide*k,0,style==='pose'?.018+k*(crew?-.115:.091):stop?.051+k*.024:pivot?-.004:-.011);
-  if(pivot)at[0]+=turnSign*(time-go>.34?.029:-.066);
+  if(pivot){
+   at[0]+=turnSign*(time-go>.34?.029:-.104);
+   if(time-go<.34)at[2]-=.035;
+  }
+  // Reserve space on the correct side of the pelvis through toe-off.
+  // In particular the approach from a parked bike ends diagonally.
+  if(!pivot&&!stop&&!pass&&time<arrive){
+   for(const t of [time,Math.min(arrive,time+duration)]){
+    const {root:r,yaw:h}=path(t),c=Math.cos(h),s=Math.sin(h);
+    const side=k*((at[0]-r[0])*c-(at[2]-r[2])*s);
+    const correction=k*Math.max(0,.073-side);
+    at[0]+=correction*c;at[2]-=correction*s;
+   }
+  }
+  // Keep the contact patch away from a riser. A heel that lands right
+  // on an edge can otherwise cross it as the shoe rolls forward.
+  if(!stop&&Math.abs(at[0]-PORCH.x)<PORCH.laneHalf){
+   for(const z of [PORCH.stepOne,PORCH.stepTwo,PORCH.deckStart]){
+    const d=at[2]-z;
+    if(Math.abs(d)<.061)at[2]=z+(d<0?-.061:.061);
+   }
+  }
   at[1]=porchFloor(at[0],at[2]);
   const surface=shoeSurface(at);
-  const pitch=stop||pivot?0:lerp(-.155,-.044,speed);
+  const pitch=stop||pivot?0:style==='backstep'?.091:lerp(-.155,-.044,speed);
   tracks[i].push({time,release:time+duration,at,yaw:yaw+.025*k,style,pitch,dt,jog,speed,surface,ordinal,i,
    weight:stop?.72:pivot?.58:walking&&cautious?.68:1});
  }
@@ -166,10 +190,12 @@ function pathFor(a,slot){
     step((j&1)^outside,time,j===-2?.412:gap,j<-2?.28:0,j>=-1?'pose':'approach',j+count);
    }
    tracks[1-outside].at(-1).release=back-.033;
-   tracks[outside].at(-1).release=back+.35;
-   for(let j=0;j<4;j++){
-    const time=back+(j+1)*(arrive-back)/4;
-    step((1-outside)^(j&1),time,.327,0,j>=2?'stop':'backstep',count+1+j);
+   // The companion retreats almost twice as far as the carrier.
+   const backSteps=crew?6:4,interval=(arrive-back)/backSteps;
+   tracks[outside].at(-1).release=back+interval*1.06;
+   for(let j=0;j<backSteps;j++){
+    const time=back+(j+1)*interval;
+    step((1-outside)^(j&1),time,interval,0,j>=backSteps-2?'stop':'backstep',count+1+j);
    }
   }else for(let j=-n-7;j<=0;j++){
    const time=arrive+j*dt+(j===-1?dt*.34:0);
@@ -186,12 +212,27 @@ function pathFor(a,slot){
   tracks[outside].at(-1).release=go+.752;
   let time=go+.733;
   for(let j=0;time<b.dur+12;j++){
-   const power=rider?0:run*(b.car?1-smooth((time-entry+.97)/.66):1);
    const before=path(time).root,after=path(time+.27).root;
    const speed=Math.hypot(after[0]-before[0],after[2]-before[2])/.27;
+   const power=rider?0:run*smooth((speed-1.28)/.79);
    const dt=Math.min(jog?.37:exit,Math.max(.305,lerp(.655,jog?.991:.866,power)/Math.max(.1,speed)))*(1+.031*Math.sin(j*2.23+route*.91+slot)+.028*(j%2-.5));
    step((1-outside)^(j&1),time,dt,power,'stride',n+5+j);
    time+=dt;
+  }
+ }
+ // Place the turning foot looking into the turn. If the body would
+ // out-turn it, swivel about the inside heel or the outside toe.
+ if(!pass)for(const track of tracks)for(const step of track){
+  if(step.style!=='pivot'&&step.style!=='stop')continue;
+  const start=path(step.time).yaw,end=path(step.release).yaw;
+  if(step.style==='pivot'&&step.time<go+.34){
+   step.yaw=start+angle(start,end)*.30;
+   step.heel=true;
+  }
+  const delta=angle(step.yaw,end);
+  if(Math.abs(delta)>.59){
+   step.swivel=delta-Math.sign(delta)*(step.heel?.42:.56);
+   step.swivelAt=Math.max(go,step.time)+.035;
   }
  }
  const all=tracks.flat().sort((a,b)=>a.time-b.time);
@@ -206,24 +247,40 @@ function trajectory(a,slot){
  }
  return cache.get(key);
 }
-function footAt(track,t){
+// A chord between distant footprints cuts across the other leg on a bend.
+// Guide only the raised shoe around the hip. Leave contact points untouched.
+export function guideSwing(foot,root,yaw,i,air){
+ const c=Math.cos(yaw),s=Math.sin(yaw),k=2*i-1;
+ const side=k*((foot[0]-root[0])*c-(foot[2]-root[2])*s);
+ const shift=k*(Math.max(.107,Math.min(.166,side))-side)*smooth(air/.72);
+ foot[0]+=shift*c;foot[2]-=shift*s;
+ return foot;
+}
+function footAt(track,t,root,facing){
  const idx=Math.max(0,track.findLastIndex(e=>e.time<=t));
  const s=track[idx],n=track[idx+1]??s;
  const time=t-s.time;
  const swing=t>s.release&&n!==s;
- const roll=['stop','pose'].includes(s.style)?0:s.style==='pivot'?.29:lerp(.35,.58,s.speed);
- let at=s.at,yaw=s.yaw,pitch,lift=0;
+ const roll=s.heel?-.164:s.swivel?.235:['stop','pose'].includes(s.style)?0:s.style==='pivot'?.29:lerp(.35,.58,s.speed);
+ let at=s.at,yaw=s.yaw,pitch,lift=0,air=0;
+ const swivel=s.swivel?smooth((t-s.swivelAt)/(s.release-s.swivelAt)):0;
+ if(swivel){
+  yaw+=s.swivel*swivel;
+  const pivot=s.heel?-.09:.20;
+  at=offset(offset(at,s.yaw,0,0,pivot),yaw,0,0,-pivot);
+ }
  if(!swing){
-  pitch=s.pitch*(1-smooth(time/(s.dt*.18)))+roll*smooth(1-(s.release-t)/(s.dt*.31));
+  pitch=s.pitch*(1-smooth(time/(s.dt*.18)))+roll*(s.swivel?swivel:smooth(1-(s.release-t)/(s.dt*.31)));
  }else{
   // Start with the heel tucked up behind the body. During recovery the
   // knee leads the ankle forward, then the shoe opens to the next heel strike.
   const u=sat((t-s.release)/(n.time-s.release)),power=Math.max(s.speed,n.speed);
   const pivot=n.style==='pivot',flight=Math.sin(PI*u);
   const jogging=s.jog&&power>.25;
+  if(!pivot&&s.style!=='pivot')air=flight;
   const f=jogging?smooth((u-.058)/.878):smooth(u**(1.05+power*.14));
-  yaw=yawMix(s.yaw,n.yaw,smooth(u));
-  at=mix(s.at,n.at,f);
+  yaw=yawMix(yaw,n.yaw,smooth(u));
+  at=mix(at,n.at,f);
   const side=(s.i*2-1)*flight*(pivot?.052:s.style==='pivot'?.053:.024);
   at=offset(at,yaw,side,0,-power*(jogging?.123:.141)*Math.sin(2*PI*u)*flight);
   if(pivot&&s.style==='stop'&&Math.abs(angle(s.yaw,n.yaw))>2.05){
@@ -232,7 +289,7 @@ function footAt(track,t){
    const radius=(s.i?-1:1)*.216*flight**1.6/Math.max(.12,Math.hypot(dx,dz));
    at[0]-=dz*radius;at[2]+=dx*radius;
   }
-  lift=flight*((pivot?.053:.066)+power*(jogging?.142+.074*Math.cos(PI*u):.163+.108*Math.cos(PI*u)));
+  lift=flight*((pivot?.072:.066)+power*(jogging?.142+.074*Math.cos(PI*u):.163+.108*Math.cos(PI*u)));
   pitch=lerp(roll,n.pitch,smooth(u))+(pivot?.115:.265+.38*power)*Math.sin(2*PI*u)*flight*(u>.5?1-(jogging?.69:.54)*power:1);
   // Clear the risers on the porch without snapping to their discontinuous heights.
   if(n.at[1]>s.at[1])at[1]=lerp(s.at[1],n.at[1],smooth(u*1.95));
@@ -241,15 +298,26 @@ function footAt(track,t){
  const pivot=pitch<0?-.09:.20;
  const h=ankle*Math.cos(pitch)+pivot*Math.sin(pitch);
  const z=ankle*Math.sin(pitch)+pivot*(1-Math.cos(pitch));
- return {foot:offset(at,yaw,0,h+lift,z),yaw,pitch,planted:!swing&&Math.abs(pitch)<1e-6,contact:!swing,support:swing?smooth(1-(n.time-t)/.089):1,step:s};
+ const foot=offset(at,yaw,0,h+lift,z);
+ if(air)guideSwing(foot,root,facing,s.i,air);
+ return {foot,yaw,pitch,planted:!swing&&Math.abs(pitch)<1e-6,contact:!swing,support:swing?smooth(1-(n.time-t)/.089):1,step:s};
 }
 export function stride(a,slot=0){
  const info=trajectory(a,slot),{path,tracks,all,pass,arrive,go,entry,b}=info;
  const t=a.local,{root,yaw,heading,sitting=0}=path(t);
  let walk=pass?1:t<arrive?1-smooth((t-arrive+.43)/.43):smooth((t-go)/.53)*(b.car?1-smooth((t-entry+.86)/.68):1);
  if(a.id==='duo'&&t<arrive)walk*=1-smooth((t-2.64)/.49)*(1-smooth((t-5.47)/.38));
- const run=pass?0:a.id==='duo'&&t<arrive?.58*walk:a.id==='runner'&&t<arrive?1-smooth((t-arrive+.64)/.54):info.run*smooth((t-go-.32)/.42)*(b.car?1-smooth((t-entry+.97)/.66):1);
- const legs=tracks.map(track=>footAt(track,t));
+ // Blend at the speed of the current route. A backward step after the
+ // close-up is a walk even though the incoming pair approached at a jog.
+ const ahead=path(t+.12),behind=path(t-.12);
+ const speed=Math.hypot(ahead.root[0]-behind.root[0],ahead.root[2]-behind.root[2])/.24;
+ const run=t<arrive?(a.id==='duo'&&t<3.13?.48*walk:a.id==='runner'?1-smooth((t-arrive+.64)/.54):0):
+   info.run*smooth((speed-1.28)/.79)*smooth((t-go-.32)/.42)*(b.car?1-smooth((t-entry+.97)/.66):1);
+ const legs=tracks.map(track=>footAt(track,t,root,yaw));
+ // Look into a curve before the hips arrive. Only predict while travelling
+ // so that a stop, a look around or a seated pose keeps its own timing.
+ const lead=walk*(1-sitting)*Math.max(-.46,Math.min(.46,angle(yaw,ahead.yaw)));
+ const lean=walk*(1-sitting)*Math.max(-.066,Math.min(.066,angle(behind.yaw,ahead.yaw)*speed*.044));
  const j=Math.max(0,all.findLastIndex(s=>s.time<=t)),now=all[j],next=all[j+1]??now;
  const q=sat((t-now.time)/Math.max(.001,next.time-now.time));
  const phase=PI*(now.i+q);
@@ -266,9 +334,10 @@ export function stride(a,slot=0){
   floor=all[0].at[1];
   for(let i=1;i<all.length&&all[i].time<=arrive;i++){
    const h=all[i].at[1]-all[i-1].at[1];
-   if(h)floor+=h*smooth((t-all[i].time+.032)/.231);
+   if(h)floor+=h>0?h*smooth((t-all[i].time+.032)/.231):
+    h*smooth((t-all[i].time+.225)/.25);
   }
  }
  if(b.car&&t>entry-.29)floor=lerp(floor,.047,smooth((t-entry+.29)/.32));
- return {root,yaw,heading,sitting,walk,run,legs,phase,rise,weight,beats,drive,floor,info};
+ return {root,yaw,heading,sitting,walk,run,legs,lead,lean,phase,rise,weight,beats,drive,floor,info};
 }

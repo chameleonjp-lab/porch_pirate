@@ -4,10 +4,11 @@ import {TYPES} from '../game/cast.mjs';
 import {sceneLines} from '../audio/reactions.mjs';
 import {knockout} from './knockout.mjs';
 import {surrender} from './patrol.mjs';
-import {samplePose} from './pickup.mjs';
+import {curbPath,travelPose,followRoute} from './travel.mjs';
 import {smooth,angle,mix,lerp,offset} from './stride.mjs';
 import {porchFloor} from '../render/doorcam.mjs';
 
+export {travelPose};
 export function encounterPlan(kit,sex,at=0){
  const words=sceneLines(kit,sex),cue=timeFor(kit);
  return {kit,kind:'encounter',key:sex+'-'+kit,delay:at+words.second,
@@ -29,49 +30,10 @@ function blend(p,b,u){
  for(const key of ['hands','elbows','shoulders','feet','kneeStarts','knees'])p[key]=p[key].map((v,i)=>mix(v,b[key][i],u));
  for(const key of ['gestures','footYaw','handGrips','footPitch'])p[key]=p[key].map((v,i)=>v+u*angle(v,b[key][i]));
  for(const key of ['yaw','run','walk','beats','prone','pelvisPitch','hipTurn','twist','weight','rest','faint'])p[key]=(p[key]||0)+u*angle(p[key]||0,b[key]||0);
+ if(u===1)for(const key of ['support','contact','planted'])p[key]=b[key];
  return p;
 }
-// Reuse the original stance cycle in a new local basis. Each stride
-// turns toward the street with the carrier rather than sliding sideways.
 export const stopZ=r=>r.pair?-1.22:Math.min(-2.49,r.z-2.51);
-export function travelPose(x,z,yaw,t,walk=false,progress=null){
- const p=samplePose({id:walk?'cautious':'sprinter',route:3,local:(walk?4.38:4.03)+t},0,{empty:true});
- const original=p.hips.slice(),delta=yaw-p.yaw;
- function point(v){
-  const dx=v[0]-original[0],dz=v[2]-original[2];
-  return [x+dx*Math.cos(delta)+dz*Math.sin(delta),v[1]-porchFloor(original[0],original[2])+porchFloor(x,z),z+dz*Math.cos(delta)-dx*Math.sin(delta)];
- }
- for(const key of ['hips','chest','shoulder','head'])p[key]=point(p[key]);
- for(const key of ['hands','elbows','feet','shoulders','knees','kneeStarts'])p[key]=p[key].map(point);
- p.yaw=yaw;p.look=[Math.sin(yaw),-.09,Math.cos(yaw)];p.forward=p.look.slice();
- p.footYaw=p.footYaw.map(v=>v+delta);p.steps=[];p.gestures=[0,0];p.shield=0;
- if(walk&&progress){
-  const {length,u,heading,pace=.55}=progress;
-  const count=Math.max(3,Math.round(length/pace)+1),phase=u*count;
-  const stride=length/(count-1);
-  // A step spans one interval, then the same shoe stays planted for the next.
-  for(let i=0;i<2;i++){
-   const j=Math.floor((phase-i)/2)*2+i;
-   const v=Math.max(0,Math.min(1,phase-j)),k=2*i-1;
-   const d0=stride*Math.max(0,j-1),d1=stride*Math.min(count-1,j+1);
-   const reach=lerp(d0,d1,smooth(v))-u*length;
-   const spread=smooth((u-.79)/.21),lift=Math.sin(Math.PI*v);
-   const foot=offset([x,0,z],heading,k*(.116+.037*spread),0,reach);
-   const stop=offset([x,0,z],yaw,k*.172,0,.083*k);
-   const f=mix(foot,stop,spread);
-   f[1]=porchFloor(f[0],f[2])+.0755+.136*lift;p.feet[i]=f;
-   p.footPitch[i]=.27*Math.sin(2*Math.PI*v);p.footYaw[i]=heading+angle(heading,yaw)*spread+.09*k;
-   p.knees[i]=offset(p.hips,yaw,.157*k,-.42,.14+.152*lift+reach*.34);
-   const wave=Math.sin(phase*Math.PI)*k*(1-spread);
-   p.hands[i]=offset(p.shoulder,yaw,k*.292,-.522+.039*wave,.061+.208*wave);
-   p.elbows[i]=offset(p.shoulder,yaw,k*.31,-.258,-.083+.11*wave);
-  }
-  const dy=porchFloor(x,z)+.94+.028*Math.sin(Math.PI*(phase%1))-p.hips[1];
-  for(const v of [p.hips,p.shoulder,p.chest,p.head,...p.shoulders,...p.hands,...p.elbows,...p.kneeStarts])v[1]+=dy;
-  p.yaw=yaw;p.twist=.043*Math.sin(phase*Math.PI);p.hipTurn=-p.twist*.6;
- }
- return p;
-}
 export function arrestRoute(spot){
  const x=spot.x,z=Math.min(spot.z,2.5);
  if(spot.outside)return {x:x+(spot.pair?.61:0),z,dir:1,pair:spot.pair};
@@ -199,16 +161,30 @@ function chase(p,a,plan,t,reduced,peer){
   const Z=ghost?z-along-radius*Math.sin(corner):lerp(z,r.z,fraction);
   const yaw=ghost?dir*(Math.PI-corner):spot.outside?.91:Math.atan2(stageX-x,r.z-z);
   let sprint=travelPose(X,Z,yaw,onFoot?go:u);
+  const at=curbPath(x,z,dir,toCurb,radius);
+  if(!ghost){
+   // A short sideways shuffle can keep facing the officers. Compute
+   // footprints on the actual line even when it differs from the gaze.
+   const dx=stageX-x,dz=r.z-z,length=Math.hypot(dx,dz);
+   const lateral=dx*Math.cos(yaw)-dz*Math.sin(yaw);
+   const line=d=>({x:x+dx*d/(length||1),z:z+dz*d/(length||1),yaw});
+   const shuffle=Math.abs(lateral)>.12;
+   followRoute(sprint,{length,u:fraction,at:line,heading:yaw,mirror:shuffle&&lateral<0,pace:shuffle?.21:.55},true);
+  }else if(onFoot&&u<strideTime){
+   followRoute(sprint,{length:pace,u:smooth(walk),heading:yaw,pace:.47,at},true);
+  }else{
+   const dash=onFoot?{distance:4.48*escape,at:d=>at(pace+d),pace:1.08}:
+    {distance,at,pace:.82};
+   followRoute(sprint,dash);
+  }
   if(onFoot&&go<.47){
-   const steps=travelPose(X,Z,yaw,u,true,{length:pace,u:walk,heading:yaw,pace:.47});
    const glance=smooth((u-1.28)/.44)*(1-smooth((u-3.01)/.56));
-   const gaze=yaw+dir*1.12*glance;
-   steps.look=[Math.sin(gaze),.08*glance,Math.cos(gaze)];
-   steps.twist+=dir*.27*glance;
+   const gaze=yaw+dir*1.12;
+   sprint.look=mix(sprint.look,[Math.sin(gaze),.08*glance,Math.cos(gaze)],glance);
+   sprint.twist+=dir*.27*glance;
    const arm=dir>0?0:1;
-   steps.hands[arm]=mix(steps.hands[arm],offset(steps.shoulder,yaw,-dir*.33,.16,.20),glance);
-   steps.gestures[arm]=glance;
-   sprint=blend(steps,sprint,smooth(go/.47));
+   sprint.hands[arm]=mix(sprint.hands[arm],offset(sprint.shoulder,yaw,-dir*.33,.16,.20),glance);
+   sprint.gestures[arm]=glance;
   }
   blend(q,sprint,smooth(u/.32));q.expression.blink=0;
   if(!ghost&&t>cue.stop-.22){
