@@ -1,3 +1,4 @@
+import {leanWithVehicle} from './rider-fit.mjs';
 import {sceneAge} from '../animation/pit-sequence.mjs';
 import {sentence} from '../audio/story.mjs';
 import {makeSquad} from './squad.mjs';
@@ -96,7 +97,7 @@ export function makeScene(root,onDisplayChange){
   const appearance=costume(id);
   if(!rig||rig.model!==appearance.id||rig.color!==appearance.color){
    rig?.dispose();
-   rig=dress(source,appearance.id,appearance.color);
+   rig=dress(source,appearance.id,appearance.color,id);
    avatars.set(id,rig);world.add(rig.root);
   }
   return rig;
@@ -188,10 +189,11 @@ export function makeScene(root,onDisplayChange){
    garage.suv.paint({outside:groups.mycar&&mark.color,hits:groups.mycar,seed:spray?.seed,ms:elapsed,night});
    stage.car(own.position.toArray(),true);
   }
-  const showBox=(p,shade)=>{
+  const showBox=(p,shade,rider)=>{
    const time=elapsed/1000;
    const opening=ko?smooth((time-loveTime.open)/.22)*(1-smooth((time-loveTime.release)/.34)):0;
    packageBox.root.visible=true;packageBox.update(p,params.decoy||0,shade,opening);
+   if(rider?.board)leanWithVehicle(packageBox.root,rider.board,rider.steer);
    stage.parcel(p);
   };
   packageBox.root.visible=false;
@@ -209,7 +211,9 @@ export function makeScene(root,onDisplayChange){
   if(params.passer)placeActor('passer',bystanderPose(params.passer),groups.passer,false,1);
   for(let i=0;i<Math.min(1,actors.length);i++){
    if(actors[i].entered===false)continue;
-   const a={...actors[i],model:costume(actors[i].id).id};
+   const actor=actors[i];
+   const a=actor.model?actor:{...actor,model:costume(actor.id).id,
+    driverModel:TYPES[actor.id].car?costume(actor.id==='duo'?'dj':'partner').id:undefined};
    const age=params.plan?params.actTime:Infinity;
    if(mark&&!mark.toss&&Number.isFinite(params.plan?.release))mark.toss=trajectory(a,params.plan,params.reduced);
    const empty=!!mark?.toss&&age>=mark.toss.at;
@@ -294,7 +298,7 @@ export function makeScene(root,onDisplayChange){
     swarm.update(rig,p,spray?.at??p.parcel.center,elapsed/1000,params.reduced);
    }
    if(empty)showBox(tossed(mark.toss,age),shade);
-   else if(p.keepCabinBox||p.parcel.visible&&(!a.inCar||duo))showBox(p.parcel,shade);
+   else if(p.keepCabinBox||p.parcel.visible&&(!a.inCar||duo))showBox(p.parcel,shade,p);
    else if(a.inCar&&duo&&!mark?.toss){
     // Even after the ordinary reaction has ended the empty box stays in the car.
     const drop=smooth((age-(params.plan?.kit===3?1.16:.32))/.51);

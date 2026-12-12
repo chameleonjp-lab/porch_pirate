@@ -1,3 +1,4 @@
+import {isWoman,isFull} from '../game/cast.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 import {noise} from './realism.mjs';
 import {smooth} from '../animation/stride.mjs';
@@ -30,8 +31,7 @@ const faces={
  partner:[.88,.006,-.002,.004,'#775035','#271b16'],
  passer:[.86,.005,.001,.003,'#678179','#48271b']
 };
-export const isWoman=id=>['beret','wrap','courier','runner','cautious','scooter','partner','impostor','passer'].includes(id);
-export const isFull=id=>['ranger','wrap','cruiser','scout','boss','impostor'].includes(id);
+export {isWoman,isFull} from '../game/cast.mjs';
 const beard=new Set(['ranger','retro','sprinter','car_team','boss','scout','duo','dj','cruiser']);
 const bell=x=>Math.exp(-x*x);
 
@@ -121,7 +121,7 @@ export function shapeSkin(o,id,skin){
     Math.max(smooth((line-y+.007)/.015),whisker)*(.61+.18*noise(i,43)):0;
   c.setXYZ(i,r*(1-shade)+dark.r*shade,g*(1-shade)+dark.g*shade,b*(1-shade)+dark.b*shade);
   const arc=x+Math.sign(x)*Math.max(0,.124-z)*.53;
-  uv[i*2]=Math.min(1,Math.max(0,.5+arc*2300/512));
+  uv[i*2]=z<.02?0:Math.min(1,Math.max(0,.5+arc*2300/512));
   uv[i*2+1]=Math.min(1,Math.max(0,(y-1.44)*2300/512));
  }
  geom.setAttribute('uv',new T.BufferAttribute(uv,2));geom.computeVertexNormals();

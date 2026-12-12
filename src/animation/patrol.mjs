@@ -1,3 +1,4 @@
+import {bodyFor,isFull} from '../game/cast.mjs';
 import {exitSpot} from './pit-sequence.mjs';
 import {patrolTime as cue} from '../game/patrol.mjs';
 import {CAM,VIEW,PORCH,porchFloor} from '../render/doorcam.mjs';
@@ -41,7 +42,7 @@ export function surrender(p,a,plan,t,reduced,peer=false){
  const yaw=p.yaw+angle(p.yaw,side*.91)*leave;
  const turn=yaw+angle(yaw,side*1.58)*kneel;
  const pitch=-.15*shock+.19*kneel+1.38*lay;
- const broad=['boss','scout','cruiser','impostor'].includes(a.id);
+ const broad=isFull(bodyFor(a,peer));
  const hips=mix(p.hips,[x-side*.26*lay,ground+lerp(.965-.52*kneel,broad?.26:.19,lay),z],leave);
  const local=(dx,y,dz)=>offset(hips,turn,dx,y,dz);
  const shoulder=mix(p.shoulder,local(0,.493*Math.cos(pitch),.493*Math.sin(pitch)),leave);

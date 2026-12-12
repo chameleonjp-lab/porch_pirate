@@ -17,7 +17,7 @@ import {faint,terrorPlan} from './faint.mjs';
 import {sinkAt,pitDepth,pitExtra} from '../render/excavation.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
 import {readings} from '../audio/dialogue.mjs';
-import {TYPES,isRider} from '../game/cast.mjs';
+import {TYPES,isRider,isFull,isWoman,bodyFor} from '../game/cast.mjs';
 import {CAM,VIEW,OWN_CAR,porchFloor} from '../render/doorcam.mjs';
 import {smooth,lerp,mix,angle,offset} from './stride.mjs';
 
@@ -33,7 +33,7 @@ export function performanceFor(a,cue,turn=0,override){
  return withStory(a,planFor(a,cue,turn,override));
 }
 function planFor(a,cue,turn,override){
- const sex=['runner','impostor','cautious','scooter','partner','passer'].includes(a.id)?'f':'m';
+ const sex=isWoman(bodyFor(a))?'f':'m';
  if(isScene(cue)){
   const plan=encounterPlan(cue.kit,sex);
   return {...cue,...plan,release:a.inCar?Infinity:plan.release,load:a.load};
@@ -209,7 +209,7 @@ function rawPose(p,a,plan,t,reduced=false,peer=false){
  const pitchHead=lerp(Math.asin(Math.max(-1,Math.min(1,p.look[1]))),elevation,move)+.31*react+
    (shout?.146:0)*gest-.17*beat+.084*panicWave*Math.cos(16*t)-.67*gazeDown-.44*fold-.60*drop;
  const look=headDir(yawHead,Math.min(.64,Math.max(-1.15,pitchHead)));
- const widen=['scout','boss','impostor','cruiser'].includes(a.id)?.047:0;
+ const widen=isFull(bodyFor(a,peer))?.047:0;
  const free=protest||shout||panic||angry||kind==='duck';
  const boxYaw=yaw+.57*twist;
  const boxLocal=local(free?.145*gest:.014,.228-.082*gest+.048*react+.036*stomp,.384+widen+.097*upper);

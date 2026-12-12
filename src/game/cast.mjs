@@ -13,3 +13,7 @@ export const TYPES={
 };
 export const onMotorbike=id=>id==='motorbike'||id==='cruiser';
 export const isRider=id=>id==='scooter'||onMotorbike(id);
+export const isWoman=id=>['beret','wrap','courier','runner','cautious','scooter','partner','impostor','passer'].includes(id);
+export const isFull=id=>['ranger','wrap','cruiser','scout','boss','impostor'].includes(id);
+export const bodyFor=(actor,peer=false)=>peer||actor.partner?
+ (actor.driverModel??(actor.id==='duo'?'dj':'partner')):actor.model??actor.id;

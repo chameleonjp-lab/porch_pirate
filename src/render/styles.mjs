@@ -1,7 +1,8 @@
+import {isRider,TYPES} from '../game/cast.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 
 // All pieces are in head space. Keep the lower lip and eyes free to move.
-export function styleHead(id,look,{put,bulb,cord}){
+export function styleHead(id,look,{put,bulb,cord},route){
  const [cloth,pants,cap,trim]=look;
  const sides=[-1,1],tau=Math.PI*2;
  function crown(profile,color,depth,gloss=.85){
@@ -9,6 +10,47 @@ export function styleHead(id,look,{put,bulb,cord}){
   const m=put(shell,color,0,0,-.007,1,1,depth,gloss);
   m.material.side=T.DoubleSide;
   return m;
+ }
+ // Swap loose hats and high hair for a fitted shell on all two-wheel
+ // routes. Keep facial details that fit below the rim.
+ const helmet=isRider(route)&&['varsity','beret','ranger','wrap','retro'].includes(id);
+ if(helmet){
+  crown([[.112,.078],[.121,.085],[.123,.108],[.108,.149],[.081,.184],[.055,.20],[0,.208]],cap,1.245,.33);
+  crown([[.115,.078],[.124,.085],[.124,.094]],trim,1.25,.44);
+  for(const k of sides){
+   bulb(cap,k*.102,.033,-.027,.024,.054,.074,.34);
+   bulb(trim,k*.124,.037,-.007,.006,.016,.016,.32);
+   cord([[k*.104,.016,-.013],[k*.083,-.037,.024],[k*.054,-.071,.062],[0,-.079,.074]],.007,pants);
+  }
+  if(id==='ranger')bulb('#332226',0,-.056,.048,.074,.041,.071);
+  if(id==='retro')glasses();
+  return true;
+ }
+ if(TYPES[route]?.car&&id==='courier'){
+  bulb('#342223',0,.092,-.036,.108,.106,.127);
+  for(const k of sides){
+   bulb('#342223',k*.081,.045,-.022,.028,.073,.079);
+   braid(k);
+  }
+  return true;
+ }
+ if(TYPES[route]?.car&&id==='rally'){
+  bulb('#4c2923',0,.132,-.028,.098,.065,.119);
+  for(const k of sides)bulb('#152434',k*.037,.046,.099,.039,.024,.009,.17).rotation.y=k*.29;
+  cord([[-.01,.048,.108],[0,.053,.112],[.01,.048,.108]],.004,pants);
+  return true;
+ }
+ function glasses(){
+  for(const k of sides){
+   put(new T.TorusGeometry(.03,.0036,6,22),'#332328',k*.035,.045,.103,1,.92,1,.35).rotation.y=k*.22;
+   cord([[k*.064,.049,.096],[k*.083,.047,.067],[k*.093,.042,-.012]],.0038,'#332328');
+   bulb('#bdb5a6',k*.016,-.018,.106,.021,.006,.007).rotation.z=-k*.24;
+  }
+  cord([[-.007,.047,.11],[0,.05,.113],[.007,.047,.11]],.003,'#332328');
+ }
+ function braid(k){
+  for(let j=0;j<7;j++)bulb('#342223',k*(.064+.004*Math.cos(j*3)),-.007-j*.018,-.082-j*.009,.023-.001*j,.025,.022);
+  bulb(trim,k*.064,-.114,-.136,.016,.009,.018);
  }
  if(id==='varsity'){
   const hair='#21181a';
@@ -20,7 +62,7 @@ export function styleHead(id,look,{put,bulb,cord}){
   for(const k of sides)bulb(trim,k*.091,.004,.018,.008,.008,.009,.23);
  }else if(id==='beret'){
   const hair='#281c20';
-  bulb(hair,0,.04,-.078,.116,.132,.09);
+  bulb(hair,0,.04,-.078,.112,.131,.09);
   for(const k of sides){
    for(let j=0;j<5;j++){
     const z=.049-.031*j;
@@ -46,10 +88,10 @@ export function styleHead(id,look,{put,bulb,cord}){
   bulb(hair,0,.108,-.02,.104,.094,.127);
   bulb(hair,0,.046,-.079,.102,.106,.079);
   bulb(trim,0,.169,-.096,.068,.023,.062);
-  bulb(hair,0,.215,-.108,.085,.072,.079);
+  bulb(hair,0,.207,-.106,.085,.075,.079);
   for(let j=0;j<8;j++){
    const t=j*tau/8;
-   bulb(j%2?hair:'#382322',.057*Math.cos(t),.217,-.108+.052*Math.sin(t),.035,.053,.037);
+   bulb(j%2?hair:'#382322',.057*Math.cos(t),.209,-.106+.052*Math.sin(t),.035,.053,.037);
   }
   for(const k of sides){
    put(new T.TorusGeometry(.025,.0035,6,18),trim,k*.1,-.018,.021,.85,1,1,.26).rotation.y=k*.49;
@@ -64,25 +106,26 @@ export function styleHead(id,look,{put,bulb,cord}){
   }
   for(const k of sides){
    bulb(hair,k*.079,.062,-.016,.013,.049,.055);
-   put(new T.TorusGeometry(.03,.0036,6,22),'#332328',k*.035,.045,.103,1,.92,1,.35).rotation.y=k*.22;
-   cord([[k*.064,.049,.096],[k*.083,.047,.067],[k*.093,.042,-.012]],.0038,'#332328');
-   bulb(hair,k*.016,-.018,.106,.021,.006,.007).rotation.z=-k*.24;
   }
-  cord([[-.007,.047,.11],[0,.05,.113],[.007,.047,.11]],.003,'#332328');
+  glasses();
  }else if(id==='courier'||id==='rally'){
   const full=id==='rally';
-  crown([[.116,.048],[.125,.061],[.126,.108],[.112,.149],[.082,.185],[.052,.2],[0,.208]],cap,1.24,.31);
+  const profile=[[.116,full?.048:.078],[.125,full?.061:.085],[.126,.108],[.112,.149],[.082,.185],[.052,.2],[0,.208]];
+  crown(profile,cap,1.24,.31);
+  // Lay the stripes on the same section radii as the helmet. A chord
+  // between the temples would disappear under the shell at the crown.
+  const stripe=profile.slice(1,-1).map(([r,y])=>[.043,y,1.24*Math.sqrt(r*r-.043**2)]);
   const glass='#162a39';
   for(const k of sides){
    bulb(cap,k*.105,.02,-.022,.028,.084,.086,.32);
    bulb(trim,k*.132,.053,.003,.006,.022,.022,.35);
-   cord([[k*.043,.081,.14],[k*.059,.152,.096],[k*.049,.193,-.003],[k*.055,.11,-.144]],.009,full?cloth:trim);
+   const line=[...stripe,[.043,.203,0],...stripe.slice().reverse().map(([x,y,z])=>[x,y,-z])];
+   cord(line.map(([x,y,z])=>[k*x,y,z-.007]),.005,full?cloth:trim);
    if(full){
     cord([[k*.111,.005,-.011],[k*.096,-.031,.073],[k*.061,-.046,.126],[0,-.044,.14]],.027,cap);
    }else{
     cord([[k*.099,.01,.006],[k*.078,-.046,.043],[k*.038,-.074,.079],[0,-.078,.083]],.007,pants);
-    for(let j=0;j<7;j++)bulb('#342223',k*(.064+.004*Math.cos(j*3)),-.007-j*.018,-.082-j*.009,.023-.001*j,.025,.022);
-    bulb(trim,k*.064,-.114,-.136,.016,.009,.018);
+    braid(k);
    }
   }
   if(full){

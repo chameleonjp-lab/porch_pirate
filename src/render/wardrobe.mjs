@@ -1,3 +1,5 @@
+import {leanWithVehicle} from './rider-fit.mjs';
+import {TYPES} from '../game/cast.mjs';
 import {fluorescent} from '../game/palette.mjs';
 import {foldedHood} from './hood.mjs';
 import {shapeSkin,features,isWoman,isFull,featuresGeometry} from './portrait.mjs';
@@ -7,7 +9,7 @@ import {noise} from './realism.mjs';
 
 import {outfit} from './outfits.mjs';
 import {styleHead,styleFabric} from './styles.mjs';
-import {quilt,collar,fitBack} from './jacket.mjs';
+import {quilt,collar,fitBack,fitWaist} from './jacket.mjs';
 export {looks} from './outfits.mjs';
 
 const col=x=>new T.Color(x);
@@ -30,8 +32,8 @@ function accessory(parent){
  }
  return {put,bulb,box,cord};
 }
-function headwear(parent,id,look){
- if(styleHead(id,look,accessory(parent)))return;
+function headwear(parent,id,look,route){
+ if(styleHead(id,look,accessory(parent),route))return;
  const [, ,cap,trim,hat]=look,{put,bulb,box,cord}=accessory(parent);
  const helmet=hat==='helmet';
  if(id==='runner'){
@@ -169,7 +171,7 @@ function headwear(parent,id,look){
   box(trim,0,.134,.106,.045,.018,.005).rotation.x=-.3;
  }
 }
-function outerwear(parent,id,look){
+function outerwear(parent,id,look,bag){
  const [cloth,,cap,trim]=look,{box,bulb,cord}=accessory(parent);
  if(id==='duo'||id==='dj'){
   const edge=id==='duo'?'#3b1921':'#e5effa';
@@ -219,7 +221,17 @@ function outerwear(parent,id,look){
    box(trim,x*1.21,-.091+k*.014,end+(full?.008:-.004),.009,.022,.009,.4).rotation.z=k*.14;
   }
  }
- if(id==='scooter'||id==='scout'||id==='courier'){
+ if(bag){
+  if(id==='courier'){
+   // A flat outside pocket and webbing sit on the pack, not behind it.
+   const panel=col(cap).multiplyScalar(.55);
+   box(cap,0,-.032,-.124,.277,.341,.145);
+   bulb(cap,0,-.019,-.129,.143,.197,.086);
+   box('#'+panel.getHexString(),0,-.078,-.205,.218,.125,.035);
+   box(trim,0,-.041,-.225,.213,.012,.007);
+   for(const k of [-1,1])cord([[k*.103,.07,-.151],[k*.12,.165,.018],[k*.128,.173,.114],[k*.14,.13,.155]],.014,cap);
+   return;
+  }
   bulb(cap,0,-.028,-.123,.164,.249,.109);
   box(cap,0,-.044,-.124,.285,.38,.155);
   box(trim,0,-.069,-.207,.25,.023,.01);
@@ -236,7 +248,10 @@ function suitMap(id,look){
  if(id==='cautious'){
   quilt(g,y);
   g.fillStyle=trim;
-  g.fillRect(147,y(1.49),90,46);g.fillRect(434,y(1.49),60,24);
+  // Taper the inset along the V. A rectangle exposes two corners below it.
+  g.beginPath();g.moveTo(154,y(1.49));g.lineTo(230,y(1.49));
+  g.lineTo(222,y(1.422));g.lineTo(192,y(1.345));g.lineTo(162,y(1.422));g.fill();
+  g.fillRect(434,y(1.49),60,24);
  }
  const seam=id==='cautious'?trim:'rgba(0,0,0,.43)';
  for(const x of [190,194]){g.fillStyle=seam;g.fillRect(x,y(1.45),1.5,y(.86)-y(1.45))}
@@ -358,7 +373,7 @@ function paintable(mat,shared){
  mat.customProgramCacheKey=()=> 'fabric-v3';
 }
 
-export function dress(source,id,color=0){
+export function dress(source,id,color=0,route=id){
  const look=outfit(id,color);
  const [cloth,pants,,trim,hat,build,skin]=look;
  const rig=createElevatorRig(source,cloth),{root,bone}=rig;
@@ -379,6 +394,8 @@ export function dress(source,id,color=0){
   }else if(/wool|cotton/i.test(name)){
    const geom=o.geometry=o.geometry.clone(),a=geom.attributes.position;
    const uv=new Float32Array(a.count*2);
+   const shirt=/cotton/i.test(name);
+   if(!shirt)fitWaist(geom,o.skeleton);
    for(let i=0;i<a.count;i++){
     const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
     uv[2*i]=(192+320*x)/544;uv[2*i+1]=y/1.8;
@@ -398,8 +415,11 @@ export function dress(source,id,color=0){
     const forward=Math.max(0,Math.min(1,(z+.03)*6));
     const extra=torso*(full*(.108*round+.05*hips)+woman*(.056*bust-.022*waist))*forward;
     const volume=(.29*full+.085*woman)*leg*thigh;
+    // Keep the undershirt beneath the quilted panel, including at full
+    // bend. Otherwise the two projections give the moving zip a step.
+    const inset=id==='cautious'&&shirt&&u<.12&&z>0?.042*(1-T.MathUtils.smoothstep(y,1.37,1.415)):0;
     a.setXYZ(i,x*scale+(x-side*.105)*volume+side*sleeve*.027,
-      y,z*(1+volume+padding+full*torso*(.22*round+.18*hips)+crease+sleeve*.26)+extra);
+      y,z*(1+volume+padding+full*torso*(.22*round+.18*hips)+crease+sleeve*.26)+extra-inset);
    }
    geom.setAttribute('uv',new T.BufferAttribute(uv,2));geom.computeVertexNormals();
    fitBack(geom);
@@ -413,10 +433,11 @@ export function dress(source,id,color=0){
   else if(/calfskin/.test(name)){m.color.set(id==='runner'?'#eeeccf':id==='dj'?'#9b1829':id==='duo'?'#fff0ce':pants);m.roughness=.74;}
  });
  const head=mount(bone.Head),emote=features(head,id);
- rig.face=head;headwear(head,id,look);
+ const bag=id==='scooter'||id==='scout'||id==='courier'&&!TYPES[route]?.car;
+ rig.face=head;headwear(head,id,look,route);
  const pony=head.getObjectByName('Ponytail');
  const jacket=mount(bone.Chest);
- outerwear(jacket,id,look);
+ outerwear(jacket,id,look,bag);
  for(const s of ['l','r']){
   const k=s==='l'?1:-1;
   if(['officer','patrol','deputy'].includes(id)){
@@ -432,7 +453,6 @@ export function dress(source,id,color=0){
   }
  }
  const hood=jacket.getObjectByName('Folded hood');
- const bag=id==='scooter'||id==='scout'||id==='courier';
  const move=rig.pose;
  rig.pose=p=>{
   // Compress soft material between the shoulder blades and the ground.
@@ -441,7 +461,8 @@ export function dress(source,id,color=0){
   const pressure=p.rest||0;
   if(hood)hood.scale.z=1-(id==='cautious'?.11:.15)*pressure;
   if(bag)jacket.scale.z=1-.25*pressure;
-  move(p);emote(p);
+  move(p,id!=='patrol');emote(p);
+  if(id!=='patrol')leanWithVehicle(root,p.board,p.steer);
  };
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  rig.paint=ink.apply;

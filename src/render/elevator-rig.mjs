@@ -90,7 +90,7 @@ export function createElevatorRig(source,color){
  const arms=['r','l'].map(s=>bindArm(bone,s));
  const headNeutral=bone.Head.getWorldQuaternion(qu()), neckNeutral=bone.Neck.getWorldQuaternion(qu());
  const faceIndex=(mesh,key)=>mesh.morphTargetDictionary[key];
- return {root,bone,pose(p){
+ return {root,bone,pose(p,fitGrips=false){
   for(const [joint,base] of rest)joint.quaternion.copy(base);
   const yaw=qu().setFromAxisAngle(Y,p.yaw);
   const pelvis=qu().setFromAxisAngle(Y,p.yaw+p.hipTurn);
@@ -173,15 +173,20 @@ export function createElevatorRig(source,color){
    const support=p.palmSupport?.[i]??0;
    hand.addScaledVector(straight,-.062*(1-support)).lerp(grasp,grip);
    const aim=qu().setFromAxisAngle(Y,p.yaw+p.twist*.62);
+   // Place the middle of the palm on the grip. The relaxed hand offset
+   // along the forearm misses the handle when the elbow bends.
+   const steering=fitGrips&&p.board?p.steer:0;
+   const handle=qu().setFromAxisAngle(Y,p.yaw).multiply(qu().setFromAxisAngle(Xaxis,.69));
+   if(steering)hand.lerp(v(0,0,-.081).applyQuaternion(handle).add(v().fromArray(p.hands[i])),steering);
    const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield),down);
    const palm=frame(hinge,forearm);
-   const handle=qu().setFromAxisAngle(Y,p.yaw).multiply(qu().setFromAxisAngle(Xaxis,.69));
    const goal=boxYaw.multiply(qu().setFromAxisAngle(Xaxis,.12+p.parcel.tilt));
    // Wrist follows the forearm. Limit its local deviation even when a box
    // briefly lies outside the arm's reach during the head-covering reflex.
    const target=palm.clone().slerp(goal,grip).slerp(handle,p.steer);
    if(i===0&&p.point)target.slerp(aim,p.point*.96);
    palm.rotateTowards(target,.73);
+   if(steering)palm.slerp(handle,steering);
    const relaxed=aim.clone().multiply(qu().setFromAxisAngle(Xaxis,1.39-.32*p.run+side*.205*p.beats));
    const hanging=1-Math.max(grip,p.steer,p.gestures[i],i?0:p.shield);
    palm.rotateTowards(relaxed,.34*hanging);
@@ -201,7 +206,7 @@ export function createElevatorRig(source,color){
    for(let f=2;f<=5;f++){
     for(let j=1;j<=3;j++){
      const finger=bone[`Finger${f}_${j}_${s}`];
-     if(finger)finger.rotateX(.24-.19*support-.169*grip+(i===0?.72*(p.fist||0)+(f===2?-.21:.68)*(p.point||0):0));
+     if(finger)finger.rotateX(.24+.46*steering-.19*support-.169*grip+(i===0?.72*(p.fist||0)+(f===2?-.21:.68)*(p.point||0):0));
     }
    }
    const cap=bone['SleeveCap_'+s];if(cap)cap.quaternion.copy(bone['UpperArm_'+s].quaternion);

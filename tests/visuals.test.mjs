@@ -353,3 +353,66 @@ test('all four new secondary costumes have a face, wearable geometry and finite 
   assert.ok(figure.face.children.length>1,id);
  }
 });
+
+test('dressed visitors keep both hands on the box and follow all six vehicles, including banked turns',async()=>{
+ const file=await read('assets/models/porch-subject.glb');
+ const source=(await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'')).scene;
+ for(const id of ['scooter','motorbike','cruiser','duo','car_team','boss']){
+  const {grab,dur,car}=TYPES[id];
+  for(const [i,model] of Object.values(alternatives).entries()){
+   const rig=dress(source,model,i%4,id);
+   const joint=name=>rig.bone[name].getWorldPosition(new T.Vector3());
+   const times=car?[grab-.4,grab,grab+.43,dur-2.1,dur-1.48,dur-.68]:
+    [.34,1.86,grab,grab+.43,5.72,6.18,6.56,8.34,8.78];
+   for(const time of times){
+    const a={...actorAt(id,time,4),model};
+    const p=samplePose(a),snapshot=JSON.stringify(p);
+    rig.pose(p);
+    assert.equal(JSON.stringify(p),snapshot,'drawing must not modify the physical pose');
+    for(const name of ['Head','Hips','Hand_r','Hand_l','Foot_r','Foot_l']){
+     assert.ok(joint(name).toArray().every(Number.isFinite),model+' '+id+' '+name);
+    }
+    if(time===grab||time===grab+.43)for(let j=0;j<2;j++)assert.deepEqual(p.hands[j],p.parcel.grips[j]);
+    if(car&&time===dur-.68){
+     assert.ok(p.seated);assert.ok(Math.abs(joint('Hips').y-.52)<.04);
+    }
+    if(!p.board||p.steer<.9999)continue;
+    const b=p.board,origin=new T.Vector3(b.x,b.floor,b.z);
+    const local=new T.Quaternion().setFromEuler(new T.Euler(b.dip||0,b.yaw,b.lean||0,'YXZ')).invert();
+    for(const k of [-1,1]){
+     const side=k<0?'r':'l',label=[id,model,time,k].join('/');
+     const hand=joint('Hand_'+side).lerp(joint('Finger3_1_'+side),.72).sub(origin).applyQuaternion(local);
+     const grip=new T.Vector3(k*(b.motor?.302:.191),1.05,b.motor?.36:.275);
+     assert.ok(hand.distanceTo(grip)<.012,label+' palm');
+     const foot=joint('Foot_'+side).sub(origin).applyQuaternion(local);
+     if(b.motor)assert.ok(foot.distanceTo(new T.Vector3(k*.208,.339,.153))<.003,label+' peg');
+     else if(k===1)assert.ok(foot.distanceTo(new T.Vector3(.033,.183,.128))<.003,label+' deck');
+    }
+   }
+   rig.dispose();
+  }
+ }
+});
+
+test('changing outfit releases only owned resources, never a shared body or another actor’s ink',()=>{
+ const disposed=new Set();
+ src.traverse(o=>o.geometry?.addEventListener('dispose',()=>disposed.add(o.geometry)));
+ const a=dress(src,'cautious',0),b=dress(src,'cautious',3);
+ const scene=new T.Scene();scene.add(a.root,b.root);
+ const cloth=rig=>rig.root.getObjectByProperty('isSkinnedMesh',true);
+ const wool=rig=>{let fabric;rig.root.traverse(o=>{if(o.material?.name==='Suit wool')fabric=o});return fabric};
+ const original=wool(a),fresh=wool(b);
+ assert.notEqual(original.material.map,fresh.material.map);
+ assert.notEqual(original.material.userData.ink,fresh.material.userData.ink);
+ a.paint('#f11266',1,1,[{hitMs:0,u:.5,v:.45,w:.01,id:1,phi:0}],100);
+ assert.equal(original.material.userData.ink.strength.value,1);
+ assert.equal(fresh.material.userData.ink.strength.value,0);
+ let freed=0;
+ for(const resource of [original.geometry,original.material.map,original.material.userData.ink.mask])
+  resource.addEventListener('dispose',()=>freed++);
+ a.dispose();assert.equal(freed,3);assert.equal(disposed.size,0);
+ assert.equal(scene.children.length,1);
+ b.pose(samplePose(actorAt('cautious',2.51)));b.root.traverseVisible(checkMesh);
+ assert.ok(cloth(b).skeleton.bones.includes(b.bone.Head));
+ b.dispose();
+});

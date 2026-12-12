@@ -29,6 +29,28 @@ export function fitBack(geo){
  }
 }
 
+// Blend the top of the trouser leg into the belt, which is held by the
+// pelvis. A raised knee should not bring the waistband through the coat.
+export function fitWaist(geo,skeleton){
+ const {position,skinIndex,skinWeight}=geo.attributes;
+ const hips=skeleton.bones.findIndex(b=>b.name==='Hips');
+ if(hips<0)return;
+ for(let i=0;i<position.count;i++){
+  const y=position.getY(i);
+  if(y<.74||y>.99)continue;
+  let belt=-1;
+  for(let j=0;j<4;j++)if(skinIndex.getComponent(i,j)===hips)belt=j;
+  if(belt<0)continue;
+  for(let j=0;j<4;j++){
+   const name=skeleton.bones[skinIndex.getComponent(i,j)].name;
+   if(!name.startsWith('Thigh_'))continue;
+   const w=skinWeight.getComponent(i,j),hold=w*T.MathUtils.smoothstep(y,.74,.854);
+   skinWeight.setComponent(i,j,w-hold);
+   skinWeight.setComponent(i,belt,skinWeight.getComponent(i,belt)+hold);
+  }
+ }
+}
+
 export function quilt(g,y){
  for(let i=0;i<=5;i++){
   const seam=y(1.38-i*.096);

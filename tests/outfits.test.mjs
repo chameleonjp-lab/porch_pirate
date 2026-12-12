@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {looks,alternatives,appearanceFor,outfit} from '../src/render/outfits.mjs';
-import {daySpec} from '../src/game/core.mjs';
+import {actorsAt} from '../src/game/play-rules.mjs';
+import {performanceFor} from '../src/animation/performance.mjs';
+import {TYPES,daySpec} from '../src/game/core.mjs';
 import {isFull,isWoman} from '../src/render/portrait.mjs';
 
-test('seven added faces keep the build and voice class of their route, with four complete outfits each',()=>{
+test('seven added faces match their initial roles, with four complete outfits each',()=>{
  assert.equal(Object.keys(looks).length,24);
  assert.equal(new Set(Object.values(alternatives)).size,7);
  for(const [role,id] of Object.entries(alternatives)){
@@ -24,30 +26,60 @@ test('seven added faces keep the build and voice class of their route, with four
  }
 });
 
-test('all 96 outfit choices occur on real visits and remain stable across calendar boundaries',()=>{
- const seen=new Set(),counts={},debuts=new Set();
- for(let n=1;n<=450;n++){
-  for(const event of daySpec(n).events){
-   const role=event.actors[0],day={n,...event};
-   const slots=[role];
-   if(event.crew)slots.push(role==='duo'?'dj':'partner');
-   if(event.bystander)slots.push('passer');
-   if(n>=12)slots.push('patrol','officer0','officer1','officer2','officer3');
-   for(const slot of slots){
-    const {id,color}=appearanceFor(slot,day);
-    assert.ok(Object.hasOwn(looks,id));
-    assert.deepEqual(appearanceFor(slot,{n,period:day.period}),{id,color});
-    if(n<=10&&Object.values(alternatives).includes(id))debuts.add(id);
-    if(n<=32)seen.add(id+'/'+color);
-    if(slot.startsWith('officer')||slot==='patrol')continue;
-    assert.ok(id===slot||id===alternatives[slot]);
-    const count=counts[id]??0;
-    assert.equal(color,count%4,id+' on '+n);
-    counts[id]=count+1;
+const vehicles=['scooter','motorbike','cruiser','car_team','boss','duo'];
+const additions=Object.values(alternatives);
+test('each vehicle carries eight people in turn, while the police and patrol remain fixed',()=>{
+ const seen=new Set(),last={},debuts=new Set(),cycles={},drivers={};
+ for(let n=1;n<=900;n++){
+  for(const [idx,event] of daySpec(n).events.entries()){
+   const slot=event.actors[0],day={n,...event};
+   const {id,color}=appearanceFor(slot,day);
+   assert.deepEqual(appearanceFor(slot,{n,period:event.period}),{id,color});
+   const remember=(model,i)=>{
+    assert.ok(Object.hasOwn(looks,model));
+    assert.ok(i>=0&&i<4);
+    seen.add(model+'/'+i);
+   };
+   remember(id,color);
+   if(n<=10&&additions.includes(id))debuts.add(id);
+   if(event.bystander){
+    const passer=appearanceFor('passer',day);
+    assert.equal(passer.id,'passer');remember(passer.id,passer.color);
+   }
+   for(const [badge,cop] of [['patrol','patrol'],['officer0','officer'],['officer1','deputy'],['officer2','officer'],['officer3','deputy']])
+    assert.deepEqual(appearanceFor(badge,day),{id:cop,color:0});
+   if(!vehicles.includes(slot))continue;
+   assert.ok(id===slot||additions.includes(id));
+   const history=cycles[slot]??=[];
+   if(history.length>=8){
+    assert.equal(id,history.at(-8).id);
+    assert.equal(color,(history.at(-8).color+1)%4);
+   }
+   history.push({id,color});
+   if(history.length>=8)assert.equal(new Set(history.slice(-8).map(v=>v.id)).size,8);
+   if(event.crew){
+    const partner=appearanceFor(slot==='duo'?'dj':'partner',day);
+    remember(partner.id,partner.color);
+    assert.notEqual(partner.id,id);
+    assert.notEqual(last[slot],partner.id);
+    assert.equal(isWoman(partner.id),slot!=='duo');
+    (drivers[slot]??=new Set()).add(partner.id);
+    last[slot]=partner.id;
+   }
+   if(history.length<=8){
+    for(const t of [.5,TYPES[slot].grab,TYPES[slot].dur-.7]){
+     const [a]=actorsAt(event,event.delay+t,n,idx,4);
+     assert.equal(a.model,id);
+     if(event.crew)assert.equal(a.driverModel,last[slot]);
+     const plan=performanceFor(a,{take:1,kit:0});
+     assert.equal(plan.key[0],isWoman(id)?'f':'m');
+    }
    }
   }
  }
- assert.equal(seen.size,96);assert.equal(debuts.size,7);
+ assert.equal(seen.size,21*4);assert.equal(debuts.size,7);
+ for(const id of vehicles)assert.ok(cycles[id].length>=32);
+ for(const role of ['car_team','boss','duo'])assert.equal(drivers[role].size,4);
  assert.deepEqual(appearanceFor('cautious',{n:1,period:'昼'}),{id:'cautious',color:0});
  for(const event of daySpec(100000).events)assert.ok(looks[appearanceFor(event.actors[0],{n:100000,...event}).id]);
 });
