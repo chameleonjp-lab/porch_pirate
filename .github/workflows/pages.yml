@@ -1,0 +1,61 @@
+name: Verify and publish Porch Pirate
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node --test --test-concurrency=2 tests/*.test.mjs
+      - name: Check Pages source and get the configured project URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pages=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{build_type,html_url}')
+          echo "$pages"
+          test "$(jq -r .build_type <<< "$pages")" = workflow
+          echo "PAGES_URL=$(jq -r .html_url <<< "$pages")" >> "$GITHUB_ENV"
+      - run: node tools/pages.mjs "$PAGES_URL"
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    concurrency:
+      group: porch-pirate-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Refuse a superseded revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: actions/deploy-pages@v4
+        id: publish

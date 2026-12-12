@@ -1,3 +1,4 @@
+import {gameURL} from './public-url.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
 import {project,VIEW} from '../render/doorcam.mjs';
 import {act} from '../animation/performance.mjs';
@@ -109,7 +110,7 @@ export function shareMessage(link,result=null){
 // encoder or a fetch in that click can lose the sharing gesture on phones.
 function sharePanel(doc,result,description,name){
  const nav=doc.defaultView.navigator;
- const message=shareMessage(doc.querySelector('link[rel=canonical]').href,result);
+ const message=shareMessage(gameURL(doc),result);
  const item=(tag,text)=>{const e=doc.createElement(tag);if(text)e.textContent=text;return e};
  const area=item('div');area.className='share-result';
  const image=item('img');image.alt=description;image.width=1200;image.height=630;
