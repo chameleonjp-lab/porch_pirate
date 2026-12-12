@@ -7,3 +7,4 @@ setLanguage(initialLanguage(window));
 localize(document);
 fitBrowser(window,document.documentElement);
 mountGame(makeScene);
+window.dispatchEvent(new Event('porch:boot'));

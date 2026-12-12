@@ -79,3 +79,37 @@ test('bad data from another tab does not discard the last good state and a repai
  store.update(prev=>({...prev,sound:false}));
  assert.deepEqual(fromJSON(raw),{...saved,sound:false});
 });
+
+test('a previous tab cannot spend or overwrite a restored earlier day',()=>{
+ for(const score of [9300,-10000]){
+  let raw='[4,13,730,533,0]';
+  const store=progressStore(()=>({getItem:()=>raw,setItem:()=>assert.fail('restored save overwritten')}));
+  assert.equal(store.read().day,13);
+  raw='[4,2,8900,333,64]';
+  store.update(d=>{
+   const result=settleDay(d,13,score);
+   assert.equal(result.credit,0);assert.equal(result.restored,true);
+   return result.data;
+  });
+  assert.equal(store.read().cash,8900);
+  assert.equal(store.read().bestV2,333);
+  assert.equal(store.read().day,2);
+ }
+});
+test('out of bounds old records stay recoverable even after a preference change',()=>{
+ for(const data of [{day:0},{day:100001},{load:99},{cash:-1},{bestV2:1e9+1},
+  {antenna:-1},{decoy:3},{owned:[0,4]},{owned:[0,5],day:11},{owned:[-1]},
+  {paint:3,colorMask:1},{paint:0,colorMask:128},{paint:1}]){
+  const raw=JSON.stringify({v:3,...data});
+  const store=progressStore(()=>({getItem:()=>raw,setItem:()=>assert.fail('replaced malformed legacy record')}));
+  store.update(d=>({...d,sound:false}));
+  assert.match(store.warning,/元の記録を保護/);
+ }
+});
+test('at the day limit, replays can improve the best but do not repeatedly pay or drain the balance',()=>{
+ const day=100000,prev=settleDay({...initial(),day:day-1},day-1,250).data;
+ const first=settleDay(prev,day,500),second=settleDay(fromJSON(pack(first.data)),day,-10000);
+ assert.ok(first.atLimit&&second.atLimit);
+ assert.equal(second.data.day,day);assert.equal(second.data.cash,250);
+ assert.equal(second.data.bestV2,500);
+});

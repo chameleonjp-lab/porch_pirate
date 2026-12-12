@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Trò chơi khác",
+  "ad": "Quảng cáo",
+  "restored": "Đã giữ lại dữ liệu vừa khôi phục và không lưu kết quả này.",
+  "dayLimit": "Đã đến ngày cuối. Bạn vẫn có thể phá kỷ lục, nhưng số điểm hiện có sẽ không đổi.",
   "language": "Ngôn ngữ",
   "close": "Đóng",
   "shareGame": "Chia sẻ trò chơi",

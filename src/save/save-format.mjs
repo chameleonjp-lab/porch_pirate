@@ -42,12 +42,22 @@ export function unpack(record){
 export function readableSave(record){
  if(Array.isArray(record))return unpack(record)!==null;
  if(![1,2,3].includes(record?.v))return false;
- for(const key of ['day','cash','best','bestV2','load','antenna','decoy']){
-  if(Object.hasOwn(record,key)&&!Number.isSafeInteger(record[key]))return false;
+ const bounds={day:[1,MAX_DAY],cash:[0,MAX_BALANCE],best:[0,MAX_BALANCE],
+  bestV2:[0,MAX_BALANCE],load:[1,loads],antenna:[0,signals-1],decoy:[0,labels-1]};
+ for(const [key,[lo,hi]] of Object.entries(bounds)){
+  if(!Object.hasOwn(record,key))continue;
+  const value=record[key];
+  if(!Number.isSafeInteger(value)||value<lo||value>hi)return false;
  }
  for(const key of ['guide','zoom','sound','pit']){
   if(Object.hasOwn(record,key)&&typeof record[key]!=='boolean')return false;
  }
- return !Object.hasOwn(record,'owned')||
-  (Array.isArray(record.owned)&&record.owned.every(Number.isSafeInteger));
+ if(record.v===3&&(Object.hasOwn(record,'paint')||Object.hasOwn(record,'colorMask'))){
+  if(!Number.isInteger(record.colorMask)||record.colorMask<0||record.colorMask>127||
+     !hasColor(record.colorMask,record.paint))return false;
+ }
+ if(!Object.hasOwn(record,'owned'))return true;
+ // Earlier objects had a fourth kit. In v3 the pit has its own flag.
+ return Array.isArray(record.owned)&&record.owned.every(i=>Number.isSafeInteger(i)&&
+  (record.v!==3?i>=0&&i<=4:i>=0&&i<=3||i===DEVIL&&devilAvailable(record.day)));
 }

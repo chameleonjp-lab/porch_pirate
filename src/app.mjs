@@ -22,7 +22,8 @@ const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit',
 let displayLost=false;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
-const photo=dayPhoto();let sharing=null;
+const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd;
+let adRequested=false;
 let acting=0,streetLead=0,pitUsed=false;
 let talk=null,foley=[],spray=null,visualClock=0;
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -53,6 +54,8 @@ function setModal(type,label,title,body,actions){
  ui.dialog.scrollTop=scroll;
 }
 function closeModal(){
+ disposeAd?.();disposeAd=undefined;
+ ui.dialogTitle.className='';
  if(modalType==='share'){sharing?.dispose();sharing=null}
  ui.dialog.close();modalType='';frameTime=performance.now()}
 let retry=false,loadTimer;
@@ -231,6 +234,9 @@ function start(){
  if(displayLost)return;
  if(phase!=='home'&&modalType!=='pause')return;
  if(phase==='home'&&(ui.begin.disabled||ui.dialog.open))return;
+ if(modalType==='pause'&&progress.read().day!==day.n){
+  closeModal();setupHome();warn(L.refreshed);return;
+ }
  if(phase==='home'&&progress.read()!==data){
   setupHome();warn(L.refreshed);return;
  }
@@ -238,6 +244,12 @@ function start(){
  if(selected===DEVIL)sounds.prepareTerror();
  warn(L.started);paintUI([]);ui.scene.focus();scheduleFrame();
  recordStart();
+ // Load only the local helper, once play has started. A blocked or late
+ // import must not delay the page, scoring or move an existing result.
+ if(!adRequested&&window.location?.origin==='https://chameleonjp.com'){
+  adRequested=true;
+  import('./ui/result-ad.mjs').then(module=>{mountResultAd=module.mountResultAd}).catch(()=>{});
+ }
 }
 function nextEvent(){
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
@@ -319,7 +331,8 @@ function summary(){
  data=progress.update(prev=>{
   result=settleDay(prev,day.n,total);return result.data;
  });
- const {credit,repeated}=result,grade=rank(total),next=nextGrade(total);
+ const {credit,repeated,restored,atLimit}=result,grade=rank(total),next=nextGrade(total);
+ const notice=restored?L.restored:atLimit?L.dayLimit:'';
  if(grade===DEVIL_RANK){
   const stamp=document.createElement('section');stamp.className='devilStamp';
   const seal=document.createElement('strong');seal.textContent=grade;
@@ -332,13 +345,15 @@ function summary(){
   body.push(paragraph(L.fixedNote),
    row(L.change,n(credit)+' pt','loss'),row(L.balance,n(data.cash)+' pt'),
    row(L.best,n(data.bestV2)+' pt'));
-  if(repeated)body.push(paragraph(L.settled));
+  if(notice)body.push(paragraph(notice));
+  else if(repeated)body.push(paragraph(L.settled));
   else if(credit>total)body.push(paragraph(L.floor));
   if(progress.warning)body.push(paragraph(progress.warning));
-  showReport(body,grade);return;
+  showReport(body,grade,atLimit||restored);return;
  }
  const debut={4:L.vehicles[0],7:L.vehicles[1],10:L.vehicles[2]}[data.day];
- const body=[paragraph(fmt(L.next,{place:L.locations[daySpec(data.day).location]})+(debut?' '+fmt(L.debut,{vehicle:debut}):'')),row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
+ const body=[row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
+ if(!notice)body.unshift(paragraph(fmt(L.next,{place:L.locations[daySpec(data.day).location]})+(debut?' '+fmt(L.debut,{vehicle:debut}):'')));
  sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
  const loss=cleanup(outcomes);
  if(loss.total){
@@ -350,7 +365,8 @@ function summary(){
  }
  if(sharing)body.splice(loss.total?1:0,0,sharing.area);
  if(!repeated&&day.n===DEVIL_DAY-1&&data.day===DEVIL_DAY)body.unshift(paragraph(L.cleared));
- if(repeated)body.push(paragraph(L.collected));
+ if(notice)body.unshift(paragraph(notice));
+ else if(repeated)body.push(paragraph(L.collected));
  else if(credit<total)body.push(paragraph(L.cap));
  if(progress.warning)body.push(paragraph(progress.warning));
  for(const r of outcomes){
@@ -361,19 +377,26 @@ function summary(){
   for(const p of r.parts.filter(p=>p.value<0))d.append(row(L.cleanup+'　'+partName(p.key),points(p.value),'loss'));
   body.push(d)
  }
- showReport(body,grade);
+ showReport(body,grade,atLimit||restored);
 }
-function showReport(body,grade){
+function showReport(body,grade,stay){
  const devil=grade===DEVIL_RANK;
- const actions=[button(L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),
+ const actions=[button(stay?L.home:L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),
   button(L.goGarage,()=>{closeModal();setupHome();openShop()})];
  if(devil)actions.push(button(data.sound?L.mute:L.unmute,e=>{
   ui.sound.click();
   if(data.sound)sounds.fanfare(grade);
   e.currentTarget.textContent=data.sound?L.mute:L.unmute;
  }));
- paintUI([]);setModal('summary',dayLabel(String(day.n).padStart(2,'0'))+(devil?' / '+L.special:''),
-  devil?achievement():L.report,body,actions);
+ // Keep the dialog's accessible heading, including when the ad is blocked.
+ ui.dialogTitle.className=devil?'':'sr';
+ const summaryLabel=dayLabel(String(day.n).padStart(2,'0'))+
+  (devil?' / '+L.special:' · '+n(shown)+' pt · '+fmt(L.rankText,{rank:grade}));
+ paintUI([]);setModal('summary',summaryLabel,devil?achievement():L.report,body,actions);
+ if(!devil){
+  try{disposeAd=mountResultAd?.(ui.dialogBody,L)}catch{/* The result must remain usable. */}
+  ui.dialog.scrollTop=0;
+ }
  if(data.sound)sounds.fanfare(grade);
 }
 function displayChanged(available){
@@ -579,7 +602,6 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyZ'&&data.zoom&&!interactive){zoomOn=!zoomOn;paintUI(actorsNow())}
 });
 function suspend(){
- if(phase==='summary')sounds.stop();
  if(phase==='summary')sounds.stop();
  if(['play','resolve','recap'].includes(phase)&&!ui.dialog.open)togglePause();
 }

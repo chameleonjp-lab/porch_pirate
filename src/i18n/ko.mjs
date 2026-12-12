@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "다른 게임",
+  "ad": "광고",
+  "restored": "복원한 기록을 보호하기 위해 이번 결과는 저장하지 않았습니다.",
+  "dayLimit": "마지막 날입니다. 최고 기록만 갱신할 수 있고 보유 포인트는 변하지 않습니다.",
   "language": "언어",
   "close": "닫기",
   "shareGame": "게임 공유",

@@ -34,3 +34,10 @@ test('related cleanup is determined by physical contact, not a bystander flag al
  const b=actorAt('sprinter',2.7);
  assert.ok(!outcome(b,0,{ownCarTouched:true,seed:2}, {myCar:true}).parts.some(x=>x.key==='mycar'));
 });
+test('motorbike is out of range just beyond 12.7 m, including all five routes',()=>{
+ for(let route=0;route<5;route++){
+  const a=actorAt('motorbike',9.075,4,0,route);
+  assert.ok(a.distance>a.limit);
+  assert.equal(a.active,false);assert.equal(a.signal,0);assert.equal(a.stage,'escape');
+ }
+});

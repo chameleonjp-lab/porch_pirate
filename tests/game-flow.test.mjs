@@ -332,6 +332,8 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  assert.equal(get('trigger').textContent,'悪魔 発動');
  get('trigger').click();step(.7);
  assert.equal(get('score').textContent,'-10,000');
+ assert.ok(step(9,()=>!get('recapNote').hidden));
+ assert.match(get('recapNote').textContent,/具現化した悪意.*-10,000/);
  assert.ok(step(52,()=>get('dialog').open));
  assert.match(get('dialogTitle').textContent,/具現化した悪意/);
  assert.equal(get('dialogBody').children[0].children[0].textContent,'-SS');
@@ -343,4 +345,16 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  assert.ok(step(75,()=>get('dialog').open));
  assert.equal(get('dialogTitle').textContent,'監視レポート');
  assert.equal(fromJSON(raw).cash,900);
+});
+
+test('a different day restored while paused cancels restart without counting another play',async()=>{
+ await prepareRecoveryTest();
+ get('begin').click();step(1);get('controls').click();
+ const before=starts,restored='[4,2,8900,333,64]';
+ raw=restored;window.dispatchEvent(new Event('storage'));
+ modalButton('この日を最初から').click();await Promise.resolve();
+ assert.equal(get('dialog').open,false);
+ assert.equal(get('start').hidden,false);
+ assert.match(get('begin').textContent,/Day\s2/);
+ assert.equal(raw,restored);assert.equal(starts,before);
 });

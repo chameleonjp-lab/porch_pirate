@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Altri giochi",
+  "ad": "Pubblicità",
+  "restored": "Il salvataggio ripristinato è stato mantenuto. Questo risultato non è stato salvato.",
+  "dayLimit": "Ultimo giorno. Puoi migliorare il record senza modificare il saldo.",
   "language": "Lingua",
   "close": "Chiudi",
   "shareGame": "Condividi il gioco",

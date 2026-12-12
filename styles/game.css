@@ -171,7 +171,7 @@ dialog{padding:0;border:1px solid #ace1ff47;border-radius:17px;background:#0c172
  bottom:calc(100% - var(--view-y,0px) - var(--view-h,100dvh) + env(safe-area-inset-bottom,0px));margin:auto;
  width:min(456px,var(--usable-w) - 22px);max-width:none;max-height:min(92dvh,var(--usable-h) - 18px);overflow:auto;box-shadow:0 28px 96px #0009;overscroll-behavior:contain}
 dialog::backdrop{background:#040b17b5;backdrop-filter:blur(9px)}
-.sheet{padding:clamp(18px,3.5vmin,28px)}
+.sheet{--sheet-pad:clamp(18px,3.5vmin,28px);padding:var(--sheet-pad)}
 .eyebrow{font-size:.84rem;color:var(--cyan);font-weight:bold;letter-spacing:.12em}
 dialog h2{font-size:1.8rem;letter-spacing:-.025em;margin:3px 0 12px}
 .sheet p{color:#d0dce9;margin:0 0 14px;line-height:1.72}
@@ -183,7 +183,7 @@ dialog h2{font-size:1.8rem;letter-spacing:-.025em;margin:3px 0 12px}
 .dialog-actions{display:grid;gap:10px;margin-top:18px}
 .dialog-actions .primary{margin-bottom:3px;min-height:52px}
 .plus{color:var(--cyan)}.loss{color:#ff9c87}
-@container game (width >= 530px) and (height < 620px){dialog{width:min(var(--usable-w) - 28px,580px)}.dialog-actions{grid-template-columns:1fr 1fr}.dialog-actions .primary{grid-column:1/-1}.sheet{padding:16px 19px}}
+@container game (width >= 530px) and (height < 620px){dialog{width:min(var(--usable-w) - 28px,580px)}.dialog-actions{grid-template-columns:1fr 1fr}.dialog-actions .primary{grid-column:1/-1}.sheet{--sheet-pad:19px;padding:16px var(--sheet-pad)}}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
 #scene canvas:not(.models){transform:translate(-50%,-50%) var(--optics,scale(1))}
 .acting .console,.acting .shortcuts{visibility:hidden}
@@ -310,7 +310,7 @@ dialog:has(.storeGroup) .dialog-actions{position:sticky;bottom:0;background:line
  .studio .feed{bottom:60px}
 }
 @container game (height < 450px){
- .sheet{padding:12px 17px}
+ .sheet{--sheet-pad:17px;padding:12px var(--sheet-pad)}
  .sheet h2{font-size:1.35rem}
  .dialog-actions{margin-top:8px;gap:6px}
  .detail{padding:6px 0}
@@ -532,3 +532,48 @@ dialog:has(.paintChoices) .points{position:static}
 /* The link is Latin text even with Korean keep-all wrapping. */
 .post-text .share-url{word-break:normal;line-break:auto}
 .post-text .share-url>span{display:inline-block;white-space:nowrap}
+
+/* Home navigation stays on a separate row under the two local actions. */
+#otherGames{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;
+ min-height:44px;padding:5px 12px;border:1px solid #75ddf95e;border-radius:10px;
+ color:#97edff;background:#0b2236f5;text-decoration:none;font-size:.94rem;
+ font-weight:750;line-height:1.3;text-align:center;touch-action:manipulation;
+}
+#otherGames svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+#otherGames:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+#otherGames:active{background:#153b51}
+#paintPick{min-width:44px}
+.shortcuts button{min-height:44px}
+body:not(.watching) .camera{min-width:0}
+#locationName{overflow:hidden;text-overflow:ellipsis}
+@container game (width >= 555px) and (aspect-ratio >= 1/1){
+ .cover .intro h1{width:min(103%,max(70px,calc((100cqh - 313px)*1.33)))}
+ .cover .intro{gap:clamp(4px,1.6cqh,24px)}
+}
+@container game (width >= 555px) and (height < 335px){
+ .cover .intro h1{width:min(55cqw,calc(129cqh - 273px))}
+}
+@container game (width < 555px) and (height < 490px){
+ .cover .intro{gap:4px}
+ .cover .intro h1{top:calc(50% - 92px);width:min(42cqw,calc(105cqh - 261px))}
+}
+
+/* A stable, separated placement above the ordinary result. The creative
+   keeps its actual dimensions, including on 320px phone screens. */
+.report .eyebrow{display:block;letter-spacing:.04em;overflow-wrap:anywhere;line-height:1.5}
+.report #dialogTitle.sr{margin:0;padding:0}
+.report #dialogBody{margin-top:12px}
+.result-ad{
+ margin:0 calc(-1 * var(--sheet-pad)) 22px;
+ display:grid;grid-template-columns:1fr auto;align-items:center;
+ padding-bottom:15px;row-gap:12px;background:#08111d;
+ border-block:1px solid #6a96ae42;
+}
+.result-ad span{padding-left:var(--sheet-pad);color:#b9cbd7;font-size:.76rem}
+.result-ad button{margin-right:6px;width:44px;min-height:44px;border:none;
+ background:none;font-size:1.5rem;line-height:1;color:#d0e2ec;padding:0}
+.result-ad iframe{display:block;border:0;grid-column:1/-1;justify-self:center}
+@container game (width < 350px){
+ .report dialog:not(:has(.devilStamp)){width:var(--usable-w);border-inline:0}
+}

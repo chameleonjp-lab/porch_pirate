@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Autres jeux",
+  "ad": "Publicité",
+  "restored": "La sauvegarde restaurée est conservée. Ce résultat n’a pas été enregistré.",
+  "dayLimit": "Dernier jour. Tu peux battre ton record sans modifier ton solde.",
   "language": "Langue",
   "close": "Fermer",
   "shareGame": "Partager le jeu",

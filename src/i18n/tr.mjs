@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "Diğer oyunlar",
+  "ad": "Reklam",
+  "restored": "Geri yüklenen kayıt korundu. Bu sonuç kaydedilmedi.",
+  "dayLimit": "Son güne ulaştın. Rekorunu geliştirebilirsin, ancak bakiyen değişmez.",
   "language": "Dil",
   "close": "Kapat",
   "shareGame": "Oyunu paylaş",

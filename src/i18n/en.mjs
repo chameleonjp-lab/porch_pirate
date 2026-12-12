@@ -1,4 +1,8 @@
 export default {
+  "otherGames": "More games",
+  "ad": "Ad",
+  "restored": "Your restored save was kept. This result was not saved.",
+  "dayLimit": "Day limit reached. You can improve your best, but your balance stays the same.",
   "language": "Language",
   "close": "Close",
   "shareGame": "Share game",
