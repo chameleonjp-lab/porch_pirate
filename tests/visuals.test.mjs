@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as T from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/GLTFLoader.js';
+import {alternatives} from '../src/render/outfits.mjs';
 import {looks,dress} from '../src/render/wardrobe.mjs';
 import {samplePose} from '../src/animation/pickup.mjs';
 import {TYPES,actorAt,daySpec,outcome} from '../src/game/core.mjs';
@@ -232,8 +233,8 @@ test('all dressed models settle on one level with head, waist, hands and heels s
  const {DEVIL}=await import('../src/game/devil.mjs');
  const bytes=await read('assets/models/porch-subject.glb');
  const detailed=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
- for(const id of Object.keys(TYPES)){
-  const actor=actorAt(id,TYPES[id].grab+.69,4),rig=dress(detailed,id);
+ for(const [id,model] of [...Object.keys(TYPES).map(id=>[id,id]),...Object.entries(alternatives)]){
+  const actor={...actorAt(id,TYPES[id].grab+.69,4),model},rig=dress(detailed,model);
   const pose=act(samplePose(actor),actor,performanceFor(actor,{kit:DEVIL}),id==='cautious'?4.85:5.15);
   rig.pose(pose);rig.root.updateMatrixWorld(true);
   const [x,,z]=pose.hips,ground=porchFloor(x,z);
@@ -273,7 +274,7 @@ test('all dressed models settle on one level with head, waist, hands and heels s
    }
   });
   for(const [part,metres] of Object.entries(gap)){
-   assert.ok(metres>-.015&&metres<(part==='back'?.036:.015),id+' '+part+' gap: '+metres);
+   assert.ok(metres>-.015&&metres<(part==='back'?.036:.015),model+' '+part+' gap: '+metres);
   }
   rig.pose(samplePose(actor));
   const hood=rig.root.getObjectByName('Folded hood');

@@ -17,6 +17,7 @@ import {entrance} from './entrance.mjs';
 import {CAM,VIEW,parcelAt,porchFloor,selectLens} from './doorcam.mjs';
 import {loadElevatorBody} from './elevator-rig.mjs';
 import {dress} from './wardrobe.mjs';
+import {appearanceFor} from './outfits.mjs';
 import {OWN_CAR} from '../game/play-rules.mjs';
 import {samplePose,bystanderPose,partnerPose,pullIn,movePose} from '../animation/pickup.mjs';
 import {makeVehicle} from './realism.mjs';
@@ -70,7 +71,11 @@ export function makeScene(root,onDisplayChange){
  let bike,cruiser,swarm,subject,love,patrol,unit,spirit;
  const garage={};
  let source,day={},zoom=false,redraw=true,marks=[],lastKey='';
- const avatars=new Map();
+ const avatars=new Map(),costumes=new Map();
+ function costume(id){
+  if(!costumes.has(id))costumes.set(id,appearanceFor(id,day));
+  return costumes.get(id);
+ }
  const bodyReady=loadElevatorBody().then(model=>{source=model;redraw=true;return true}).catch(e=>{
   console.warn('Character asset unavailable',e.message);return false;
  });
@@ -88,7 +93,12 @@ export function makeScene(root,onDisplayChange){
  function actorModel(id){
   if(!source)return;
   let rig=avatars.get(id);
-  if(!rig){rig=dress(source,id.startsWith('officer')?(+id.at(-1)%2?'deputy':'officer'):id);avatars.set(id,rig);world.add(rig.root)}
+  const appearance=costume(id);
+  if(!rig||rig.model!==appearance.id||rig.color!==appearance.color){
+   rig?.dispose();
+   rig=dress(source,appearance.id,appearance.color);
+   avatars.set(id,rig);world.add(rig.root);
+  }
   return rig;
  }
  const entries=new Map();
@@ -99,7 +109,7 @@ export function makeScene(root,onDisplayChange){
    const fittings=entrance(site);world.add(fittings);entries.set(site,fittings);
   }
   for(const [index,m] of entries)m.visible=site===index;
-  day=info;marks=[];pit.hole.visible=false;redraw=true;
+  costumes.clear();day=info;marks=[];pit.hole.visible=false;redraw=true;
   ready=Promise.all([bodyReady,stage.setup(day),garageReady]).then(([body,plate])=>body&&plate,()=>false);
   const night=day.weather==='night',rain=day.weather==='rain',sunset=day.weather==='evening';
   sun.intensity=night?1.23:rain?.83:sunset?2.6:2.2;
@@ -198,7 +208,8 @@ export function makeScene(root,onDisplayChange){
   }
   if(params.passer)placeActor('passer',bystanderPose(params.passer),groups.passer,false,1);
   for(let i=0;i<Math.min(1,actors.length);i++){
-   const a=actors[i];if(a.entered===false)continue;
+   if(actors[i].entered===false)continue;
+   const a={...actors[i],model:costume(actors[i].id).id};
    const age=params.plan?params.actTime:Infinity;
    if(mark&&!mark.toss&&Number.isFinite(params.plan?.release))mark.toss=trajectory(a,params.plan,params.reduced);
    const empty=!!mark?.toss&&age>=mark.toss.at;

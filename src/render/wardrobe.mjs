@@ -1,30 +1,15 @@
 import {fluorescent} from '../game/palette.mjs';
 import {foldedHood} from './hood.mjs';
-import {shapeSkin,features,isWoman,isFull} from './portrait.mjs';
+import {shapeSkin,features,isWoman,isFull,featuresGeometry} from './portrait.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 import {createElevatorRig} from './elevator-rig.mjs';
 import {noise} from './realism.mjs';
 
-// Shell, trousers, cap, trim, headwear, build, complexion.
-export const looks={
- cruiser:['#862535','#24232d','#17181c','#f9dec0','helmet',1.18,'#f0b891'],
- runner:['#00bdb4','#191c28','#27151b','#ff3893','puff',.97,'#75432d'],
- duo:['#f69919','#332846','#20202a','#f8d444','cap',1.09,'#bc714c'],
- dj:['#126483','#212733','#281e1b','#d7ebf6','shades',1.06,'#875137'],
- officer:['#1b2d50','#11192f','#162341','#f1c767','cap',1.04,'#cf9d7d'],
- deputy:['#24375a','#11192f','#162341','#efc16b','cap',1.08,'#7c4b37'],
- patrol:['#1e355e','#152846','#ffffff','#e7b546','helmet',1.08,'#d79d74'],
- sprinter:['#263446','#222636','#191b23','#eba13d','knit',1.10,'#d69972'],
- car_team:['#783c32','#27323c','#242329','#e09c52','cap',1.05,'#996044'],
- cautious:['#426487','#483b32','#b77940','#e6cba6','knit',.99,'#ecc197'],
- motorbike:['#137d85','#192534','#ebf2df','#fb8d32','helmet',1.07,'#b97850'],
- scooter:['#db6334','#263444','#19252e','#ffb849','helmet',.94,'#d19167'],
- impostor:['#913955','#222a36','#40221d','#f4b680','hair',1.08,'#b87d5f'],
- scout:['#6f8050','#353645','#5d392d','#e0ae66','cap',1.03,'#c18a60'],
- boss:['#3d303e','#1d212b','#241d2a','#dcab59','shades',1.18,'#965d42'],
- partner:['#298886','#282f41','#472825','#edcf89','hair',1,'#b97850'],
- passer:['#d95069','#373346','#ffebd6','#f0efe8','phones',.95,'#d68c67']
-};
+import {outfit} from './outfits.mjs';
+import {styleHead,styleFabric} from './styles.mjs';
+import {quilt,collar,fitBack} from './jacket.mjs';
+export {looks} from './outfits.mjs';
+
 const col=x=>new T.Color(x);
 const rect=new T.BoxGeometry(1,1,1),round=new T.SphereGeometry(1,16,10);
 function mount(joint){
@@ -45,8 +30,9 @@ function accessory(parent){
  }
  return {put,bulb,box,cord};
 }
-function headwear(parent,id){
- const [, ,cap,trim,hat]=looks[id],{put,bulb,box,cord}=accessory(parent);
+function headwear(parent,id,look){
+ if(styleHead(id,look,accessory(parent)))return;
+ const [, ,cap,trim,hat]=look,{put,bulb,box,cord}=accessory(parent);
  const helmet=hat==='helmet';
  if(id==='runner'){
   bulb(cap,0,.102,-.031,.105,.088,.126);
@@ -66,11 +52,23 @@ function headwear(parent,id){
   for(const k of [-1,1])put(new T.TorusGeometry(.022,.003,6,18),'#edb654',k*.098,.004,.019,1,1,1);
   return;
  }
- if(isWoman(id)){
-  const base=id==='cautious'?'#693723':id==='impostor'?'#482120':'#2d1b18';
-  const light=id==='cautious'?'#935837':'#583326';
+ if(id==='cautious'){
+  // A tucked bob leaves clearance for the collar even on a shoulder check.
+  const brown='#693723';
+  bulb(brown,0,.034,-.061,.097,.119,.087);
+  for(const k of [-1,1]){
+   for(let j=0;j<6;j++){
+    const u=j/5,z=.047-.123*u;
+    cord([[k*.067,.083,z*.69],[k*.081,.047,z],[k*.086,.006,z-.012],
+     [k*(.079-.018*u),-.062+.014*u+.006*Math.sin(j*1.5),z-.024]],.014+.003*u,brown);
+   }
+   cord([[k*.072,.079,.04],[k*.09,.033,.048],[k*.092,-.039,.021]],.0028,'#975d3d');
+  }
+ }else if(isWoman(id)){
+  const base=id==='impostor'?'#482120':'#2d1b18';
+  const light='#583326';
   // Layered locks and a tied back section follow the head, with side wisps.
-  const long=id==='cautious'||id==='impostor';
+  const long=id==='impostor';
   if(hat==='hair'){
    bulb(base,0,.074,-.042,.102,.119,.105);
    for(const k of [-1,1])bulb(base,k*.067,.063,-.033,.044,.098,.096);
@@ -143,7 +141,7 @@ function headwear(parent,id){
   const cuff=new T.CylinderGeometry(.105,.105,.045,144,1,true);
   const p=cuff.attributes.position;
   for(let i=0;i<p.count;i++)if(i%145%2===0){p.setX(i,p.getX(i)*1.039);p.setZ(i,p.getZ(i)*1.039)}
-  cuff.computeVertexNormals();put(cuff,id==='cautious'?'#996536':'#30343d',0,.096,-.017,.962,1,1.24).rotation.x=-.105;
+  cuff.computeVertexNormals();put(cuff,'#'+col(cap).multiplyScalar(id==='cautious'?.77:1.5).getHexString(),0,.096,-.017,.962,1,1.24).rotation.x=-.105;
   const label=box(trim,.038,.10,.111,.026,.022,.004);label.rotation.y=.40;
  }else if(helmet){
   if(id==='patrol'){
@@ -171,8 +169,8 @@ function headwear(parent,id){
   box(trim,0,.134,.106,.045,.018,.005).rotation.x=-.3;
  }
 }
-function outerwear(parent,id){
- const [cloth,,cap,trim]=looks[id],{box,bulb,cord}=accessory(parent);
+function outerwear(parent,id,look){
+ const [cloth,,cap,trim]=look,{box,bulb,cord}=accessory(parent);
  if(id==='duo'||id==='dj'){
   const edge=id==='duo'?'#3b1921':'#e5effa';
   for(const k of [-1,1]){
@@ -210,17 +208,18 @@ function outerwear(parent,id){
   bulb('#eac158',-.118,.061,.284,.029,.037,.012);
  }
  if(['sprinter','boss','car_team','cautious'].includes(id)){
-  const hood=id==='cautious'?'#d0ae87':cloth;
+  const hood=id==='cautious'?trim:cloth;
   parent.add(foldedHood(id,hood));
-  const full=isFull(id),offset=id==='cautious'?.046:0;
+  if(id==='cautious')return collar(parent,look,accessory(parent));
+  const full=isFull(id);
   for(const k of [-1,1]){
-   const x=k*.062,top=.242+offset*.26,mid=full?.281:.259+offset,end=full?.312:.261+offset;
+   const x=k*.062,top=.242,mid=full?.281:.259,end=full?.312:.261;
    bulb(trim,x,.149,top,.010,.010,.004,.44);
    cord([[x,.149,top],[x*.93,.118,top+.014],[x*1.13,.042,mid],[x*1.07,-.038,end],[x*1.21,-.085+k*.014,end+(full?.008:-.004)]],.0045,'#ddd5c1');
    box(trim,x*1.21,-.091+k*.014,end+(full?.008:-.004),.009,.022,.009,.4).rotation.z=k*.14;
   }
  }
- if(id==='scooter'||id==='scout'){
+ if(id==='scooter'||id==='scout'||id==='courier'){
   bulb(cap,0,-.028,-.123,.164,.249,.109);
   box(cap,0,-.044,-.124,.285,.38,.155);
   box(trim,0,-.069,-.207,.25,.023,.01);
@@ -228,13 +227,18 @@ function outerwear(parent,id){
  }
 
 }
-function suitMap(id){
- const [cloth,pants,,trim]=looks[id];
- const canvas=document.createElement('canvas');canvas.width=384;canvas.height=640;
+function suitMap(id,look){
+ const [cloth,pants,,trim]=look;
+ const canvas=document.createElement('canvas');canvas.width=544;canvas.height=640;
  const g=canvas.getContext('2d'),y=h=>(1.8-h)*640/1.8;
- g.fillStyle=cloth;g.fillRect(0,0,384,640);
+ g.fillStyle=cloth;g.fillRect(0,0,canvas.width,640);
  g.fillStyle=pants;g.fillRect(0,y(.875),384,330);
- const seam=id==='cautious'?'#c49b68':'rgba(0,0,0,.43)';
+ if(id==='cautious'){
+  quilt(g,y);
+  g.fillStyle=trim;
+  g.fillRect(147,y(1.49),90,46);g.fillRect(434,y(1.49),60,24);
+ }
+ const seam=id==='cautious'?trim:'rgba(0,0,0,.43)';
  for(const x of [190,194]){g.fillStyle=seam;g.fillRect(x,y(1.45),1.5,y(.86)-y(1.45))}
  g.fillStyle='#ffffff24';g.fillRect(192,y(1.43),1,203);
  for(const h of [.9,1.24]){g.fillStyle='#0002';g.fillRect(0,y(h),384,2)}
@@ -293,12 +297,13 @@ function suitMap(id){
   g.fillStyle='#092032';g.font='900 italic 22px sans-serif';g.fillText('315',171,y(1.211));
   g.fillStyle='#ff4087';g.fillRect(165,y(1.29),54,6);
  }
- const px=g.getImageData(0,0,384,640);
+ styleFabric(g,y,id,look);
+ const px=g.getImageData(0,0,canvas.width,640);
  for(let i=0;i<px.data.length;i+=4){
-  const v=i/4,x=v%384,b=v/384|0;
+  const v=i/4,x=v%canvas.width,b=v/canvas.width|0;
   const weave=.96+noise(x,b)*.12+Math.sin(x*2+b)*.046;
   const crease=Math.sin(.235*b+.07*x+Math.sin(.07*b-.10*x)*2);
-  const m=weave*(1+(.054+Math.abs(x-192)*.0003)*crease);
+  const m=weave*(1+(.054+Math.abs(x>384?x-464:x-192)*.0003)*crease);
   for(let j=i;j<i+3;j++)px.data[j]*=m;
  }
  g.putImageData(px,0,0);
@@ -353,11 +358,12 @@ function paintable(mat,shared){
  mat.customProgramCacheKey=()=> 'fabric-v3';
 }
 
-export function dress(source,id){
- const [cloth,pants,cap,trim,hat,build,skin]=looks[id];
+export function dress(source,id,color=0){
+ const look=outfit(id,color);
+ const [cloth,pants,,trim,hat,build,skin]=look;
  const rig=createElevatorRig(source,cloth),{root,bone}=rig;
  const ink=clothFilm();
- const textile=suitMap(id);
+ const textile=suitMap(id,look);
  root.traverse(o=>{
   if(!o.isMesh)return;
   const m=o.material,name=m.name;
@@ -369,13 +375,13 @@ export function dress(source,id){
     const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
     a.setXYZ(i,x*1.025,hat==='hair'?y:Math.min(y,1.696),z*.958);
    }
-   o.geometry.computeVertexNormals();m.color.set('#352320');
+   o.geometry.computeVertexNormals();m.color.set(id==='retro'?'#bdb5a6':id==='cautious'?'#693723':'#352320');
   }else if(/wool|cotton/i.test(name)){
    const geom=o.geometry=o.geometry.clone(),a=geom.attributes.position;
    const uv=new Float32Array(a.count*2);
    for(let i=0;i<a.count;i++){
     const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
-    uv[2*i]=.5+x/1.2;uv[2*i+1]=y/1.8;
+    uv[2*i]=(192+320*x)/544;uv[2*i+1]=y/1.8;
     // Grade each garment panel around its own bone instead of widening the
     // skeleton globally. Cuffs, shoe openings, and the neck seam stay fitted.
     const u=Math.abs(x),side=Math.sign(x),full=+isFull(id),woman=+isWoman(id);
@@ -385,29 +391,32 @@ export function dress(source,id){
     const round=band(1.045,.251),crease=Math.sin(68*y+12*x)*.010;
     const leg=band(.667,.247),thigh=Math.min(1,Math.max(0,(.86-y)/.14));
     const profile=woman*(.139*hips-.124*waist-.041*bust)+full*(.43*round+.151*hips+.082*bust);
-    const scale=1+((['duo','dj'].includes(id)?.096*waist:0)+(build-1)*.48+profile+crease)*torso*(1-thigh);
+    const padding=id==='cautious'?T.MathUtils.smoothstep(y,.86,.94)*(1-T.MathUtils.smoothstep(y,1.32,1.42))*
+     (.061-.033*Math.cos((1.38-y)*Math.PI*2/.096)):0;
+    const scale=1+((['duo','dj'].includes(id)?.096*waist:0)+(build-1)*.48+profile+crease+padding)*torso*(1-thigh);
     const sleeve=(full+(['duo','dj'].includes(id)?.63:0))*(1-torso)*band(1.20,.14);
     const forward=Math.max(0,Math.min(1,(z+.03)*6));
     const extra=torso*(full*(.108*round+.05*hips)+woman*(.056*bust-.022*waist))*forward;
     const volume=(.29*full+.085*woman)*leg*thigh;
     a.setXYZ(i,x*scale+(x-side*.105)*volume+side*sleeve*.027,
-      y,z*(1+volume+full*torso*(.22*round+.18*hips)+crease+sleeve*.26)+extra);
+      y,z*(1+volume+padding+full*torso*(.22*round+.18*hips)+crease+sleeve*.26)+extra);
    }
    geom.setAttribute('uv',new T.BufferAttribute(uv,2));geom.computeVertexNormals();
+   fitBack(geom);
    m.map=textile;m.color.set(0xffffff);m.roughness=.91;m.side=T.DoubleSide;
    paintable(m,ink);
   }else if(/Skin/.test(name)){
    shapeSkin(o,id,skin);
    paintable(m,ink);
   }else if(/Hands/.test(name)){m.color.set(['partner','passer','cautious','duo','dj','runner'].includes(id)?skin:'#292931');paintable(m,ink)}
-  else if(/outsole/i.test(name))m.color.set(id==='runner'?'#ff3b78':['patrol','officer','deputy','cruiser'].includes(id)?'#161927':'#e4e3d8');
+  else if(/outsole/i.test(name))m.color.set(id==='runner'?trim:['patrol','officer','deputy','cruiser'].includes(id)?'#161927':'#e4e3d8');
   else if(/calfskin/.test(name)){m.color.set(id==='runner'?'#eeeccf':id==='dj'?'#9b1829':id==='duo'?'#fff0ce':pants);m.roughness=.74;}
  });
  const head=mount(bone.Head),emote=features(head,id);
- rig.face=head;headwear(head,id);
+ rig.face=head;headwear(head,id,look);
  const pony=head.getObjectByName('Ponytail');
  const jacket=mount(bone.Chest);
- outerwear(jacket,id);
+ outerwear(jacket,id,look);
  for(const s of ['l','r']){
   const k=s==='l'?1:-1;
   if(['officer','patrol','deputy'].includes(id)){
@@ -423,18 +432,35 @@ export function dress(source,id){
   }
  }
  const hood=jacket.getObjectByName('Folded hood');
- const bag=id==='scooter'||id==='scout';
+ const bag=id==='scooter'||id==='scout'||id==='courier';
  const move=rig.pose;
  rig.pose=p=>{
   // Compress soft material between the shoulder blades and the ground.
   // Recompute from rest every frame, including a seek back to walking.
   if(pony){pony.rotation.x=.28*p.beats+.4*p.crouch;pony.scale.z=1-.65*(p.rest||0)}
   const pressure=p.rest||0;
-  if(hood)hood.scale.z=1-.15*pressure;
+  if(hood)hood.scale.z=1-(id==='cautious'?.11:.15)*pressure;
   if(bag)jacket.scale.z=1-.25*pressure;
   move(p);emote(p);
  };
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  rig.paint=ink.apply;
+ rig.model=id;rig.color=color;
+ // Geometry from the GLB and the primitive meshes is shared. Release only
+ // the actor's copies, textures, materials and bone textures on replacement.
+ const shared=new Set([rect,round]);
+ source.traverse(o=>{if(o.isMesh)shared.add(o.geometry)});
+ rig.dispose=()=>{
+  const owned=new Set([ink.mask,textile]);
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   if(!shared.has(o.geometry)&&o.geometry!==featuresGeometry)owned.add(o.geometry);
+   if(o.isSkinnedMesh)owned.add(o.skeleton);
+   if(/Skin/.test(o.material.name)&&o.material.map)owned.add(o.material.map);
+   owned.add(o.material);
+  });
+  for(const item of owned)item.dispose();
+  root.removeFromParent();
+ };
  return rig;
 }

@@ -5,6 +5,13 @@ import {smooth} from '../animation/stride.mjs';
 // Jaw width, cheek volume, nose projection, chin height, iris and eyebrows.
 // All dimensions use the original face's rest space (metres).
 const faces={
+ varsity:[1.21,.006,.001,-.004,'#563720','#23181a'],
+ beret:[.95,.005,.002,.002,'#465c70','#301f22'],
+ ranger:[1.18,.009,.003,-.001,'#47342a','#372427'],
+ wrap:[1.04,.012,-.002,.004,'#422414','#28191b'],
+ retro:[.97,.001,.012,.006,'#507976','#827971'],
+ courier:[.91,.007,-.003,.004,'#77502c','#362322'],
+ rally:[1.22,.002,.005,-.003,'#375552','#562e24'],
  officer:[1.07,.003,.006,.003,'#6d5732','#412924'],
  deputy:[1.15,.006,.004,.005,'#412a1e','#21171b'],
  cruiser:[1.32,.015,.006,-.002,'#7a9167','#904426'],
@@ -23,12 +30,13 @@ const faces={
  partner:[.88,.006,-.002,.004,'#775035','#271b16'],
  passer:[.86,.005,.001,.003,'#678179','#48271b']
 };
-export const isWoman=id=>['runner','cautious','scooter','partner','impostor','passer'].includes(id);
-export const isFull=id=>['cruiser','scout','boss','impostor'].includes(id);
-const beard=new Set(['sprinter','car_team','boss','scout','duo','dj','cruiser']);
+export const isWoman=id=>['beret','wrap','courier','runner','cautious','scooter','partner','impostor','passer'].includes(id);
+export const isFull=id=>['ranger','wrap','cruiser','scout','boss','impostor'].includes(id);
+const beard=new Set(['ranger','retro','sprinter','car_team','boss','scout','duo','dj','cruiser']);
 const bell=x=>Math.exp(-x*x);
 
 const round=new T.SphereGeometry(1,14,9);
+export {round as featuresGeometry};
 function freckles(id){
  const c=document.createElement('canvas');c.width=c.height=512;
  const g=c.getContext('2d');

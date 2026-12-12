@@ -52,14 +52,26 @@ export function foldedHood(id,cloth){
    p.x=p.x*width+bias*fold*64;
    p.y+=back*(bias*side*146+5*Math.sin(side*16+v*4));
    if(p.y<0)p.y*=length;
-   p.z+=p.z<0?p.z*(depth-1)-fold*15*ripple:
-    id==='cautious'?T.MathUtils.smoothstep(p.z,110,220)*Math.max(0,192-p.y)*.26:0;
+   if(p.z<0)p.z=p.z*depth-fold*15*ripple;
    // Trim the loose fabric around the shoulder line. Leave the neck
    // seam and the front facing (including the drawcord anchors) in place.
    const loose=T.MathUtils.smoothstep(v,.08,.36)*(1-T.MathUtils.smoothstep(p.z,60,205));
    p.x*=1-.15*loose;
    p.y+=(158-p.y)*loose*(.14+.10*back);
    if(p.z<0)p.z*=1-.15*loose;
+   if(id==='cautious'){
+    // Sink the lower facing into the down collar. The rolled rim crosses
+    // at the zip, with clearance for a turned chin above the neckline.
+    const front=T.MathUtils.smoothstep(p.z,112,213);
+    const edge=T.MathUtils.smoothstep(Math.abs(side),.74,1);
+    p.x*=1-.13*front;
+    p.x-=Math.sign(side)*edge*8;
+    p.y-=T.MathUtils.smoothstep(p.z,0,116)*(18+edge*10);
+    const face=232+(135-p.y)*.59-.0012*p.x*p.x;
+    const rim=15*Math.sin(v*Math.PI*1.28)-55*T.MathUtils.smoothstep(v,.5,.84);
+    p.z+=front*(face+rim-p.z);
+    p.y-=28*(1-front)*(1-T.MathUtils.smoothstep(v,0,.24));
+   }
    points.push(p.x*.001,p.y*.001,p.z*.001);
    const brightness=shade.getPoint(v).x*(1+fold*ripple*.25+.03*Math.sin(15*i+7*j));
    colors.push(brightness,brightness,brightness);

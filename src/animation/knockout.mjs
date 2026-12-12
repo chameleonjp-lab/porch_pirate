@@ -43,7 +43,7 @@ export function knockout(p,a,plan,t,reduced){
  const face=Math.atan2(CAM.from[0]-x,CAM.from[2]-z);
  const yaw=p.yaw+angle(p.yaw,face-1.03)*rise;
  const turn=yaw+angle(yaw,-1.57)*step;
- const [waist,back,skull]=supports[a.id]??supports.sprinter;
+ const [waist,back,skull]=supports[a.model]??supports[a.id]??supports.sprinter;
  const sink=pit?plan.depth:0;
  const lift=.036*kick-.049*Math.sin(Math.PI*step);
  const height=lerp(.963+lift,pit?.32:waist,fold);
