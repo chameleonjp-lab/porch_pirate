@@ -121,10 +121,14 @@ test('pit allows a follow-up once after landing, is used for the day, and resets
  modalButton('次の日の準備へ').click();get('begin').click();
  assert.equal(get('visit').textContent,'朝');assert.equal(get('pit').hidden,false);
 });
-test('shop opens from a locked option, takes one payment, equips it and upgrades the independent load',()=>{
+test('only owned options are visible and only the garage sells upgrades',()=>{
  get('controls').click();modalButton('ホームへ').click();
  const before=writes.at(-1);
+ assert.deepEqual(get('kit').children.map(c=>c.textContent),['インク','2段インク暴発']);
  choose('kit',1);
+ assert.equal(get('dialog').open,false);
+ assert.equal(writes.at(-1),before);
+ get('openShop').click();
  assert.equal(get('dialogTitle').textContent,'ガレージ');
  assert.equal(get('kit').value,'0');
  const buttons=()=>get('dialogBody').children.flatMap(g=>g.children.flatMap(r=>r.children)).filter(b=>b.tag==='button');
@@ -133,10 +137,11 @@ test('shop opens from a locked option, takes one payment, equips it and upgrades
  buy.click();
  assert.equal(writes.at(-1).cash,before.cash-1250);assert.equal(get('kit').value,'1');
  assert.deepEqual(writes.at(-1).owned,[0,1,3]);
+ assert.deepEqual(get('kit').children.map(c=>c.textContent),['インク','色の粉','2段インク暴発']);
  buy.click();assert.equal(writes.at(-1).cash,before.cash-1250);
- buttons().find(b=>b.attr['aria-label']?.startsWith('中身 Lv 4')).click();
- assert.equal(writes.at(-1).cash,before.cash-1250-3600);
- assert.equal(writes.at(-1).load,5);assert.equal(get('paintLevel').textContent,'中身 Lv 5');
+ buttons().find(b=>b.attr['aria-label']?.startsWith('装備 Lv 4')).click();
+ assert.equal(writes.at(-1).cash,before.cash-1250-11000);
+ assert.equal(writes.at(-1).load,5);assert.equal(get('paintLevel').textContent,'装備 Lv 5');
  assert.equal(before.bestV2,writes.at(-1).bestV2);
  modalButton('閉じる').click();assert.equal(get('dialog').open,false);
 });
@@ -167,7 +172,7 @@ test('20 complete days: all scheduled visits, 4 porches, skipped shots, bursts, 
      for(let j=0;j<12;j++)get('trigger').click();
      assert.equal(effects.length,count+2);
     }else{
-     step(4.3);assert.ok(get('trigger').disabled);
+     step(5.4);assert.ok(get('trigger').disabled);
      get('trigger').click();assert.equal(effects.length,count+1);
     }
    }else if(i!==1||k%2){

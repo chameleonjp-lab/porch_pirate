@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {initial,fromJSON,order,KITS,LOAD_COST,PIT_COST,TYPES,daySpec,actorAt,canPit,inkLevel,outcome,pitCombo} from '../src/game/core.mjs';
+import {initial,fromJSON,order,KITS,LOAD_COST,PIT_COST,TYPES,daySpec,actorAt,canPit,outcome,pitCombo} from '../src/game/core.mjs';
 import {impactContext,passerAt,passerStart,passerEnd} from '../src/game/play-rules.mjs';
 import {samplePose,partnerPose,bystanderPose} from '../src/animation/pickup.mjs';
 import {performanceFor,act,reactions,burstInPit} from '../src/animation/performance.mjs';
@@ -28,7 +28,7 @@ test('wallet migrations and permanent upgrades keep records and never charge twi
  assert.deepEqual(migrated.owned,[0]);assert.equal(migrated.pit,false);
  assert.deepEqual(fromJSON(JSON.stringify(migrated)),migrated);
  let d={...initial(),bestV2:5607,cash:180000};
- for(const [key,id,cost] of [['kit',1,1250],['kit',2,1700],['kit',3,4250],['pit',0,PIT_COST],['guide',0,3600],['zoom',0,3200],['antenna',1,2100],['decoy',1,3000]]){
+ for(const [key,id,cost] of [['kit',1,1250],['kit',2,1700],['kit',3,4250],['pit',0,PIT_COST],['guide',0,3600],['zoom',0,3200],['antenna',1,4200],['decoy',1,3000]]){
   const poor={...d,cash:cost-1};
   assert.equal(order(poor,key,id),poor);
   const paid=order(d,key,id);assert.equal(paid.cash,d.cash-cost);assert.equal(paid.bestV2,d.bestV2);
@@ -38,13 +38,13 @@ test('wallet migrations and permanent upgrades keep records and never charge twi
  assert.ok(d.pit&&d.guide&&d.zoom);assert.equal(d.load,1);assert.equal(d.owned.length,KITS.length);
 });
 test('load buys more actual droplets at nine successive levels separately from range',()=>{
- const day=daySpec(7),e=day.events[0],a=actorAt('sprinter',4,4,0,1,inkLevel(7,4));
- let d={...initial(),cash:50000};
+ const day=daySpec(7),e=day.events[0],a=actorAt('sprinter',4,4,0,1,9);
+ let d={...initial(),cash:150000};
  for(let i=1;i<=9;i++){
   assert.equal(d.load,i);
   const ctx=impactContext({...a,load:i},0,e,6,day);
   const r=outcome(a,0,{...ctx,seed:821},day);
-  assert.equal(r.spray.particles.length,240+32*(i-1));
+  assert.equal(r.spray.particles.length,240+90*(i-1));
   assert.equal(a.limit,12.7);
   assert.equal(order(d,'load',i+2),d);assert.equal(order(d,'load',i),d);
   if(i<9){

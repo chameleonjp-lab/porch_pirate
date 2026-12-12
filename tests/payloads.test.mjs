@@ -26,14 +26,14 @@ test('exactly three daylight periods and one starter ink and three unlockable ch
 test('every upgrade adds usable distance on all five paths without slowing the subject or authorizing earlier',()=>{
  for(const id of Object.keys(TYPES))for(let route=0;route<5;route++){
   let last=0;
-  for(let lv=1;lv<=9;lv++){
-   const end=rangeExit(id,route,lv),a=actorAt(id,end-.001,0,0,route,lv);
+  for(let lv=1;lv<=5;lv++){
+   const end=rangeExit(id,route,lv),a=actorAt(id,end-.001,lv-1,0,route);
    assert.ok(end>last&&a.active&&Math.abs(a.distance-rangeFor(lv))<.035,id+' '+lv);
-   assert.equal(actorAt(id,end,0,0,route,lv).active,false);
-   assert.equal(actorAt(id,TYPES[id].grab-.001,0,0,route,lv).active,false);last=end;
+   assert.equal(actorAt(id,end,lv-1,0,route).active,false);
+   assert.equal(actorAt(id,TYPES[id].grab-.001,lv-1,0,route).active,false);last=end;
   }
  }
- assert.equal(rangeFor(1),9.9);assert.equal(rangeFor(9),12.7);
+ assert.equal(rangeFor(1),5.5);assert.equal(rangeFor(5),12.7);
  for(let kit=0;kit<4;kit++)for(let lv=2;lv<=9;lv++)assert.ok(chargedCount(kit,lv)>chargedCount(kit,lv-1));
 });
 test('one ordered contact per droplet with consistent clock and ballistic position; new seeds change the pattern',()=>{
@@ -60,14 +60,14 @@ test('no automatic car stains at a distance, even when the actor is flagged at t
     assert.equal(r.spray.groups.outside,undefined);
     assert.equal(r.parts.some(x=>x.key==='outside'),false);
    }
-   const near=actorAt(id,TYPES[id].dur-1.76,0,0,2,5);
+   const near=actorAt(id,TYPES[id].dur-1.76,3,0,2,5);
    const r=shot(near,kit,248),profile=vehicleProfiles[id==='boss'?'minivan':'sedan'];
    assert.ok(r.spray.groups.outside?.length>0);
    for(const h of r.spray.groups.outside){
     assert.ok(Math.abs(h.z-VIEW.lane[2])<=profile.width/2);
     assert.ok(h.along>=0&&h.along<=1&&h.height>0&&h.height<=1);
    }
-   const enclosed=shot(actorAt(id,TYPES[id].dur-.56),kit,1,true);
+   const enclosed=shot(actorAt(id,TYPES[id].dur-.56,3),kit,1,true);
    assert.deepEqual(Object.keys(enclosed.spray.groups),['inside']);
   }
  }
@@ -81,7 +81,7 @@ test('two-stage emission follows the turning parcel; powder clouds linger; pops 
  assert.equal(spray.bursts[1].delay,SECOND_BURST);
  assert.notDeepEqual(spray.bursts[1].at,spray.bursts[0].at);
  assert.ok(double.parts.some(x=>x.key==='chain'));
- assert.equal(spray.particles.length,chargedCount(3,a.level)*2);
+ assert.equal(spray.particles.length,chargedCount(3,a.load)*2);
  const ink=shot(a,0,1).spray,powder=shot(a,1,1).spray;
  assert.ok(powder.contacts.every(h=>h.powder)&&powder.contacts.length);
  assert.ok(powder.particles[0].gravity<ink.particles[0].gravity);
@@ -99,13 +99,13 @@ test('pit is on foot in the yard only; all of the pose descends and returns, wit
  assert.deepEqual(act(samplePose(a),a,plan,plan.duration),p);
  assert.equal(shot(a,PIT,21).spray.contacts.length,0);
 });
-test('green car cue only after both doors close, and accurate shots can achieve S on the first day',()=>{
+test('Lv 4 allows a cabin cue only after both doors close, and S on the first schedule',()=>{
  for(const id of ['boss','car_team'])for(let t=4;t<9.9;t+=.025){
-  const a=actorAt(id,t);if(preciseAim(a))assert.ok(a.enclosed);
+  const a=actorAt(id,t,3);if(preciseAim(a))assert.ok(a.enclosed);
  }
  assert.equal(rank(4100),'S');assert.equal(rank(4099),'A');assert.equal(rank(2199),'C');
  const total=daySpec(1).events.reduce((sum,e,i)=>{
-  const a=actorAt(e.actors[0],[6.3,7.68,6][i],0,0,(13+7*i)%5);
+  const a=actorAt(e.actors[0],[6.3,7.68,6][i],3,0,(13+7*i)%5);
   assert.ok(preciseAim(a));return sum+shot(a,3,34+i).score;
  },0);
  assert.equal(rank(total),'S');

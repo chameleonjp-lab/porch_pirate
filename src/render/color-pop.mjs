@@ -14,7 +14,7 @@ export function createColorPop(root){
  // Use the same clock as the reaction, including when paused or previewing.
  // Droplets stop at their first contact; their stains are drawn on that surface.
  function draw(spray,t,zoom,hue,reduced=false,travel=0){
-  clear();if(!spray||!g||t<0||t>2.1)return;
+  clear();if(!spray||!g||t<0||t>2.4)return;
   const powder=spray.kit===1,pop=spray.kit===2,pit=spray.kit===4;
   if(spray.inside&&!pop)return;
   visible=true;

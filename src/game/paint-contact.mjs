@@ -1,11 +1,16 @@
 import {porchFloor,DOOR,VIEW,OWN_CAR} from '../render/doorcam.mjs';
-import {insidePit,DEPTH,pitOrigin} from '../render/excavation.mjs';
+import {insidePit,pitDepth,pitOrigin} from '../render/excavation.mjs';
 import {vehicleProfiles} from '../render/realism.mjs';
 
 // These are the very same centre coordinates and orientation as the parked
 // car in scene.mjs. Dimensions and roof contours come from the vehicle mesh.
 export {OWN_CAR};
 export const SECOND_BURST=.81;
+// The first eight accents are already in pops.wav (tools/trap-sounds.py).
+export const popTrack=[0,.062,.12,.256,.297,.36,.52,.61];
+export const popTimes=(level=1)=>popTrack.concat(
+ Array.from({length:2*(level-1)},(_,i)=>popTrack.at(-1)+.055*(i+1))
+);
 const TAU=Math.PI*2;
 export const newSeed=()=>Math.floor(Math.random()*4294967296)>>>0;
 export function randomStream(seed){
@@ -18,7 +23,7 @@ export function randomStream(seed){
  };
 }
 export function chargedCount(kit,level){
- return [240+32*(level-1),188+29*(level-1),54+8*(level-1),161+22*(level-1),26][kit];
+ return [240+90*(level-1),188+80*(level-1),54+30*(level-1),161+60*(level-1),26+10*(level-1)][kit];
 }
 export function flightPoint(p,t){
  const f=(1-Math.exp(-p.drag*t))/p.drag;
@@ -88,7 +93,7 @@ function detect(flight,field,rnd){
    }
   }else{
    const below=insidePit(field.hole,b[0],b[2]);
-   const floor=below?field.hole[1]-DEPTH:porchFloor(b[0],b[2]);
+   const floor=below?field.hole[1]-field.depth:porchFloor(b[0],b[2]);
    if(!below&&field.hole&&b[1]<floor&&insidePit(field.hole,a[0],a[2])){
     flight.stop=j*dt;return null;
    }
@@ -132,7 +137,7 @@ function detect(flight,field,rnd){
  }
  flight.stop=limit;return null;
 }
-export function simulate({pose,partner=null,passer=null,car=null,own=false,inside=false,kit=0,level=1,seed=newSeed(),movingPose=null,pit:hole=null,secondPose=null,secondPasser=passer,secondPartner=partner}){
+export function simulate({pose,partner=null,passer=null,car=null,own=false,inside=false,kit=0,level=1,seed=newSeed(),movingPose=null,pit:hole=null,depth=pitDepth(level),secondPose=null,secondPasser=passer,secondPartner=partner}){
  const rnd=randomStream(seed),particles=[],contacts=[],bursts=[];
  const powder=kit===1,pop=kit===2,pit=kit===4;
  const cars=[];
@@ -149,10 +154,11 @@ export function simulate({pose,partner=null,passer=null,car=null,own=false,insid
   return frameCache[tick];
  }:null;
  const count=chargedCount(kit,level),extra=level-1;
+ const pops=pop?popTimes(level):null;
  for(let wave=0;wave<(kit===3?2:1);wave++){
   const p=wave&&secondPose?secondPose:pose;
   const people=inside?[]:[...balls(p,'carrier'),...balls(wave?secondPartner:partner,'accomplice'),...balls(wave?secondPasser:passer,'passer')];
-  const field={people,cars,inside,powder,peopleAt,hole};
+  const field={people,cars,inside,powder,peopleAt,hole,depth};
   const at=inside?[VIEW.lane[0]-.50,1.04,VIEW.lane[2]]:pit?pitOrigin(p.hips,own,p.board):p.parcel.center.slice();
   if(!pit&&!inside)at[1]+=.132;
   const delay=wave?SECOND_BURST:0,wind=(rnd()-.5)*1.48;
@@ -163,12 +169,12 @@ export function simulate({pose,partner=null,passer=null,car=null,own=false,insid
    const aimed=i%3===0&&!pit&&!pop;
    const az=aimed?p.yaw+Math.PI+(rnd()-.5)*1.20:rnd()<.58?jets[i%jets.length]+(rnd()-.5)*.72:rnd()*TAU;
    const radius=rnd()*(pit?.36:.108),sx=Math.sin(az),sz=Math.cos(az);
-   const power=(1+.036*extra)*(wave?1.09:1);
+   const power=(1+.052*extra)*(wave?1.09:1);
    const speed=(pit?.86:powder?3.32:2.65)*(.25+.91*rnd())*power;
    const f={id:particles.length,x:at[0]+sx*radius,y:at[1]+.014,z:at[2]+sz*radius,
-    start:delay+rnd()*(pop?.48:powder?.195:.07),vx:sx*speed,vz:sz*speed,
+    start:delay+(pop?pops[i%pops.length]+rnd()*.023:rnd()*(powder?.195:.07)),vx:sx*speed,vz:sz*speed,
     vy:(pit?1.34:powder?1.58:pop?2.1:2.62)*(.19+1.12*rnd())*Math.sqrt(power),
-    size:(powder?.059:pop||pit?.022:.026)*(.43+1.54*rnd()**2)*(1+.023*extra),
+    size:(powder?.059:pop||pit?.022:.026)*(.43+1.54*rnd()**2)*(1+.055*extra),
     gravity:powder?3.23:9.81,drag:powder?1.84:pop?1.6:.63,wind,spin:rnd()*TAU,wave};
    if(!pit&&!pop){
     const hit=detect(f,field,rnd);
@@ -181,5 +187,5 @@ export function simulate({pose,partner=null,passer=null,car=null,own=false,insid
  const groups={};
  for(const hit of contacts)(groups[hit.key]??=[]).push(hit);
  const floor=contacts.filter(q=>['deck','yard','street'].includes(q.key));
- return {particles,contacts,bursts,groups,floor,kit,level,seed,inside,hole,at:bursts[0].at};
+ return {particles,contacts,bursts,groups,floor,kit,level,seed,inside,hole,depth,at:bursts[0].at};
 }

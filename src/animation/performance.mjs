@@ -1,6 +1,6 @@
 // A performance has its own clock. The route, steering and door clocks are
 // stationary throughout, so the end can return to the exact departure pose.
-import {sinkAt,DEPTH} from '../render/excavation.mjs';
+import {sinkAt,pitDepth,pitExtra} from '../render/excavation.mjs';
 import {SECOND_BURST} from '../game/paint-contact.mjs';
 import {readings} from '../audio/dialogue.mjs';
 import {TYPES} from '../game/cast.mjs';
@@ -30,15 +30,16 @@ export function performanceFor(a,cue,turn=0,override){
  const rate=a.id==='scout'?.95:a.id==='boss'?.94:a.id==='scooter'?1.04:1;
  const delay=Math.max(start,cue?.kit===3?SECOND_BURST+.49:0,cue?.kit===4?1.25:0);
  const pit=cue?.kit===4;
- const duration=pit?5.52:Math.max(min,delay+mouth.length*.05/rate+.74);
+ const depth=pit?pitDepth(a.load):undefined;
+ const duration=pit?5.52+pitExtra(a.load):Math.max(min,delay+mouth.length*.05/rate+.74);
  const release=boarding||pit||cue?.kit==null?Infinity:(cue.kit===3?SECOND_BURST:0)+.55;
- return {...cue,pit,release,kind,delay,rate,duration,cry,key,text,mouth,riding,feeling,english};
+ return {...cue,pit,depth,load:a.load,release,kind,delay,rate,duration,cry,key,text,mouth,riding,feeling,english};
 }
 export function burstInPit(plan,kit,age){
  const spoken=plan.said||age>=plan.delay;
  const delay=spoken?plan.delay:Math.max(plan.delay,age+(kit===3?SECOND_BURST+.49:.89));
  return {...plan,kit,delay,burstAt:age,release:age+(kit===3?SECOND_BURST:0)+.55,
-  duration:Math.max(plan.duration,age+3.24,delay+plan.mouth.length*.05/plan.rate+.74)};
+  duration:Math.max(plan.duration-pitExtra(plan.load),age+3.24,delay+plan.mouth.length*.05/plan.rate+.74)};
 }
 export function caption(plan,age){
  if(!plan||age<.08||age>=plan.duration-.52)return '';
@@ -202,11 +203,11 @@ export function act(p,a,plan,t,reduced=false,peer=false){
  const expression={blink:lerp(old.blink,blink,life),gazeX:lerp(old.gazeX,.001*panicWave,life),gazeY:lerp(old.gazeY,-.003*gazeDown,life),
   brow:lerp(old.brow,.013*react+((angry||protest)?-.008:.006)*focus,life),open:lerp(old.open,lip,life),
   anger:(protest||angry)?focus:0,check:gazeDown};
- const sink=plan.pit&&!peer?sinkAt(t,D):0;
+ const sink=plan.pit&&!peer?sinkAt(t,D,plan.depth):0;
  if(sink){
   const anchors=[hips,head,shoulder,parcel.center,...parcel.grips,...p.feet,...p.hands,...p.knees,...p.elbows,...p.kneeStarts,...p.shoulders];
   // A foot on the sloping edge slides toward the centre on the way down.
-  const slide=.78*smooth(sink/DEPTH);
+  const slide=.78*smooth(sink/(plan.depth??pitDepth()));
   const dx=plan.pitCenter?(plan.pitCenter[0]-oldHips[0])*slide:0;
   const dz=plan.pitCenter?(plan.pitCenter[2]-oldHips[2])*slide:0;
   for(const part of new Set(anchors)){

@@ -1,17 +1,16 @@
 import {dayPhoto,shareReport,shareHome} from './ui/share.mjs';
 import {progressStore,settleDay} from './save/progress.mjs';
 import {closeup} from './ui/closeup.mjs';
-import {canBurst,windowStart,windowEnd} from './render/excavation.mjs';
-import {chargedCount} from './game/paint-contact.mjs';
+import {canBurst,windowStart,windowEnd,pitDepth,pitExtra} from './render/excavation.mjs';
+import {chargedCount,popTimes,SECOND_BURST} from './game/paint-contact.mjs';
 import {burstInPit,performanceFor} from './animation/performance.mjs';
 import {project} from './render/doorcam.mjs';
-import {actorsAt,inkLevel,expireShots,impactContext,passerAt,passerEnd,shotAction} from './game/play-rules.mjs';
-import {SECOND_BURST} from './game/paint-contact.mjs';
+import {actorsAt,expireShots,impactContext,passerAt,passerEnd,shotAction} from './game/play-rules.mjs';
 import {drawTake} from './audio/reactions.mjs';
 import {landingSound,createGameAudio,movementCues,reactionSound,repeatImpact,spokenLine} from './audio/game-audio.mjs';
 import {samplePose} from './animation/pickup.mjs';
 import {createColorPop} from './render/color-pop.mjs';
-import {PIT_COST,LOAD_COST,LOCATIONS,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,TYPES,DECOYS,ANTENNA,daySpec,outcome,preciseAim,rank,order,LABEL} from './game/core.mjs';
+import {PIT_COST,LOAD_COST,loadBonus,LOCATIONS,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,TYPES,DECOYS,ANTENNA,daySpec,outcome,preciseAim,rank,order,LABEL} from './game/core.mjs';
 // Keep the game clock and input handlers usable independently of the renderer.
 export function mountGame(makeScene){
 const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
@@ -77,14 +76,14 @@ function setupHome(){
  eventIdx=0;pitUsed=false;spent=[];outcomes=[];t=fx=0;
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
  phase='home';paused=false;speed=false;zoomOn=false;active=0;talk=null;foley=[];ui.reaction.hidden=true;shown=0;day=daySpec(data.day);scene.setup({...day,...day.events[eventIdx]});ui.start.hidden=false;prepareHome();
- ui.kit.replaceChildren(...KITS.map((k,i)=>{
-  const o=document.createElement('option');o.value=i;
-  o.textContent=data.owned.includes(i)?k.name:k.name+'（未解放）';return o;
+ ui.kit.replaceChildren(...data.owned.map(i=>{
+  const o=document.createElement('option');o.value=i;o.textContent=KITS[i].name;return o;
  }));
+ ui.kit.disabled=data.owned.length===1;
  ui.kit.value=String(selected);setPaint();ui.zoom.hidden=!data.zoom;paintUI([]);
 }
 function setPaint(){
- ui.paintLevel.textContent='中身 Lv '+data.load;
+ ui.paintLevel.textContent='装備 Lv '+data.load;
  ui.kit.parentElement?.style?.setProperty?.('--paint',KITS[selected].color);
 }
 function openRules(){
@@ -92,37 +91,63 @@ function openRules(){
  const demo=document.createElement('a');demo.href='./review/reactions.html';demo.textContent='叫び声・悲鳴・怒号を動画で確認する';
  setModal('rules','PLAY GUIDE','遊び方',[
   paragraph('朝・昼・夜の3回で1日。玄関は住宅街、海辺、山あい、紅葉の和風邸宅の順に毎日変わります。'),
-  paragraph('相手が荷物を持ったら箱を発動できます。水色で発動でき、家の近くでは0.7倍です。黄緑の「今だ！」は1.32倍、橙は圏外寸前で0.74倍。車は2人が乗り、ドアが閉まったら狙い目です。'),
+  paragraph('相手が荷物を持ったら箱を発動できます。水色で発動でき、家の近くでは0.7倍です。黄緑の「今だ！」は1.32倍、橙は圏外寸前で0.74倍。通信は最初の5.5 mから、ガレージで強化すると最長12.7 mまで届きます。通信 Lv 4からは、車のドアが閉まった後を狙えます。'),
   paragraph('箱が炸裂すると、相手は箱を投げ捨てて逃げます。2段インクの場合は2発目の後に投げ、車内では手放しません。'),
   paragraph('顔と服に付いた範囲で加点します。家や庭、自家用車、通行人を汚すと減点。爆竹なら清掃の減点はありません。'),
   paragraph('落とし穴は解放後、前庭で1日1回。落下後、黄色いボタンのゲージがなくなる前に「箱を炸裂！」を押すと、命中点に450点が加わります。清掃の減点もあります。'),
-  paragraph('1日の得点がそのまま所持ポイントに加わります。4,100点でSランクです。ガレージで中身や設備を解放したり、インクの量を増やしたりできます。ポイントを使っても記録は残ります。'),demo
+  paragraph('1日の得点がそのまま所持ポイントに加わります。4,100点でSランクです。ガレージで新しい中身を解放すると、ホームで選べます。装備を強化すると箱の中身が増え、落とし穴も深くなります。強化ボーナスは命中・驚き・落とし穴の点に付きます。距離の点や清掃の減点は変わりません。'),demo
  ],[button('閉じる',()=>{closeModal();paused=false;scheduleFrame()},true)]);
 }
-function openShop(highlight=-1,message=''){
+function upgradePreview(lv,full){
+ const preview=document.createElement('div');
+ preview.className='upgradePreview';
+ const metrics=[
+  ['インク',v=>n(chargedCount(0,v))+' 粒'],
+  ['色の粉',v=>n(chargedCount(1,v))+' 粒'],
+  ['爆竹',v=>n(popTimes(v).length)+' 連発'],
+  ['2段インク',v=>n(chargedCount(3,v))+' 粒 × 2'],
+  ['落とし穴',v=>pitDepth(v).toFixed(2)+' m'],
+  ['強化ボーナス',v=>'＋'+loadBonus(v)+'%']
+ ];
+ for(const [label,format] of metrics){
+  const item=document.createElement('div');
+  const name=document.createElement('span');name.textContent=label;
+  item.append(name);
+  if(!full){
+   const now=document.createElement('span'),arrow=document.createElement('span');
+   now.textContent=format(lv);arrow.textContent='→';item.append(now,arrow);
+  }
+  const amount=document.createElement('strong');amount.textContent=format(full?lv:lv+1);
+  item.append(amount);preview.append(item);
+ }
+ return preview;
+}
+function openShop(message=''){
  if(phase!=='home')return;
  if(progress.read()!==data)setupHome();
- const lv=data.load,signal=inkLevel(data.day,data.antenna),full=lv===9;
+ const lv=data.load,signal=data.antenna+1,full=lv===9;
  const body=[paragraph('所持ポイント　'+n(data.cash)+' pt')];body[0].className='points';
  if(progress.warning)body.push(paragraph(progress.warning));
  if(message){const note=paragraph(message);note.className='notice';body.push(note)}
- const loadText=full?'最大量です。インク '+chargedCount(0,lv)+' 粒':'インク '+chargedCount(0,lv)+' → '+chargedCount(0,lv+1)+' 粒。粉や2段インク、紙吹雪も増えます。';
+ const loadText=full?'すべての装備が最大レベルです。':'後から解放する装備にも反映されます。';
+ const maxSignal=signal===ANTENNA.length;
  const sets=[
-  ['中身の量',[[full?'中身 Lv 9':'中身 Lv '+lv+' → '+(lv+1),LOAD_COST[lv+1],'load',lv+1,loadText,full]]],
-  ['箱の中身と落とし穴',[
-   ...KITS.map((k,i)=>[k.name,k.price,'kit',i,k.style,data.owned.includes(i)]),
-   ['落とし穴',PIT_COST,'pit',0,'前庭で1日1回。落下後の箱の発動で追加450点。',data.pit]
+  ['箱と落とし穴をまとめて強化',[[full?'装備 Lv 9':'装備 Lv '+lv+' → '+(lv+1),LOAD_COST[lv+1],'load',lv+1,loadText,full]]],
+  ['通信範囲',[
+   [maxSignal?'通信 Lv 5':'通信 Lv '+signal+' → '+(signal+1),ANTENNA[signal],'antenna',signal,
+    rangeFor(signal)+' m'+(maxSignal?'':' → '+rangeFor(signal+1)+' m')+'。'+(signal>=4?'車内でも発動できます。':'Lv 4から車内も可。'),maxSignal]
   ]],
-  ['カメラと信号',[
-   ['信号範囲 Lv '+Math.min(5,data.antenna+2),ANTENNA[data.antenna+1],'antenna',data.antenna+1,'受付距離 '+rangeFor(signal)+' m'+(data.antenna<4?' → '+rangeFor(signal+1)+' m':''),data.antenna===4],
+  ['装備を解放',[
+   ...KITS.map((k,i)=>[k.name,k.price,'kit',i,k.style,data.owned.includes(i)]),
+   ['落とし穴',PIT_COST,'pit',0,'前庭で1日1回。落下後に箱を発動すると追加450点。'+(lv>1?'箱を発動できる時間が約'+pitExtra(lv).toFixed(1)+'秒伸びます。':''),data.pit]
+  ]],
+  ['カメラ',[
    ['予測ガイド',3600,'guide',0,'相手の足元に目印を表示します。',data.guide],
    ['ズーム',3200,'zoom',0,'カメラを拡大できます。',data.zoom]
   ]],
   ['段ボールの配送ラベル',DECOYS.slice(1).map((x,n)=>[...x,'decoy',n+1,'開封中のボーナス時間が長くなります。',data.decoy>=n+1])]
  ];
- const section=highlight>=0?1:-1;
- let focus;
- sets.forEach(([title,rows],idx)=>{
+ sets.forEach(([title,rows])=>{
   const group=document.createElement('div');group.className='storeGroup';
   const heading=document.createElement('h3');heading.textContent=title;group.append(heading);
   for(const [label,cost,kind,i,sub,owned] of rows){
@@ -130,33 +155,35 @@ function openShop(highlight=-1,message=''){
    const l=document.createElement('span');l.textContent=label;
    if(kind==='kit'){
     const dot=document.createElement('i');dot.className='swatch';dot.style.background=KITS[i].color;l.prepend(dot);
-    if(section===idx&&i===highlight){r.className+=' highlight';focus=r}
    }
    const small=document.createElement('small');small.textContent=sub;l.append(small);
-   const b=button(owned?'解放済み':n(cost)+' pt',()=>{
+   const upgrade=kind==='antenna'||kind==='load';
+   const b=button(owned?(upgrade?'最大レベル':'解放済み'):n(cost)+' pt',()=>{
     if(modalType!=='shop'||phase!=='home')return;
     let paid=false;
     data=progress.update(prev=>{
      const next=order(prev,kind,i);paid=next!==prev;return next;
     });
-    if(!paid){setupHome();openShop(-1,'最新の所持ポイントと解放状況を確認してください。');return}
+    if(!paid){setupHome();openShop('最新の所持ポイントと解放状況を確認してください。');return}
     if(kind==='kit')selected=i;
     setupHome();
-    openShop(-1,kind==='load'?'中身を Lv '+data.load+' に強化しました。':label+(kind==='kit'?'を解放して装備しました。':'を解放しました。'));
+    if(kind==='load')openShop('装備を Lv '+data.load+' に強化しました。');
+    else if(kind==='antenna')openShop('通信範囲が '+rangeFor(data.antenna+1)+' m に伸びました。');
+    else openShop(label+(kind==='kit'?'を解放して装備しました。':'を解放しました。'));
    });
    b.disabled=owned||data.cash<cost||(kind==='decoy'&&i!==data.decoy+1);
    if(!owned)b.setAttribute('aria-label',label+'　'+n(cost)+' pt');
    if(owned)b.className='owned';
    r.append(l,b);group.append(r);
+   if(kind==='load')group.append(upgradePreview(lv,full));
   }
   body.push(group);
  });
  setModal('shop','GARAGE','ガレージ',body,[button('閉じる',closeModal,true)]);
- focus?.scrollIntoView?.({block:'center'});
  if(message){ui.dialog.scrollTop=0;warn(message)}
 }
 function actorsNow(){
- return actorsAt(day.events[eventIdx],t,day.n,eventIdx,data.antenna,data.decoy).map(a=>({...a,load:data.load}));
+ return actorsAt(day.events[eventIdx],t,day.n,eventIdx,data.antenna,data.decoy,data.load);
 }
 function start(){
  if(displayLost)return;
@@ -298,7 +325,7 @@ function paintUI(as){
  ui.trigger.textContent=follow?'箱を炸裂！ ボーナス＋450 pt':can?(preciseAim(a)?'今だ！ ×1.32':ui.trigger.dataset.edge==='true'?'圏外寸前 ×0.74':payload+' 発動'):phase==='resolve'?(talk?(talk.kit===PIT?'落とし穴！':'発動！'):'圏外'):spent[active]?'この荷物は終了':payload+' 待機中';
  if(playing){
   ui.target.hidden=!a||a.entered===false;
-  if(a)ui.target.textContent=spent[active]?'この荷物は終了':(ev.crew?'2人組 ｜ ':'')+({A:'玄関',B:'前庭',C:'路肩',D:'車内'})[a.zone];
+  if(a)ui.target.textContent=spent[active]?'この荷物は終了':(ev.crew?'2人組 ｜ ':'')+({A:'玄関',B:'前庭',C:a.distance<6.95?'前庭':'路肩',D:'車内'})[a.zone];
   ui.hint.textContent=!a?'カメラを確認。次の来訪を待っています。':spent[active]?'発動済みです。':!a.active?'まだ待つ。荷物を持ち去る動きを見よう。':preciseAim(a)?'今がチャンス！':a.zone==='A'||a.zone==='B'?'家の近くです。':a.enclosed?'ドアが閉まりました。':prev<20?'まもなく圏外。今が最後のチャンス。':'家の外に出ました。押すか、さらに待つか。';
  }else if(phase==='resolve')ui.hint.textContent=follow?'ゲージがなくなる前に箱を発動できます。':'';
  else if(phase==='recap')ui.hint.textContent=eventIdx===2?'まもなく今日の結果を表示します。':'次の来訪まで、あと少し。';
@@ -343,7 +370,7 @@ function frame(ms){
    if(fx<=0){talk=null;closeup(ui);closeEvent()}
   }else if(phase==='recap'){
    const event=day.events[eventIdx];
-   const stop=Math.max(event.delay+(actorsNow()[0]?.end??TYPES[event.actors[0]].dur)+(event.crew?.72:.42),passerEnd(event)-streetLead);
+   const stop=Math.max(event.delay+Math.max(actorsNow()[0]?.end??0,TYPES[event.actors[0]].dur)+(event.crew?.72:.42),passerEnd(event)-streetLead);
    t+=dt*(speed?2:1.26);fx+=dt;
    if(t>=stop&&fx>1.44)nextEvent();
   }
@@ -373,7 +400,7 @@ function frame(ms){
    paintUI(as);lastCue=cue;uiStateThrottle=ms;
   }
   if(follow){
-   const remaining=(windowEnd(talk)-acting)/(windowEnd(talk)-windowStart);
+   const remaining=(windowEnd(talk)-acting)/(windowEnd(talk)-windowStart(talk));
    ui.trigger.style.setProperty?.('--remaining',String(remaining));
   }
  }
@@ -389,7 +416,11 @@ ui.controls.addEventListener('click',togglePause);
 ui.trigger.addEventListener('click',()=>fire());
 ui.pit.addEventListener('click',()=>fire(PIT));
 ui.speed.addEventListener('click',setSpeed);ui.pause.addEventListener('click',togglePause);ui.rules.addEventListener('click',openRules);ui.begin.addEventListener('click',()=>retry?location.reload():start());ui.openShop.addEventListener('click',()=>openShop());
-ui.kit.addEventListener('change',()=>{const i=Number(ui.kit.value);if(data.owned.includes(i)){selected=i;setPaint()}else{ui.kit.value=String(selected);openShop(i)}});
+ui.kit.addEventListener('change',()=>{
+ const i=Number(ui.kit.value);
+ if(phase!=='home'||ui.dialog.open||!ui.kit.value||!data.owned.includes(i)){ui.kit.value=String(selected);return}
+ selected=i;setPaint();
+});
 ui.zoom.addEventListener('click',()=>{zoomOn=!zoomOn;paintUI(actorsNow())});
 ui.sound.addEventListener('click',()=>{
  const sound=!data.sound;
@@ -424,7 +455,7 @@ window.addEventListener('storage',()=>{
  const warning=progress.warning;
  if(progress.read()===data&&warning===progress.warning)return;
  setupHome();
- if(modalType==='shop')openShop(-1,'別の画面の記録を反映しました。');
+ if(modalType==='shop')openShop('別の画面の記録を反映しました。');
 });
 setupHome();
 }

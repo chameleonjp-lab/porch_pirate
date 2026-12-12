@@ -5,7 +5,7 @@ import * as T from '../vendor/three/three.module.min.js';
 import {GLTFLoader} from '../vendor/three/GLTFLoader.js';
 import {actorAt,daySpec,TYPES,outcome} from '../src/game/core.mjs';
 import {createElevatorRig} from '../src/render/elevator-rig.mjs';
-import {passerAt,actorsAt,inkLevel,impactContext} from '../src/game/play-rules.mjs';
+import {passerAt,actorsAt,impactContext} from '../src/game/play-rules.mjs';
 import {project,VIEW} from '../src/render/doorcam.mjs';
 import {samplePose,partnerPose,bystanderPose} from '../src/animation/pickup.mjs';
 import {vehicleState} from '../src/render/scene.mjs';
@@ -61,7 +61,7 @@ test('both cars load two occupants into separate doors, then depart with one pac
  for(const id of ['car_team','boss'])for(const antenna of [0,4]){
   const one=actorAt(id,0,antenna),entry=TYPES[id].dur-1.48;
   let driver=false,passenger=false,moved=false;
-  for(let i=0;i<=60*(one.end+1);i++){
+  for(let i=0;i<=60*(Math.max(one.end,TYPES[id].dur)+1);i++){
    const a=actorAt(id,i/60,antenna),p=samplePose(a),q=partnerPose(a),v=vehicleState(a);
    assert.equal(q.parcel.visible,false);assert.equal(q.grip,0);
    if(v.driver&&!driver){assert.ok(v.front>.35&&q.hips[2]<-2.9);driver=true}
@@ -99,23 +99,22 @@ test('arm joints never reverse or swivel abruptly during walking, turns, loading
 test('all nine levels increase ink, floor coverage and actual reach while preserving the cabin boundary',()=>{
  let prior=0,radius=0,drops=0;
  for(let l=1;l<=9;l++){
-  const level=inkLevel(Math.min(l,5),Math.max(l-5,0));assert.equal(level,l);
   const p=samplePose(actorAt('sprinter',4.42));
   const runs=Array.from({length:8},(_,seed)=>simulate({pose:p,level:l,seed}));
   const contacts=runs.flatMap(s=>s.floor),flight=runs[0].particles;
   const max=contacts.reduce((n,h)=>n+Math.hypot(h.x-p.parcel.center[0],h.z-p.parcel.center[2]),0)/contacts.length;
   assert.ok(contacts.length>prior&&max>radius&&flight.length>drops);
   prior=contacts.length;radius=max;drops=flight.length;
-  const e=daySpec(2).events[0],[a]=actorsAt(e,e.delay+7.95,2,0);
-  const result=outcome(a,0,impactContext({...a,level},0,e,9.95,daySpec(2)),daySpec(2));
+  const e=daySpec(2).events[0],[a]=actorsAt(e,e.delay+7.95,2,0,3);
+  const result=outcome(a,0,impactContext({...a,load:l},0,e,9.95,daySpec(2)),daySpec(2));
   assert.ok(a.enclosed&&!result.parts.some(x=>['yard','outside','passer','wall','mycar'].includes(x.key)));
  }
  const e=daySpec(3).events[1];
  let low=0,high=0;
  for(let t=2.55;t<6.6;t+=.025){
-  const [a]=actorsAt(e,t+e.delay,3,1);
-  low+=Number(!!outcome(a,0,{...impactContext({...a,level:1},0,e,e.delay+t,daySpec(3)),seed:7}).spray.groups.passer);
-  high+=Number(!!outcome(a,0,{...impactContext({...a,level:9},0,e,e.delay+t,daySpec(3)),seed:7}).spray.groups.passer);
+  const [a]=actorsAt(e,t+e.delay,3,1,3);
+  low+=Number(!!outcome(a,0,{...impactContext({...a,load:1},0,e,e.delay+t,daySpec(3)),seed:7}).spray.groups.passer);
+  high+=Number(!!outcome(a,0,{...impactContext({...a,load:9},0,e,e.delay+t,daySpec(3)),seed:7}).spray.groups.passer);
  }
  assert.ok(high>low&&low>0);
 });

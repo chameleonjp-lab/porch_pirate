@@ -1,3 +1,4 @@
+import {popTimes,popTrack} from '../game/paint-contact.mjs';
 import {trajectory} from '../animation/discard.mjs';
 import {TYPES} from '../game/core.mjs';
 import {readings} from './dialogue.mjs';
@@ -21,7 +22,7 @@ export function movementCues(actor,pose,last,variation=0){
  const crossed=at=>last<at&&at<=time;
  if(!actor.inCar){
   for(const step of pose.steps){
-   if(!crossed(step.time)||step.time>=actor.end)continue;
+   if(!crossed(step.time)||step.time>=Math.max(actor.end,b.dur))continue;
    if(actor.id==='scooter'&&(step.time<2.14||step.time>=5.71))continue;
    const {ordinal:n,i,surface,speed,at,weight}=step;
    const seed=n+variation*7+(actor.route??0)*3;
@@ -46,11 +47,19 @@ export function landingSound(sound,actor,plan,time,reduced){
  plan.landed=true;
  sound.play('cardboard',{...space([q.tx,q.surface,q.tz]),level:.067,rate:.77});
 }
+function extraPops(sound,line,fx){
+ if(line.kit!==2)return;
+ // Only the isolated last accent of the recording is repeated.
+ for(const delay of popTimes(line.load).slice(popTrack.length)){
+  sound.play('pops',{...fx,offset:popTrack.at(-1)-.003,delay:delay-.003,level:.42});
+ }
+}
 export function reactionSound(sound,line,fx,id){
  // Start only this take while the initial cry plays.
  sound.prepareLine?.(line.key);
  const voice='reaction-'+line.key[0];
  sound.play(['wet','dust','pops','wet','earth'][line.kit??0],{...fx,level:line.kit===2?.52:.63});
+ extraPops(sound,line,fx);
  const tag=Number(line.key.slice(1)),panic=line.feeling==='scream';
  const catchBreath=line.kind==='stare';
  const start=catchBreath?1:panic||line.pit?3:2;
@@ -66,6 +75,7 @@ export function repeatImpact(sound,line,fx,second=false){
  // An interrupted sentence gets a short catch rather than a second long voice.
  const quick=second||line.said;
  sound.play(['wet','dust','pops','wet'][line.kit],{...fx,rate:second?.91:1,level:.68});
+ extraPops(sound,line,fx);
  sound.play('reaction-'+line.key[0]+(quick?'2':'3'),{...fx,level:quick?.67:.94,delay:.076,rate:second?1.12:1});
 }
 export function spokenLine(sound,line,fx,id,offset=0){
