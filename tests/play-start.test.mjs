@@ -57,3 +57,38 @@ test('negative handoff acknowledgement keeps the same start until recovery',asyn
  env.dispatchEvent(new Event('online'));await tick();
  assert.equal(calls.length,2);assert.deepEqual(calls[1],calls[0]);
 });
+
+test('cold reopen hands the original IDB-only start to the durable collector once',async()=>{
+  const journal=new Map(), attempted=[];
+  const backup={
+    async list(){return [...journal.values()]},
+    async save(row){if(!journal.has(row.id))journal.set(row.id,row);return true},
+    async remove(row){if(journal.get(row.id)===row)journal.delete(row.id)}
+  };
+  const before=Date.parse('2026-12-12T14:59:59.000Z');
+  const after=before+2000;
+  const fixed='ba667d93-b41a-4b17-8dbd-a2838608f513';
+  const make=(time)=>Object.assign(makeEnv(origin+'/porch_pirate/'),{
+    crypto:{randomUUID:()=>fixed}, Date:{now:()=>time},
+    localStorage:{getItem(){throw Error('storage denied')},setItem(){throw Error('storage denied')}}
+  });
+  const first=make(before);
+  makeStartCounter(first,async()=>{throw Error('shared module offline')},backup)();
+  await tick();
+  assert.deepEqual([...journal.values()],[{id:fixed,startedAt:before}]);
+
+  const second=make(after);let ack=false;
+  const send=()=>assert.fail('IDB-only receipt must use the durable handoff');
+  send.durable=async (name,receipt)=>{attempted.push([name,receipt]);return ack};
+  makeStartCounter(second,async()=>({recordPlayStart:send}),backup);
+  await tick();
+  assert.equal(journal.size,1);
+  ack=true;
+  second.dispatchEvent(new Event('online'));await tick();
+  second.dispatchEvent(new Event('online'));await tick();
+  assert.deepEqual(attempted,[
+    ['porch_pirate',{id:fixed,startedAt:before}],
+    ['porch_pirate',{id:fixed,startedAt:before}]
+  ]);
+  assert.equal(journal.size,0);
+});
