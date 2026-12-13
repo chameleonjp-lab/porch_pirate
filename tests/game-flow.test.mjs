@@ -46,7 +46,8 @@ const visits=[],effects=[];
 let currentActor;
 const scene={setup(day){visits.push(day)},frame(actors){currentActor=actors[0]},splash(t,color,slot,report){effects.push(report)}};
 let displayChanged,starts=0;
-mountGame((root,notify)=>{displayChanged=notify;return scene},()=>{starts++});
+const endings=[];
+mountGame((root,notify)=>{displayChanged=notify;return scene},()=>{starts++},{preload(){},play(args){endings.push(args.day);args.finish()}});
 const step=(seconds,until=()=>false)=>{
  for(let i=0;i<Math.round(seconds*60);i++){
   stamp+=1000/60;
@@ -688,7 +689,12 @@ test('a pit and ghost with a low balance preserve best score and enable the next
  const final=fromJSON(raw);
  assert.equal(final.cash,33000);assert.equal(final.bestV2,9777);assert.equal(final.day,2);
  assert.equal(get('dialogBody').children[0].dataset.ghost,'true');
- modalButton('次の日の準備へ').click();await Promise.resolve();
+ const before=endings.length;
+ assert.equal(final.clearDay,-1);
+ const prepare=modalButton('次の日の準備へ');
+ prepare.click();prepare.click();await Promise.resolve();
+ assert.equal(endings.length,before+1);assert.equal(endings.at(-1),1);
+ assert.deepEqual(fromJSON(raw),{...final,clearDay:1});
  assert.equal(get('begin').disabled,false);
  assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
 });
@@ -964,4 +970,26 @@ test('hidden pages ignore queued starts, restart and resumption until visible',a
  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
  modalButton('監視に戻る').click();assert.equal(frames.size,1);
  get('controls').click();modalButton('ホームへ').click();
+});
+
+test('no ending on selection, early return or three misses, then play once after leaving the garage',async()=>{
+ await auditHome({owned:[0,7,8,9],cash:20000});
+ const seen=endings.length;
+ choose('kit',9);get('begin').click();get('controls').click();modalButton('ホームへ').click();
+ await Promise.resolve();assert.equal(endings.length,seen);
+ get('begin').click();assert.ok(step(85,()=>get('dialog').open));
+ modalButton('次の日の準備へ').click();await Promise.resolve();
+ assert.equal(endings.length,seen);assert.equal(fromJSON(raw).clearDay,undefined);
+ const day=fromJSON(raw).day;
+ for(let round=0;round<2;round++){
+  choose('kit',9);get('begin').click();
+  assert.ok(step(18,()=>!get('trigger').disabled));get('trigger').click();
+  assert.ok(step(86,()=>get('dialog').open));
+  const count=starts;
+  modalButton('ガレージでLvアップ').click();
+  assert.equal(endings.length,seen+round);
+  modalButton('閉じる').click();await Promise.resolve();
+  assert.equal(endings.length,seen+1);assert.equal(starts,count);
+  assert.equal(fromJSON(raw).clearDay,day);assert.equal(fromJSON(raw).day,day+round+1);
+ }
 });

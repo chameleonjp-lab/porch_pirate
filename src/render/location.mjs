@@ -34,6 +34,32 @@ export const porchEdges=[
  [[[27,0],[24,29],[24,126],[29,131],[30,143],[29,196],[34,204],[27,217],[16,221],[0,226]],
   [[27,0],[24,29],[24,126],[29,131],[30,143],[29,196],[34,204],[27,217],[16,221],[0,226]]]
 ];
+export function drawPorchPlate(plate,image,location,W){
+  // A shallow reprojection of the still plate: near planks shift more
+  // than the opposite kerb. Extend the side border outside the new crop.
+  const mount=lensOffsets[location]||0;
+  const drift=y=>-mount*(.048+.216*Math.max(0,Math.min(1,(y-.345)/.32)));
+  const pad=Math.abs(mount)*.278;
+  const align=(x,y)=>x*(1+pad*2)-pad+drift(y);
+  // Match the wooden threshold at v=.649 and near curb at v=.457.
+  const curb=[.5,.504,.503,.523,.505,.505,.53][location],threshold=[.692,.692,.693,.700,.694,.695,.723][location];
+  const sections=[[0,-.042],[curb,.457],[threshold,.649],[1,1]];
+  for(let i=1;i<sections.length;i++){
+   const [a,b]=sections[i-1],[c,d]=sections[i];
+   const steps=mount?Math.ceil((d-b)*128):1;
+   for(let j=0;j<steps;j++){
+    const top=b+(d-b)*j/steps;
+    plate.drawImage(image,0,(a+(c-a)*j/steps)*image.height,image.width,(c-a)/steps*image.height,
+     W*align(0,top),top*W-1,W*(1+pad*2),(d-b)*W/steps+1);
+   }
+  }
+  const contours=[];
+  for(const [k,edge] of porchEdges[location].entries()){
+   const x=(u,v=0)=>W*align(k?1-u/310:u/310,v/310);
+   contours.push([[x(0),0],...edge.map(([u,v])=>[x(u+.35,v),W*v/310]),[x(0),W*edge.at(-1)[1]/310]]);
+  }
+  return contours;
+}
 export function locationArt(root){
  function layer(label,sz){
   const c=document.createElement('canvas');c.width=c.height=sz;c.className=label;root.append(c);return c.getContext('2d');
@@ -111,30 +137,9 @@ export function locationArt(root){
   return road;
  }
  function prepare(){
-  // A shallow reprojection of the still plate: near planks shift more
-  // than the opposite kerb. Extend the side border outside the new crop.
-  const mount=lensOffsets[location]||0;
-  const drift=y=>-mount*(.048+.216*Math.max(0,Math.min(1,(y-.345)/.32)));
-  const pad=Math.abs(mount)*.278;
-  const align=(x,y)=>x*(1+pad*2)-pad+drift(y);
-  // Match the wooden threshold at v=.649 and near curb at v=.457.
-  const curb=[.5,.504,.503,.523,.505,.505,.53][location],threshold=[.692,.692,.693,.700,.694,.695,.723][location];
-  const sections=[[0,-.042],[curb,.457],[threshold,.649],[1,1]];
-  for(let i=1;i<sections.length;i++){
-   const [a,b]=sections[i-1],[c,d]=sections[i];
-   const steps=mount?Math.ceil((d-b)*128):1;
-   for(let j=0;j<steps;j++){
-    const top=b+(d-b)*j/steps;
-    plate.drawImage(image,0,(a+(c-a)*j/steps)*image.height,image.width,(c-a)/steps*image.height,
-     W*align(0,top),top*W-1,W*(1+pad*2),(d-b)*W/steps+1);
-   }
-  }
+  const next=drawPorchPlate(plate,image,location,W);
   daylight();
-  road=null;contours.length=0;
-  for(const [k,edge] of porchEdges[location].entries()){
-   const x=(u,v=0)=>W*align(k?1-u/310:u/310,v/310);
-   contours.push([[x(0),0],...edge.map(([u,v])=>[x(u+.35,v),W*v/310]),[x(0),W*edge.at(-1)[1]/310]]);
-  }
+  road=null;contours.length=0;contours.push(...next);
  }
  function redraw(view){
   const {scale=1,dx=0,dy=0,street=0}=view??{};

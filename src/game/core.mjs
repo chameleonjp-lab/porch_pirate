@@ -254,10 +254,11 @@ export function pitCombo(pit,box){
 }
 export const initial=()=>({v:3,day:1,cash:0,best:0,bestV2:0,colorMask:0,paint:0,owned:[0],load:1,pit:false,antenna:0,decoy:0,zoom:false,guide:false,sound:true});
 export function fromJSON(s){
- try{const d=unpack(JSON.parse(s)),x=initial();if(![1,2,3].includes(d?.v))return x;
+ try{const record=JSON.parse(s),d=unpack(record),x=initial();if(![1,2,3].includes(d?.v))return x;
   for(const [k,lo,hi] of [['day',1,MAX_DAY],['cash',0,MAX_BALANCE],['best',0,MAX_SCORE],['bestV2',0,MAX_SCORE],['antenna',0,4],['decoy',0,2],['load',1,9]])if(Number.isSafeInteger(d[k]))x[k]=clamp(d[k],lo,hi);
   for(const k of ['zoom','guide','sound'])if(typeof d[k]==='boolean')x[k]=d[k];
   if(d.v===3){
+   if(d.clearDay&&Array.isArray(record))x.clearDay=d.clearDay;
    x.pit=d.pit===true;
    if(Number.isInteger(d.colorMask)&&d.colorMask>=0&&d.colorMask<128&&hasColor(d.colorMask,d.paint)){
     x.colorMask=d.colorMask;x.paint=d.paint;

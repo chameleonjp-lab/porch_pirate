@@ -1,6 +1,7 @@
 import {isScene,PATROL,SQUAD,GHOST} from '../game/patrol.mjs';
 import {isKnockout} from '../game/love.mjs';
 import {DEVIL,DEVIL_RANK} from '../game/devil.mjs';
+import {endingSamples,sampleRate} from './ending.mjs';
 import {musicRate,renderFanfare} from './fanfare.mjs';
 import {popTimes,popTrack} from '../game/paint-contact.mjs';
 import {trajectory} from '../animation/discard.mjs';
@@ -160,7 +161,7 @@ export function createGameAudio(){
  }
  function load(name){
   if(buffers.has(name)||loading.has(name))return;
-  const url=new URL('../../assets/sound/'+name+'.wav',import.meta.url);
+  const url=name==='ending-shout'?new URL('../../assets/ending/shout.mp3',import.meta.url):new URL('../../assets/sound/'+name+'.wav',import.meta.url);
   const task=fetch(url).then(r=>{if(!r.ok)throw new Error('audio missing');return r.arrayBuffer()})
    .then(b=>ctx.decodeAudioData(b)).then(buffer=>{
     if(customCue(name)&&!recent.has(name))return;
@@ -214,7 +215,7 @@ export function createGameAudio(){
   if(name.startsWith('say-'))prepareLine(name.slice(4));
   const custom=customCue(name);
   if(custom)prepareCue(name);
-  const vocal=custom||name==='patrol'||name.startsWith('terror-')||name.startsWith('reaction-')||name.startsWith('say-');
+  const vocal=custom||name==='ending-shout'||name==='patrol'||name.startsWith('terror-')||name.startsWith('reaction-')||name.startsWith('say-');
   if(!buffers.has(name)&&vocal&&loading.has(name)){
    const call=generation,when=(ctx.currentTime||0)+delay;
    loading.get(name).then(()=>{
@@ -256,6 +257,29 @@ export function createGameAudio(){
   }else signal.start(start,offset);
   return true;
  }
+ // Prepare these only after a real ghost activation. Keep the same audio
+ // context and gain as play, including the phone's mute and resume rules.
+ function prepareEnding(){
+  if(!ctx||mute)return;
+  load('ending-shout');
+  for(const loop of [false,true]){
+   const key=loop?'credits':'opening';
+   if(buffers.has(key))continue;
+   try{
+    const samples=endingSamples(loop),buffer=ctx.createBuffer(1,samples.length,sampleRate);
+    buffer.getChannelData(0).set(samples);buffers.set(key,buffer);
+   }catch{/* Visuals and captions are always available. */}
+  }
+ }
+ function endingMusic(loop,offset=0){
+  if(!ctx||mute||document.hidden)return;
+  const buffer=buffers.get(loop?'credits':'opening');
+  if(!buffer||!loop&&offset>=buffer.duration)return;
+  const signal=ctx.createBufferSource();
+  signal.buffer=buffer;signal.loop=loop;signal.connect(master);
+  signal.onended=()=>{playingSources.delete(signal);signal.disconnect()};
+  signal.start(0,offset%buffer.duration);playingSources.add(signal);
+ }
  function fanfare(grade){
   if(!ctx||mute||document.hidden||ctx.state!=='running')return false;
   try{
@@ -270,5 +294,5 @@ export function createGameAudio(){
    signal.start();playingSources.add(signal);return true;
   }catch{return false}
  }
- return {seconds:()=>ctx?.currentTime,enable,play,stop,prepareCue,prepareLine,prepareTerror,fanfare};
+ return {seconds:()=>ctx?.currentTime,enable,play,stop,prepareCue,prepareLine,prepareTerror,fanfare,prepareEnding,endingMusic};
 }

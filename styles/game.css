@@ -87,7 +87,6 @@ h1 img{width:100%;height:auto;display:block}
 }
 @container game (width < 555px) and (height < 470px){
  .cover .intro{position:static}
- .cover .intro h1{position:absolute;left:5%;width:min(46cqw,calc(117cqh - 259px));top:calc(50% - 55px);transform:translateY(-50%)}
  .cover .keyart{inset:0 0 36% 22%;background-size:auto 143%;background-position:47% -5%}
  .cover .keyart:after{background:linear-gradient(90deg,#07101f,transparent 45%),linear-gradient(transparent 70%,#07101f)}
 }
@@ -113,12 +112,6 @@ h1 img{width:100%;height:auto;display:block}
  .cover{padding-left:3cqw}
  .cover .intro{width:min(55cqw,420px)}
  .cover .intro h1{width:min(76%,calc(134cqh - 222px))}
-}
-@container game (height < 335px) and (width < 555px){
- .cover .intro h1{position:absolute;top:calc(50% - 31px);transform:translateY(-50%);width:min(43cqw,calc(127cqh - 212px))}
-}
-@container game (height < 335px) and (width <= 340px){
- #begin{font-size:.88rem}.links button{font-size:.82rem}
 }
 @container game (height < 240px){
  .cover{overflow:auto;align-items:safe center;justify-content:safe center}
@@ -556,9 +549,38 @@ body:not(.watching) .camera{min-width:0}
 @container game (width >= 555px) and (height < 335px){
  .cover .intro h1{width:min(55cqw,calc(129cqh - 273px))}
 }
+/* In a short window the home title must use the space left by the menu,
+   rather than a fixed offset that can put it under the language control. */
 @container game (width < 555px) and (height < 490px){
- .cover .intro{gap:4px}
- .cover .intro h1{top:calc(50% - 92px);width:min(42cqw,calc(105cqh - 261px))}
+ .top{top:4px}
+ .cover{
+  top:54px;padding:0 12px 10px;align-items:safe center;
+  overflow-y:auto;overscroll-behavior:contain;
+ }
+ .cover .intro{
+  width:min(100%,390px);height:100%;flex:none;gap:4px;
+ }
+ .cover .intro h1{
+  position:static;transform:none;align-self:start;min-height:36px;
+  flex:1 1 0;width:48%;max-height:135px;
+ }
+ .cover .intro h1 img{height:100%;object-fit:contain;object-position:left center}
+ .menu{flex:none;margin:0}
+}
+@container game (width < 555px) and (height < 335px){
+ .cover{padding:0 10px 6px}
+ .cover .intro{gap:2px}
+ .menu{gap:4px;grid-template-columns:1fr 1.1fr}
+ .loadout{grid-column:1}
+ .links{grid-column:1/-1}
+ .links button,#begin,.loadout select,#otherGames{font-size:.85rem;line-height:1.15}
+ #begin{padding:4px 5px;letter-spacing:0;min-height:44px}
+}
+@container game (width >= 555px) and (height < 280px){
+ .cover{align-items:safe center;overflow-y:auto;padding-bottom:5px}
+ .cover .intro{gap:2px}
+ .cover .intro h1{min-width:48px}
+ .menu{gap:3px}
 }
 
 /* A stable, separated placement above the ordinary result. The creative
@@ -699,3 +721,102 @@ dialog:has(.playSteps){scroll-padding-bottom:5.4rem}
 .triggerBonuses h3{margin:0 0 .38rem;font-size:1rem;line-height:1.55}
 .triggerBonuses .detail{padding:.36rem 0;line-height:1.45}
 .sheet .triggerBonuses p{text-wrap:balance;margin:.3rem 0 0;color:#ccdeea;font-size:.94rem;line-height:1.55}
+
+/* The camera stays square. Only the unused sky and deck can leave the
+   visible area, even when a browser toolbar, notch or caption takes space. */
+dialog.finale{
+ width:var(--view-w,100vw);height:var(--view-h,100dvh);max-height:none;max-width:none;
+ inset:var(--view-y,0px) auto auto var(--view-x,0px);margin:0;padding:0;
+ border:0;border-radius:0;background:#000;overflow:hidden;touch-action:manipulation;
+ --short:min(var(--usable-w),var(--usable-h));
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+.finale::backdrop{background:#000;backdrop-filter:none}
+.finale-stage,.finale-result{
+ position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ display:flex;flex-direction:column;align-items:center;justify-content:safe center;
+ container:finale / size;overflow:auto;overscroll-behavior:contain;
+}
+/* The surplus of the square sensor must never become a scroll range.
+   Keep recovery and result screens scrollable if they cannot fit. */
+.finale-stage{gap:clamp(6px,calc(.015 * var(--short)),18px)}
+.finale-stage:has(.finale-view){overflow:hidden;overflow:clip}
+.finale-view{position:relative;width:100%;flex:0 1 100cqw;min-height:0;container:shot / size}
+.finale-film{
+ --side:min(100cqw,170cqh);
+ display:block;position:absolute;width:var(--side);height:var(--side);
+ left:50%;transform:translateX(-50%);
+ top:clamp(calc(100cqh - var(--side)),calc(50cqh - var(--side)*var(--focus,.54)),0px);
+ mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent);
+}
+@container shot (aspect-ratio > 1/1){
+ .finale-film{mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+}
+.finale-cues{
+ display:grid;place-items:center;flex:none;z-index:1;width:100%;
+ padding:0 clamp(6px,2cqmin,26px) clamp(7px,2cqmin,26px);
+}
+.finale-cues>*{grid-area:1/1;max-width:100%;min-width:0}
+.finale-cues>[hidden]{display:block!important;visibility:hidden;pointer-events:none}
+.finale-caption,.finale-next{
+ width:fit-content;text-align:center;font-size:clamp(1rem,3.7cqmin,2.5rem);
+ font-weight:900;line-height:1.3;text-wrap:balance;overflow-wrap:anywhere;
+ text-shadow:0 2px 4px #000;color:white;background:#021021eb;
+ border:1px solid #bbf4ff38;border-radius:12px;padding:.42em .8em;
+}
+.finale-next{font-size:clamp(1rem,2.8cqmin,2rem);color:#a2f8ff;min-height:46px}
+.finale-next .pointer-label{display:none}
+@media(hover:hover) and (pointer:fine){
+ .finale-next .touch-label{display:none}
+ .finale-next .pointer-label{display:inline}
+ .finale-stage:has(.finale-next:not([hidden])){cursor:pointer}
+}
+.finale-light{position:absolute;inset:-6%;background:50% 50%/cover;opacity:0;filter:blur(28px) saturate(1.2);pointer-events:none}
+.finale-light.wet{background-color:#03a6de;background-blend-mode:color}
+
+/* Keep the original 1200 × 800 file for Share. Let only its display size
+   fit the space left by the actual (possibly wrapped) buttons and status. */
+.finale-result{
+ background:radial-gradient(ellipse at center,#0e4660,#040d1c 74%);
+ padding-inline:clamp(7px,calc(.02 * var(--short)),32px);
+ padding-block:clamp(3px,calc(.027 * var(--short) - 3px),32px);
+ gap:clamp(3px,calc(.03 * var(--short) - 3px),34px);
+}
+.finale-picture{
+ display:grid;place-items:center;width:100%;flex:0 1 min(66.6667cqw,1200px);
+ container:picture / size;min-height:min(75px,36cqh);
+}
+.finale-picture canvas{
+ display:block;width:min(100cqw,150cqh,1800px);height:auto;border-radius:clamp(8px,1.5cqmin,20px);
+ box-shadow:0 16px 36px #0007,0 0 0 1px #adf7ff61;
+}
+.finale-actions{
+ flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);
+ width:min(100%,max(420px,124cqh),1100px);gap:clamp(8px,1.6cqmin,24px);
+}
+.finale-actions button{
+ min-width:0;min-height:clamp(46px,7.6cqh,86px);line-height:1.3;padding:.45em .5em;
+ font-size:clamp(1rem,2.3cqmin,1.875rem);overflow-wrap:anywhere;
+}
+.finale-note{flex:none;font-size:clamp(.86rem,1.9cqmin,1.25rem);color:#bceffc;text-align:center;overflow-wrap:anywhere;max-width:100%}
+.finale-note:empty{display:none}
+@container finale (height < 480px) or (width < 460px){
+ .finale-actions button,.finale-caption,.finale-next{
+  font-size:min(1rem,clamp(14px,5.5cqmin,24px));padding:.3em .5em;
+ }
+ .finale-cues{padding-bottom:6px}
+ .finale-note{font-size:min(.875rem,clamp(13px,4.5cqmin,18px));line-height:1.25}
+}
+@container finale (height < 265px) or (width < 290px){
+ .finale-actions button,.finale-caption,.finale-next{
+  font-size:min(1rem,clamp(14px,5.7cqmin,17px));padding:.2em .34em;line-height:1.2;
+ }
+ .finale-actions{gap:6px}
+ .finale-actions button{min-height:44px}
+ .finale-note{font-size:min(.86rem,13px);line-height:1.15}
+ .finale-cues{padding:0 5px 5px}
+ .finale-caption,.finale-next{max-height:48cqh;overflow:auto}
+}
+@container finale (width < 238px) and (height >= 270px){
+ .finale-actions{grid-template-columns:1fr}
+}

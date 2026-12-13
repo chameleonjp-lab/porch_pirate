@@ -1,0 +1,19 @@
+Porch Pirate Trap | Game clear
+
+Voice: Open JTalk, HTS Voice "Mei", MMDAgent Project Team.
+Copyright (c) 2009-2013 Nagoya Institute of Technology, Department of Computer Science.
+https://www.mmdagent.jp/ | https://creativecommons.org/licenses/by/3.0/
+Source of the voice data: pyopenjtalk-plus 0.4.1.post10 (mei_normal.htsvoice).
+Edited speech: Japanese text, changes to pitch, formants, emphasis and duration,
+layered as a crowd with WORLD. No voice model or engine distributed.
+
+Music: software performances and adaptations of public-domain scores.
+Fanfare: W. A. Mozart, Eine kleine Nachtmusik K.525 I, opening,
+Breitkopf & Härtel, Leipzig, 1883. Brass octaves, extended final note.
+https://imslp.org/wiki/Serenade_No.13,_K.525_(Mozart,_Wolfgang_Amadeus)
+Ending: L. van Beethoven, Symphony No.9 Op.125 IV, Freude theme,
+Breitkopf & Härtel, Leipzig, c.1864. Bells and strings, loop.
+https://imslp.org/wiki/Symphony_No.9,_Op.125_(Beethoven,_Ludwig_van)
+No third-party music recordings.
+
+Cast and parcel rendered from the game's 3D assets. See ../models/ASSET-NOTES.txt.

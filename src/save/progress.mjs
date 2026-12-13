@@ -2,7 +2,7 @@ import {colors,hasColor} from '../game/palette.mjs';
 import {L} from '../i18n/index.mjs';
 import {fromJSON,initial,order} from '../game/core.mjs';
 import {DEVIL_SCORE} from '../game/devil.mjs';
-import {GHOST_SCORE} from '../game/patrol.mjs';
+import {GHOST,GHOST_SCORE} from '../game/patrol.mjs';
 import {pack,readableSave,FORMAT,MAX_BALANCE,MAX_DAY} from './save-format.mjs';
 
 const key='porch-paint-trap:v1';
@@ -76,7 +76,7 @@ export function progressStore(getStorage=()=>localStorage){
 
 // A later day can have different earnings but permanent unlocks cannot vanish.
 function keepsProgress(start,now){
- return start.best===now.best&&now.bestV2>=start.bestV2&&
+ return (!start.clearDay||Math.abs(start.clearDay)===Math.abs(now.clearDay))&&start.best===now.best&&now.bestV2>=start.bestV2&&
   ['load','antenna','decoy','pit','zoom','guide'].every(key=>now[key]>=start[key])&&
   start.owned.every(id=>now.owned.includes(id))&&(start.colorMask&now.colorMask)===start.colorMask;
 }
@@ -105,7 +105,7 @@ export function sameRun(start,now){
   expected.owned.join()===now.owned.join();
 }
 
-export function settleDay(prev,day,score,start){
+export function settleDay(prev,day,score,start,ghostUsed=false){
  // A restored record is not the save which started this round.
  const replaced=start&&(prev.day===day?!sameRun(start,prev):!keepsProgress(start,prev));
  if(prev.day<day||replaced)return {data:prev,credit:0,restored:true};
@@ -118,5 +118,8 @@ export function settleDay(prev,day,score,start){
  const credit=repeated||atLimit?0:Math.max(-prev.cash,Math.min(reward,MAX_BALANCE-prev.cash));
  const data={...prev,cash:prev.cash+credit,bestV2:Math.max(prev.bestV2,score),
   day:Math.min(MAX_DAY,Math.max(prev.day,day+1))};
+ if(!repeated&&!prev.clearDay&&ghostUsed&&score===GHOST_SCORE&&start?.owned.includes(GHOST)){
+  data.clearDay=-day;
+ }
  return {data,credit,repeated,atLimit,capped:!repeated&&!atLimit&&credit<reward};
 }
