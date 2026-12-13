@@ -1,4 +1,4 @@
-import {project} from './doorcam.mjs';
+import {project,canvasView} from './doorcam.mjs';
 import {flightPoint,randomStream} from '../game/paint-contact.mjs';
 const step=t=>Math.max(0,Math.min(1,t));
 const tint=(color,amount)=>'#'+[1,3,5].map(n=>{
@@ -41,11 +41,13 @@ export function createColorPop(root){
  function clear(){if(visible&&g)g.clearRect(0,0,W,W);visible=false}
  // Use the same clock as the reaction, including when paused or previewing.
  // Droplets stop at their first contact; their stains are drawn on that surface.
- function draw(spray,t,zoom,hue,reduced=false,travel=0){
+ function draw(spray,t,zoom,hue,reduced=false,travel=0,view){
   clear();if(!spray||!g||t<0||t>2.4)return;
   const powder=spray.kit===1,pop=spray.kit===2,pit=spray.kit===4;
   if(spray.inside&&!spray.openTop&&!pop)return;
   visible=true;
+  g.save();
+  if(view)canvasView(g,W,view);
   const shades=[-.28,-.08,.05,.23,.45].map(x=>tint(hue,x));
   const focal=W/(zoom?1.35:2.035);
   for(const f of visibleSpray(spray)){
@@ -62,7 +64,7 @@ export function createColorPop(root){
    if(hole&&point[1]<hole[1])continue;
    const p=project(point,zoom);if(!p||p.depth<.5)continue;
    const x=p.x*W,y=p.y*W,scale=focal/p.depth,r=Math.max(.86,scale*f.size);
-   if(x<-W*.3||y<-W*.3||x>W*1.3||y>W*1.3)continue;
+   if(!view&&(x<-W*.3||y<-W*.3||x>W*1.3||y>W*1.3))continue;
    g.save();g.translate(x,y);
    if(powder){
     const R=r*(1.25+3.8*step(age*1.67));
@@ -108,6 +110,7 @@ export function createColorPop(root){
    }
    g.restore();
   }
+  g.restore();
  }
  return {draw,clear};
 }

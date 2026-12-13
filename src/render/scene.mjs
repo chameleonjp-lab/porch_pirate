@@ -150,7 +150,7 @@ export function makeScene(root,onDisplayChange){
  function frame(actors,t,select,fx,params={}){
   if(!root.clientWidth||!garage.suv)return;
   if(needsResize)resize();
-  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.lensZoom,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.level].join('|');
+  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.lensZoom,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.focus?.street,params.level].join('|');
   if(!redraw&&key===lastKey&&(day.weather!=='rain'||params.reduced))return;
   lastKey=key;redraw=false;
   const ms=params.visual??performance.now(),night=day.weather==='night';
@@ -163,7 +163,7 @@ export function makeScene(root,onDisplayChange){
    const {dx,dy,scale}=view;
    cam.setViewOffset(1,1,.5-(.5+dx)/scale,.5-(.5+dy)/scale,1/scale,1/scale);
   }else if(cam.view?.enabled)cam.clearViewOffset();
-  stage.begin(lensZoom,ms,params.reduced);
+  stage.begin(lensZoom,ms,params.reduced,view);
   for(const h of avatars.values())h.root.visible=false;
   garage.sedan.car.visible=garage.minivan.car.visible=scooter.visible=false;
   const mark=marks[0],spray=mark?.spray,groups=spray?.groups??{};

@@ -46,6 +46,14 @@ export function project(p,zoom=false,shift=mount){
  if(depth<=.05)return null;
  return {x:.5+dot(d,right)/(2*depth*k*CAM.aspect),y:.5-dot(d,up)/(2*depth*k),depth};
 }
+// Match PerspectiveCamera.setViewOffset before clipping to the canvas.
+// The background is calibrated to the wide lens. Projected geometry and
+// paint already include the lens, so their additional magnification is 1.
+export function canvasView(g,side,view,lens=1){
+ const {scale=1,dx=0,dy=0}=view??{};
+ const k=scale*lens;
+ g.setTransform(k,0,0,k,side*(.5+dx-.5*k),side*(.5+dy-.5*k));
+}
 export function actorPosition(a,i=0){
  const t=a.local,base=Math.max(0,a.ratio);let x=DOOR.x-.04,z=4.3;
  if(a.stage==='approach'||a.stage==='inspect'){const f=Math.min(1,t/1.6);x=DOOR.x-.04+(.7+i)*Math.sin(f*Math.PI);z=-.8+(5.08-i*.24)*f;}

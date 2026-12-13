@@ -21,55 +21,36 @@ const clamp=(x,limit)=>Math.min(limit,Math.max(-limit,x));
 // stays at screen resolution. Re-evaluate geometry on orientation changes.
 export function closeup(ui,a,plan,time,zoom,reduced){
  const label=ui.reaction;
- const style=ui.scene.style;
- style.removeProperty?.('--plate');
  if(label.dataset)label.dataset.tone='';
- // When extra range lets the departing car reach the cropped edge on a
- // portrait screen, pan the same optical image, including the paint layer.
- const driving=a?.inCar&&carTravel(a)>.001;
- let follow=0,sizeBefore=1;
- if(driving){
-  const width=ui.scene.clientWidth||1,height=ui.scene.clientHeight||1;
-  sizeBefore=sensorSize(width,height,zoom);
-  const x=project([VIEW.lane[0]+carTravel(a),1,VIEW.lane[2]],zoom)?.x??.5;
-  follow=-Math.min(Math.max(0,(sizeBefore-width)*.5),Math.max(0,(x-.5)*sizeBefore-width*.29));
- }
- // Once they turn, pan to keep the carrier in reach. Stop following
- // past the radio limit so the actor actually leaves the side of the frame.
+ // Hold the last tracking position when the signal ends. Never keep
+ // following an accelerating car as it leaves after the reaction.
+ const departure=a?.end&&a.local>a.end?{...a,local:a.end}:a;
+ const driving=departure?.inCar&&carTravel(departure)>.001;
  const lane=a&&!a.inCar&&a.local>a.end-8&&a.local>0&&a.limit;
- if(lane){
-  const w=ui.scene.clientWidth||1,h=ui.scene.clientHeight||1;
-  const hip=samplePose(a.local>a.end?{...a,local:a.end}:a).hips;
-  if(hip[2]<-1.6){
+ let follow=0,sizeBefore=1,street=0;
+ if(driving||lane){
+  const point=driving?[VIEW.lane[0]+carTravel(departure),1,VIEW.lane[2]]:samplePose(departure).hips;
+  if(point[2]<-1.6){
+   const w=ui.scene.clientWidth||1,h=ui.scene.clientHeight||1;
    sizeBefore=sensorSize(w,h,zoom);
-   const x=(project(hip,zoom).x-.5)*sizeBefore;
+   const x=(project(point,zoom).x-.5)*sizeBefore;
    follow=-Math.sign(x)*Math.max(0,Math.abs(x)-w*.29);
+   // Clear the near column before it masks a distant carrier. Tie this
+   // to the actual route, so zooming never changes the street itself.
+   street=smooth((Math.abs(project(point,false).x-.5)-.205)/.105);
   }
- }
- function backdrop(dx,dy,size,width,scale){
-  const bx=clamp(dx,Math.max(0,(size*scale-width)*.5));
-  if(Math.abs(dx-bx)>.01)style.setProperty?.('--plate','translate('+bx+'px,'+dy+'px) scale('+scale+')');
-
  }
  if(!a||!plan||time>=plan.duration){
-  if(follow){
-   backdrop(follow,0,sizeBefore,ui.scene.clientWidth,1);
-   const track='translateX('+follow+'px)';
-   ui.scene.style.setProperty?.('--optics',track);ui.colorLayer.style.transform=track;
-   label.hidden=true;return {scale:1,dx:follow/sizeBefore,dy:0};
+  if(follow||street){
+   label.hidden=true;return {scale:1,dx:follow/sizeBefore,dy:0,street};
   }
-  ui.scene.style.removeProperty?.('--optics');ui.colorLayer.style.transform='';
   label.hidden=!a?.taunt;
   let view;
   if(a?.id==='duo'&&!plan&&a.local>1.86&&a.local<6.76){
    const w=ui.scene.clientWidth,h=ui.scene.clientHeight,size=sensorSize(w,h,zoom);
    const slide=smooth((a.local-1.86)/1.07)*(1-smooth((a.local-5.48)/1.28));
    const dy=slide*Math.min(Math.max(0,.5-h/(2*size)),Math.max(0,.44-h/(2*size)+(zoom?.124:0)));
-   if(dy){
-    const move='translateY('+dy*size+'px)';
-    style.setProperty?.('--optics',move);ui.colorLayer.style.transform=move;
-    view={scale:1,dx:0,dy};
-   }
+   if(dy)view={scale:1,dx:0,dy};
    if(a.taunt){
     const head=project((a.taunt.partner?partnerPose(a):samplePose(a)).head,zoom);
     label.dataset.tone='taunt';label.dataset.inside='false';
@@ -247,9 +228,12 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  const targetY=height<500?.53:.458;
  // With reduced motion, keep the lens fixed and pan only far enough
  // to keep the face and carton inside a narrow crop.
+ // Interpolate the target's screen position, not the translation alone.
+ // Compensate for the whole change of scale, even on the first frame.
+ const pivot=scale-initial*(1-factor);
  const desiredX=reduced&&(ko||arrest||plan.pitCenter)?-Math.sign(f.x-.5)*Math.max(0,Math.abs(f.x-.5)*size-width*.13):
-  follow*(1-factor)-size*(f.x-.5)*scale*factor;
- let dx=lane&&!arrest?desiredX:clamp(desiredX,Math.max(0,(size*scale-width)*.5));
+  follow*(1-factor)-size*(f.x-.5)*pivot;
+ let dx=lane||driving?desiredX:clamp(desiredX,Math.max(0,(size*scale-width)*.5));
  if((arrest&&plan.kit===GHOST)||devil){
   // A late trigger can put a rider near the edge before zoom-in finishes.
   // Track the face while speaking, then let it leave with the vehicle.
@@ -268,19 +252,13 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   const allowed=Math.min(limit-Math.max(...xs),Math.max(-limit-Math.min(...xs),dx));
   dx=allowed;
  }
- let dy=clamp(((targetY-.5)*height-size*(f.y-.5)*scale)*factor,Math.max(0,(size*scale-height)*.5));
+ let dy=clamp((targetY-.5)*height*factor-size*(f.y-.5)*pivot,Math.max(0,(size*scale-height)*.5));
  if(together){
   const point=(friend.y-.5)*size*scale;
   const aim=clamp(dy+point,height*.275)-point;
   dy=lerp(dy,clamp(aim,Math.max(0,(size*scale-height)*.5)),together);
  }
- backdrop(dx,dy,size,width,scale);
- const lensTransform='translate('+dx+'px,'+dy+'px) scale('+scale+')';
- // Only magnify the background paint layers. Render the model through a
- // matching off-axis camera so a face far down the path keeps its detail.
- ui.scene.style.setProperty?.('--optics',lensTransform);
- ui.colorLayer.style.transform=lensTransform;
- const optical={scale,dx:dx/size,dy:dy/size};
+ const optical={scale,dx:dx/size,dy:dy/size,street};
  if(widePit)optical.lensZoom=false;
  const line=sentence(plan,time);
  const officer=line?.who==='police'&&p.dispatch;

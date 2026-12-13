@@ -1,4 +1,4 @@
-import {CAM,project,porchFloor,lensOffsets} from './doorcam.mjs';
+import {CAM,canvasView,project,porchFloor,lensOffsets} from './doorcam.mjs';
 import {noise} from './realism.mjs';
 const ratio=angle=>Math.tan(angle*Math.PI/360);
 const lens=ratio(CAM.fov)/ratio(CAM.zoomFov);
@@ -38,11 +38,13 @@ export function locationArt(root){
  function layer(label,sz){
   const c=document.createElement('canvas');c.width=c.height=sz;c.className=label;root.append(c);return c.getContext('2d');
  }
- const W=1254,plate=layer('background',W),ctx=layer('ground',W);
+ const W=1254,background=layer('background',W),ctx=layer('ground',W);
+ const source=document.createElement('canvas');source.width=source.height=W;
+ const plate=source.getContext('2d');
  // Thin foreground mask puts the nearer porch column in front of the SUV.
  const trim=layer('column',W);trim.canvas.style.zIndex='1';
  trim.canvas.style.pointerEvents='none';
- let weather='sunny',location=0,request=0,lastZoom=null,wet=[],image=null,zoom=false;
+ let weather='sunny',location=0,request=0,lastView=null,wet=[],image=null,zoom=false;
  async function setup(day){
   wet=[];const ticket=++request,which=day.location??0;
   const period=day.weather||'sunny';
@@ -56,7 +58,7 @@ export function locationArt(root){
   if(ticket===request)while(plates.size>3)plates.delete(plates.keys().next().value);
   const [next]=images;
   if(ticket===request&&(image!==next||weather!==period||location!==which)){
-   image=next;location=which;weather=period;lastZoom=null;redraw();
+   image=next;location=which;weather=period;lastView=null;prepare();redraw();
   }
   return true;
  }
@@ -87,11 +89,10 @@ export function locationArt(root){
   }
   plate.restore();
  }
- function redraw(){
-  if(!image||zoom===lastZoom)return;
-  lastZoom=zoom;
-  const scale=zoom?lens:1,offset=W*(1-scale)*.5;
-  plate.save();plate.translate(offset,offset);plate.scale(scale,scale);
+ // Cache the calibrated, lit image. A moving camera must not repeat
+ // the terrain reprojection or lighting on each frame.
+ const contours=[];
+ function prepare(){
   // A shallow reprojection of the still plate: near planks shift more
   // than the opposite kerb. Extend the side border outside the new crop.
   const mount=lensOffsets[location]||0;
@@ -111,19 +112,47 @@ export function locationArt(root){
    }
   }
   daylight();
-  plate.restore();
-  trim.clearRect(0,0,W,W);
-  // Foreground is sampled from the same relit, zoomed plate as the
-  // background. Preserve the two independent contours under lens motion.
-  trim.save();trim.beginPath();
+  contours.length=0;
   for(const [k,edge] of porchEdges[location].entries()){
-   const x=(u,v=0)=>offset+scale*W*align(k?1-u/310:u/310,v/310);
-   trim.moveTo(x(0),offset);
-   for(const [u,v] of edge)trim.lineTo(x(u+.35,v),offset+scale*W*v/310);
-   trim.lineTo(x(0),offset+scale*W*edge.at(-1)[1]/310);
+   const x=(u,v=0)=>W*align(k?1-u/310:u/310,v/310);
+   contours.push([[x(0),0],...edge.map(([u,v])=>[x(u+.35,v),W*v/310]),[x(0),W*edge.at(-1)[1]/310]]);
+  }
+ }
+ function redraw(view){
+  const {scale=1,dx=0,dy=0,street=0}=view??{};
+  const key=[zoom,scale,dx,dy,street].join('|');
+  if(!image||key===lastView)return;
+  lastView=key;
+  const magnification=zoom?lens:1;
+  const g=background;
+  g.save();
+  if(view||zoom)canvasView(g,W,view,magnification);
+  // Continue the road beyond the photographed porch. The joins stay at
+  // fixed world positions, independent of pan, crop and zoom.
+  const edge=Math.round(W*.19),span=W-2*edge;
+  if(street||Math.abs(dx)>(scale*magnification-1)*.5){
+   for(const side of [-1,1]){
+    g.save();g.translate(side<0?2*edge:2*(W-edge),0);g.scale(-1,1);
+    g.drawImage(source,edge,0,span,W,edge,0,span,W);
+    g.restore();
+   }
+   g.drawImage(source,edge,0,span,W,edge,0,span,W);
+   g.globalAlpha=1-street;
+  }
+  if(street<1)g.drawImage(source,0,0);
+  g.restore();
+  trim.clearRect(0,0,W,W);
+  if(street===1)return;
+  trim.save();
+  if(view||zoom)canvasView(trim,W,view,magnification);
+  trim.beginPath();
+  for(const [start,...edge] of contours){
+   trim.moveTo(...start);
+   for(const point of edge)trim.lineTo(...point);
    trim.closePath();
   }
-  trim.clip();trim.drawImage(plate.canvas,0,0);trim.restore();
+  trim.globalAlpha=1-street;
+  trim.clip();trim.drawImage(source,0,0);trim.restore();
  }
  const pt=v=>{const p=project(v,zoom);return [p.x*W,p.y*W,W/2/ratio(zoom?CAM.zoomFov:CAM.fov)/p.depth]};
  function pool(x,y,w,h,opacity){
@@ -208,8 +237,10 @@ export function locationArt(root){
   for(const k of [-1,1])shade(v,own?.4:.57,own?.097:.091,.81,own?.84:1.48*k,own?1.50*k:.90,.035);
  }
  function splash(color,contacts,visual){wet.push({color,contacts,visual})}
- function begin(optical,ms,reduced){
-  zoom=optical;redraw();ctx.clearRect(0,0,W,W);
+ function begin(optical,ms,reduced,view){
+  zoom=optical;redraw(view);
+  ctx.resetTransform();ctx.clearRect(0,0,W,W);
+  if(view)canvasView(ctx,W,view);
   if(weather==='rain'&&!reduced){
    ctx.lineWidth=1.25;ctx.strokeStyle='#e4f6ff59';ctx.beginPath();
    for(let j=0;j<180;j++){
