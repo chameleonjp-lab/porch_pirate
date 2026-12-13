@@ -1,11 +1,11 @@
 import {angle,offset,smooth,sat,lerp,mix} from './stride.mjs';
-import {travelPose} from './travel.mjs';
+import {travelPose,curbPath} from './travel.mjs';
 import {blend} from './vehicle-reactions.mjs';
 import {act} from './performance.mjs';
 import {samplePose,bystanderPose,movePose} from './pickup.mjs';
 import {TYPES,isRider} from '../game/cast.mjs';
 import {carTravel} from '../game/core.mjs';
-import {OWN_CAR,porchFloor,VIEW} from '../render/doorcam.mjs';
+import {OWN_CAR,VIEW} from '../render/doorcam.mjs';
 import {insidePit} from '../render/excavation.mjs';
 
 const pi=Math.PI;
@@ -60,19 +60,27 @@ export function beginResponse(c,a,plan,now,reduced=false){
  const low=sat((1.53-settled.head[1])/1.16);
  const target=offset(settled.head,settled.yaw,0,0,.1-.32*low);
  const {goal,yaw,side}=place(home(c),target,settled.hips,p.board,plan,TYPES[a.id].car);
- const length=flat(goal,home(c)),heading=facing(home(c),goal);
- const approach=Math.max(.31,length/2.56+.15);
+ const length=flat(goal,home(c));
+ // Short corrective steps are a shuffle, not a U-turn and a second
+ // reversal. Ease into a full travelling stride only on longer approaches.
+ const tangent=facing(home(c),goal);
+ const heading=yaw+angle(yaw,tangent)*smooth((length-.66)/1.28);
+ const approach=Math.max(.40,length/2.56+.15);
  const ready=hold+(step ? (step.side ? .84 : .91) : .05);
- const hit=Math.max(ready+.42,now+.22+approach+.39);
+ const hit=Math.max(ready+.48,now+.22+approach+.51);
  const run=hit+.60+.76*low;
  const x=settled.hips[0],z=settled.hips[2];
  const endZ=Math.min(z,-1.43);
  const lane=TYPES[a.id].car?Math.max(-1.69,endZ):endZ;
  const away=side*pi/2;
+ const obstacle=step?.side&&side*(p.board.x-x)>.05;
+ // A rider who stepped off beside a wheel must clear it before turning
+ // across the lane. This path also defines each foot placement.
+ const detour=obstacle?curbPath(x,z,side,p.board.motor?1.23:.77,.82):null;
  // Leave the bicycle where it stopped. The person and the dropped carton
  // now have independent world transforms.
  return {now,hold,step,hit,run,goal,yaw,side,length,heading,approach,low,x,z,lane,away,
-  start:hit-.39-approach,finish:run+2.39,board:p.board,fromYaw:settled.yaw};
+  start:hit-.51-approach,finish:run+2.39+(detour ? .52 : 0),board:p.board,detour,target};
 }
 
 function startled(c,age,lookAt,reduced){
@@ -95,18 +103,23 @@ function startled(c,age,lookAt,reduced){
 }
 function attacker(c,b,t,subject,reduced){
  const h=home(c),age=t-b.hit;
- const wait=startled(c,t-c.at,subject.head,reduced);
+ const wait=startled(c,t-c.at,c.target??b.target,reduced);
  const walk=t-b.start,u=sat(walk/b.approach);
  // A short ease at each end leaves the middle of a long approach at an
  // even cadence. Footfalls use the distance travelled, not the frame rate.
  const f=(u<.15?u*u/.30:u>.85?.85-(1-u)**2/.30:u-.075)/.85;
  const tip=mix(h,b.goal,f),turn=ease(walk,-.17,.32);
  const yaw=b.heading+angle(b.heading,b.yaw)*ease(u,.58,.42);
- const next=travelPose(tip[0],tip[2],yaw,t,false,{length:b.length,u:f,heading:b.heading,finish:b.yaw,pace:.53});
+ const at=d=>{
+  const u=sat(d/Math.max(.001,b.length)),point=mix(h,b.goal,u);
+  return {x:point[0],z:point[2],yaw:b.heading+angle(b.heading,b.yaw)*ease(u,.58,.42)};
+ };
+ const next=travelPose(tip[0],tip[2],yaw,t,b.length<1.1,{length:b.length,u:f,heading:b.heading,finish:b.yaw,at,pace:.50});
  const p=blend(wait,next,turn,undefined,true);
  const anger=ease(t-b.now,0,.17);
- const plant=ease(age,-.70,.36),lower=b.low*ease(age,-.29,.29)*(1-ease(age,.18,.56));
- const wind=ease(age,-.68,.34),swing=ease(age,-.26,.26);
+ const plant=ease(age,-.70,.36),lower=b.low*ease(age,-.37,.37)*(1-ease(age,.18,.56));
+ const wind=ease(age,-.76,.40),sweep=b.low>.43 ? .34 : .26;
+ const swing=ease(age,-sweep,sweep);
  const set=wind*(1-swing);
  const bounce=Math.sin(pi*sat(age/.32))*(reduced?.28:1);
  const reset=ease(age,.31,.56);
@@ -142,6 +155,8 @@ function attacker(c,b,t,subject,reduced){
  // The bowl is vertical beside the head in the ready pose. Sweep it
  // over the raised wrist before levelling it at the contact frame.
  const pitch=lerp(lerp(-.70,1.04,wind),.74*lift,swing)+.33*Math.sin(pi*swing)-.68*reset;
+ // The underside faces forward. The same orientation is retained when
+ // viewed edge-on from either side. Only the camera changes in a turntable.
  const across=1.33*set;
  const roll=-Math.atan2(Math.sin(across)*Math.sin(pitch),Math.cos(across));
  const aim=swing*(1-ease(age,.06,.28));
@@ -162,7 +177,7 @@ function guardHead(p,age,low,reduced){
  p.chest=mix(p.hips,p.shoulder,.68);
  const nod=ease(age,0,.17);
  p.look=mix(p.look,face(p.yaw,-.27-.33*shock),nod);
- p.expression={...p.expression,open:lerp(p.expression.open,.79+.19*Math.sin(age*29),nod),blink:Math.max(p.expression.blink,shock),brow:.012*nod,anger:0};
+ p.expression={...p.expression,open:lerp(p.expression.open,(.79+.19*Math.sin(age*29))*(1-.74*ease(age,.93,.52)),nod),blink:Math.max(p.expression.blink,shock),brow:.012*nod,anger:0};
  p.recoil=shock;p.fist=0;p.point=0;
  for(let i=0;i<2;i++){
   const k=i*2-1,w=guard*(i===0?1:1-running);
@@ -196,10 +211,10 @@ function victim(a,plan,b,t,reduced){
  const distance=3.85*(run<.32?run*run/.64:run-.16);
  if(rise>0){
   const bend=Math.min(1.3,Math.max(0,b.z-b.lane));
-  const route=d=>{
+  const route=b.detour??(d=>{
    const u=sat(d/Math.max(.34,bend+.48)),z=b.z+(b.lane-b.z)*smooth(u);
    return {x:b.x+b.side*d,z,yaw:b.away+b.side*Math.atan2((b.z-b.lane)*6*u*(1-u),bend+.48)};
-  };
+  });
   const {x,z,yaw}=route(distance);
   const sprint=travelPose(x,z,yaw,run,false,{distance,at:route,heading:yaw,pace:.74});
   q=blend(q,sprint,rise,undefined,true);
@@ -212,17 +227,32 @@ function victim(a,plan,b,t,reduced){
    q.head=offset(q.head,q.yaw,0,-.07*tuck,.12*tuck);
   }
  }
+ // Anticipate with the eyes and then turn the face. Release the glance
+ // before running. A low visitor stays folded until the feet tuck in.
+ const watching=ease(t,b.hold,.37)*(1-ease(age,0,.21))*(1-b.low);
+ if(watching){
+  const delta=angle(q.yaw,facing(q.head,b.goal));
+  const toward=face(q.yaw+Math.max(-1.08,Math.min(1.08,delta)),.17);
+  q.look=mix(q.look,toward,watching);
+  q.expression.brow=lerp(q.expression.brow,.009,watching);
+  q.expression.open=lerp(q.expression.open,.29+.055*Math.sin(t*16),watching);
+ }
  if(b.board)q.board=b.board;
  q.parcel.visible=false;
  if(age>=0)guardHead(q,age,b.low,reduced);
  return q;
 }
 
-export function responseFrame(c,a,plan,t,reduced=false){
- if(!c||t<c.at||c.expired)return null;
+export function responseFrame(c,a,plan,t,reduced=false,cross=null){
+ if(!c||t<c.at)return null;
+ if(c.expired){
+  if(!cross||c.resume==null||t>=c.resume+.38)return null;
+  const from=startled(c,c.resume-c.at,c.target,reduced);
+  return {walker:blend(from,bystanderPose(cross),ease(t,c.resume,.38),undefined,true)};
+ }
  const b=c.action;
  if(!b||t<b.now){
-  const aim=plan.pitCenter??basePose(a,plan,t,reduced).head;
+  const aim=c.target??plan.pitCenter??basePose(a,plan,t,reduced).head;
   return {walker:startled(c,t-c.at,aim,reduced)};
  }
  // Hold the contact pose through a slow display frame, then ease back

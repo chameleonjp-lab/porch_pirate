@@ -411,6 +411,7 @@ function tickCounter(){
  }else if(chance.expired){
   // Resume the interrupted walk at the place where the passer stopped.
   streetLead-=acting-chance.at;
+  fx=Math.max(.40,fx);
  }else if(chance.action){
   const age=acting-chance.action.hit;
   if(age>=0&&credit(outcomes.at(-1))){
@@ -420,10 +421,20 @@ function tickCounter(){
    warn(passerLabel()+' +'+n(BONUS)+' pt');
    paintUI(actorsNow());
   }
+  const run=acting-chance.action.run;
+  if(run>0){
+   const step=Math.floor(3.85*(run<.32?run*run/.64:run-.16)/.74);
+   if(step>(chance.lastStep??0)){
+    chance.lastStep=step;
+    sounds.play('shoe'+(1+step%4),{level:.19*Math.max(0,1-run/2.6),rate:1.05});
+   }
+  }
   ui.counterPaid.hidden=age<0||age>1.16;
  }
- ui.counter.hidden=ui.counter.disabled=!open;
- document.body.classList.toggle('respond',open);
+ if(ui.counter.hidden===open){
+  ui.counter.hidden=ui.counter.disabled=!open;
+  document.body.classList.toggle('respond',open);
+ }
 }
 function fire(kit=selected){
  if(document.hidden||displayLost)return false;
@@ -546,7 +557,7 @@ function resume(){
  closeModal();sounds.enable(data.sound);if(selected===DEVIL)sounds.prepareTerror();
  if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
  paused=false;
- if(chance?.since==null&&chance&&!chance.used&&!chance.expired&&acting>=chance.at)updateWindow(chance,acting,performance.now());
+ if(chance&&chance.since==null&&!chance.used&&!chance.expired&&acting>=chance.at)updateWindow(chance,acting,performance.now());
  paintUI(actorsNow());ui.scene.focus();scheduleFrame();
  if(chance?.action){
   const age=acting-chance.action.hit;
@@ -696,10 +707,11 @@ function frame(ms){
   if(data.sound)for(const cue of movementCues(a,samplePose(a,slot),foley[slot],day.n+eventIdx+slot*3))sounds.play(cue.name,cue);
   foley[slot]=a.local;
  }
- const response=chance&&talk&&!paused&&as[active]?responseFrame(chance,as[active],talk,acting,motionPreference.matches):null;
+ const cross=passerAt(day.events[eventIdx],t+streetLead);
+ const response=chance&&talk&&!paused&&as[active]?responseFrame(chance,as[active],talk,acting,motionPreference.matches,cross):null;
  const normal=!paused?closeup(ui,as[active],talk,acting,zoomOn,motionPreference.matches):null;
  const focus=responseView(ui,response,normal,zoomOn,motionPreference.matches);
- if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,response,plan:talk,actTime:acting,passer:passerAt(day.events[eventIdx],t+streetLead)});
+ if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,response,plan:talk,actTime:acting,passer:cross});
  if(!paused&&talk&&spray&&talk.kit!==DEVIL&&!isKnockout(talk)&&!isScene(talk))colorPop.draw(spray,acting-(talk.burstAt??0),focus?.lensZoom??zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0,focus);
  else colorPop.clear();
  if(talk&&!paused)photo.afterFrame(ui,as[active],talk,acting,zoomOn,focus,motionPreference.matches,day.events[eventIdx].period);

@@ -90,7 +90,7 @@ test('both meshes: contact stays on the head, both hands cover it, then one stay
     if(plan.pit)assert.ok(b.hit>plan.exit.out);
     const contact=at(b.hit);
     const p=contact.thief,w=contact.walker;
-    actor.pose(p);pan.aim(w,actor,p);passer.pose(w);pan.update(passer,w);
+    actor.pose(p);pan.aim(w,actor);passer.pose(w);pan.update(passer,w);
     const base=pan.root.localToWorld(new Vector3(0,-.027,.359));
     const head=actor.bone.Head.getWorldPosition(new Vector3());
     assert.ok(Math.hypot(base.x-head.x,base.z-head.z)<.13);
@@ -107,4 +107,73 @@ test('both meshes: contact stays on the head, both hands cover it, then one stay
    }
   }
  }
+});
+
+test('the underside faces forward at rest, even when inspected from the right and left',()=>{
+ const {a,plan,c}=visit(...cases[0]);
+ const b=c.action=beginResponse(c,a,plan,c.at+.41);
+ const w=responseFrame(c,a,plan,b.hit-.31).walker;
+ const pan=makePan(),palm={getWorldPosition:pos=>pos.set(0,1.5,0)};
+ pan.update({bone:{Hand_r:palm,Finger3_1_r:palm}},w);
+ const bottom=new Vector3(0,-1,0).applyQuaternion(pan.root.quaternion);
+ const views=Array.from({length:8},(_,i)=>{
+  const yaw=w.yaw-i*Math.PI/4;
+  const forward=new Vector3(Math.sin(yaw),0,Math.cos(yaw));
+  const screenRight=new Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  return {front:forward.dot(bottom),right:screenRight.dot(bottom)};
+ });
+ assert.ok(views[0].front>.96&&views[4].front<-.96);
+ assert.ok(views[1].front>.6&&views[7].front>.6);
+ assert.ok(views[3].front<-.6&&views[5].front<-.6);
+ // In profile, the metal base stays on the side the actor is facing.
+ assert.ok(views[2].right>.96&&views[6].right<-.96);
+ assert.ok(Math.abs(views[2].front)<.04&&Math.abs(views[6].front)<.04);
+});
+test('a missed chance eases back into the walk and never creates a second window',()=>{
+ const {ev,a,c,plan,street}=visit(...cases[0]);
+ updateWindow(c,c.at,100);
+ assert.equal(updateWindow(c,c.at+2,2100),false);
+ const seen=t=>responseFrame(c,a,plan,c.resume+t,false,passerAt(ev,street+c.at+t));
+ assert.ok(seen(.1).walker);
+ assert.equal(seen(.4),null);
+ assert.equal(updateWindow(c,c.resume+.45,2600),false);
+});
+test('the rider clears the parked wheels before running across the road',()=>{
+ for(const args of cases.slice(4,6)){
+  const {a,c,plan}=visit(...args);
+  const b=c.action=beginResponse(c,a,plan,c.at+.21);
+  const wheel=b.board;
+  for(let i=0;i<=60;i++){
+   const {thief}=responseFrame(c,a,plan,b.run+i/60);
+   const x=thief.hips[0]-wheel.x,z=thief.hips[2]-wheel.z;
+   const across=x*Math.cos(wheel.yaw)-z*Math.sin(wheel.yaw);
+   const along=x*Math.sin(wheel.yaw)+z*Math.cos(wheel.yaw);
+   assert.ok(Math.abs(across)>.45||Math.abs(along)>(wheel.motor?1.04:.65));
+   assert.equal(thief.board,wheel);
+  }
+ }
+});
+test('the same strike and covering hand stay inside portrait and landscape frames',async()=>{
+ const {responseView}=await import('../src/ui/passer-focus.mjs');
+ const {sensorSize}=await import('../src/ui/viewport.mjs');
+ const {project,selectLens}=await import('../src/render/doorcam.mjs');
+ for(const args of cases){
+  const {a,c,plan}=visit(...args);
+  const b=c.action=beginResponse(c,a,plan,c.at+.39);
+  for(const time of [b.hit-.31,b.hit,b.hit+.36,b.run+.36]){
+   const f=responseFrame(c,a,plan,time);
+   for(const [clientWidth,clientHeight] of [[320,568],[390,844],[402,874],[430,932],[844,390],[1366,768]])for(const zoom of [true,false]){
+    selectLens(daySpec(args[0]).location);
+    const ui={scene:{clientWidth,clientHeight},reaction:{}};
+    const {scale,dx,dy}=responseView(ui,f,null,zoom,false);
+    const size=sensorSize(clientWidth,clientHeight,zoom);
+    for(const point of [f.thief.head,f.walker.head]){
+     const {x,y}=project(point,zoom);
+     assert.ok(Math.abs(((x-.5)*scale+dx)*size)<clientWidth*.48);
+     assert.ok(Math.abs(((y-.5)*scale+dy)*size)<clientHeight*.48);
+    }
+   }
+  }
+ }
+ selectLens(0);
 });

@@ -9,7 +9,7 @@ export const STARTLE_RANGE=3;
 // Noise uses the walker at each actual pop, without creating a paint mark.
 export function incident(event,street,plan,spray){
  if(!event?.bystander||!spray||spray.kit>3||spray.inside&&!spray.openTop)return null;
- const found=(age,person)=>person?{at:(plan.burstAt??0)+age,person,left:WINDOW_MS}:null;
+ const found=(age,person)=>person?{at:(plan.burstAt??0)+age,person,left:WINDOW_MS,target:plan.pitCenter??spray.at}:null;
  if(spray.kit===2){
   const [x,y,z]=spray.at;
   for(const age of popTimes(spray.level)){
@@ -39,7 +39,7 @@ export function updateWindow(c,age,now){
  if(!c||c.used||c.expired||age<c.at)return false;
  c.since??=now;
  if(remaining(c,now)>0)return true;
- c.expired=true;
+ c.expired=true;c.resume=age;
  return false;
 }
 export function accept(c,now){

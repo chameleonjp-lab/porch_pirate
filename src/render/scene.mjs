@@ -306,7 +306,7 @@ export function makeScene(root,onDisplayChange){
     if(carrier&&walker.pan){
      if(!pan){pan=makePan();world.add(pan.root)}
      coverHead(carrier,p);
-     pan.aim(walker,carrier,p);
+     pan.aim(walker,carrier);
     }
     placeActor('passer',walker,groups.passer,false,1);
     const bystander=avatars.get('passer');

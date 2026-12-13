@@ -3,7 +3,7 @@ import {mix,offset,smooth} from '../animation/stride.mjs';
 
 const v=(...a)=>new T.Vector3(...a);
 const reach=.359;
-function crown(rig,p){
+function crown(rig){
  const head=rig.bone.Head.getWorldPosition(v());
  const hat=['motorbike','cruiser','scooter','rally','courier','beret','impostor','ranger'].includes(rig.model);
  head.y+=hat?.211:.183;
@@ -45,10 +45,10 @@ export function makePan(){
  piece(new T.CylinderGeometry(.026,.026,.017,12),steel,0,.006,.128).rotation.x=Math.PI/2;
  for(const z of [-.043,.077])piece(new T.CylinderGeometry(.007,.007,.006,8),steel,0,.03,z);
  const palm=v(),tip=v(),axis=v(),target=v();
- function aim(walker,thiefRig,thief){
+ function aim(walker,thiefRig){
   const pan=walker.pan;
   if(!pan.aim){target.set(0,0,0);return}
-  target.copy(crown(thiefRig,thief));
+  target.copy(crown(thiefRig));
   target.y+=.024+.117*pan.bounce;
   axis.fromArray(pan.axis);
   target.addScaledVector(axis,-reach);
@@ -62,6 +62,7 @@ export function makePan(){
   bone.Hand_r.getWorldPosition(palm);
   bone.Finger3_1_r.getWorldPosition(tip);
   root.position.lerpVectors(palm,tip,.54);
+  if(p.grip)root.position.lerp(axis.fromArray(p.grip),p.draw);
   // The fingers are offset from the wrist. Close the remaining small
   // gap by rotating around the actual grip, never stretching the arm.
   const pitch=Math.asin(T.MathUtils.clamp((target.y-root.position.y)/reach,-.97,.97));
