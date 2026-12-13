@@ -993,3 +993,42 @@ test('no ending on selection, early return or three misses, then play once after
   assert.equal(fromJSON(raw).clearDay,day);assert.equal(fromJSON(raw).day,day+round+1);
  }
 });
+
+test('passer: a real firecracker, pause, double input, +1000 once in the report and in savings',async()=>{
+ await auditHome({day:3,owned:[0,2],cash:12345,antenna:4,load:6});
+ choose('kit',2);get('begin').click();
+ assert.ok(step(12,()=>currentActor?.local>=6.84&&currentActor?.active));
+ get('trigger').click();step(.24);
+ assert.equal(get('counter').hidden,false);
+ const before=effects.at(-1).score;
+ doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));step(4);
+ assert.equal(get('counter').hidden,true);
+ doc.hidden=false;modalButton('監視に戻る').click();
+ assert.equal(get('counter').disabled,false);
+ step(1.56);get('counter').click();get('counter').click();get('trigger').click();
+ assert.equal(get('counter').hidden,true);
+ assert.ok(step(6,()=>!get('counterPaid').hidden));
+ assert.equal(get('score').textContent,(before+1000).toLocaleString('ja'));
+ assert.ok(step(15,()=>get('visit').textContent==='昼'));
+ assert.equal(get('counter').hidden,true);
+ assert.ok(step(64,()=>get('dialog').open));
+ assert.equal(fromJSON(raw).cash,12345+before+1000);
+ const items=get('dialogBody').children.filter(e=>e.tag==='details')[0];
+ assert.equal(items.children.filter(e=>e.children[0]?.textContent==='通行人の反撃').length,1);
+ modalButton('次の日の準備へ').click();
+});
+test('passer: a stale tap before the next visual frame and restart cannot award a bonus',async()=>{
+ await auditHome({day:3,owned:[0,2],antenna:4});
+ choose('kit',2);get('begin').click();
+ assert.ok(step(12,()=>currentActor?.local>=6.84&&currentActor.active));
+ get('trigger').click();step(.1);
+ assert.equal(get('counter').hidden,false);
+ stamp+=2100;get('counter').click();step(.1);
+ assert.equal(get('counter').hidden,true);
+ assert.ok(step(9,()=>!get('recapNote').hidden));
+ assert.equal(get('score').textContent,effects.at(-1).score.toLocaleString('ja'));
+ get('controls').click();modalButton('この日を最初から').click();step(.35);
+ assert.equal(get('counter').disabled,true);
+ assert.equal(get('score').textContent,'0');
+ get('controls').click();modalButton('ホームへ').click();
+});

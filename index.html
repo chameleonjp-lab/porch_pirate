@@ -87,6 +87,11 @@
  <div class="console">
   <p id="recapNote" class="recap-note" hidden></p>
   <div class="readout"><span id="target" hidden></span><progress id="signal" value="0" max="100" data-aria="signal" aria-label="信号"></progress><span id="signalText">—</span></div>
+  <button id="counter" hidden disabled>
+   <svg aria-hidden="true" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M21 6a10 10 0 1 0 3 4l6-6a2.6 2.6 0 0 0-4-3Z"/><circle cx="14.8" cy="14.5" r="6.8" stroke="#ffcc54" stroke-width="1.5" fill="none"/></svg>
+   <span id="counterLabel"></span><strong>+1,000 pt</strong>
+  </button>
+  <p id="counterPaid" role="status" hidden>+1,000 pt</p>
   <div class="live-actions">
   <button id="pit" disabled hidden>落とし穴</button>
   <button id="trigger" disabled>待機中</button></div>

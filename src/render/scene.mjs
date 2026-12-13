@@ -1,3 +1,4 @@
+import {makePan,coverHead} from './frying-pan.mjs';
 import {leanWithVehicle} from './rider-fit.mjs';
 import {sceneAge} from '../animation/pit-sequence.mjs';
 import {sentence} from '../audio/story.mjs';
@@ -82,7 +83,7 @@ export function makeScene(root,onDisplayChange){
  const packageBox=parcelModel(),scooter=scooterModel(),pit=excavation();
  world.add(pit.hole);
  world.add(packageBox.root,scooter);
- let bike,cruiser,swarm,subject,love,patrol,unit,spirit;
+ let pan,bike,cruiser,swarm,subject,love,patrol,unit,spirit;
  const garage={};
  let source,day={},zoom=false,redraw=true,marks=[],lastKey='';
  const avatars=new Map(),costumes=new Map();
@@ -181,7 +182,7 @@ export function makeScene(root,onDisplayChange){
  function frame(actors,t,select,fx,params={}){
   if(!root.clientWidth||!garage.suv)return;
   if(needsResize)resize();
-  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.lensZoom,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.focus?.street,params.focus?.clearDriveway,params.level].join('|');
+  const key=[params.response?.elapsed,t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.lensZoom,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.focus?.street,params.focus?.clearDriveway,params.level].join('|');
   if(!redraw&&key===lastKey&&(day.weather!=='rain'||params.reduced))return;
   lastKey=key;redraw=false;
   const ms=params.visual??performance.now(),night=day.weather==='night';
@@ -240,7 +241,9 @@ export function makeScene(root,onDisplayChange){
    const h=actorModel(id);if(!h)return;
    h.root.visible=true;h.pose(p);h.paint(mark?.color,amount,params.level??1,hits,elapsed);stage.person(p,guide);
   }
-  if(params.passer)placeActor('passer',bystanderPose(params.passer),groups.passer,false,1);
+  const response=params.response;
+  if(pan)pan.root.visible=false;
+  if(!response&&params.passer)placeActor('passer',bystanderPose(params.passer),groups.passer,false,1);
   for(let i=0;i<Math.min(1,actors.length);i++){
    if(actors[i].entered===false)continue;
    const actor=actors[i];
@@ -249,7 +252,7 @@ export function makeScene(root,onDisplayChange){
    const age=params.plan?params.actTime:Infinity;
    if(mark&&!mark.toss&&Number.isFinite(params.plan?.release))mark.toss=trajectory(a,params.plan,params.reduced);
    const empty=!!mark?.toss&&age>=mark.toss.at;
-   const p=act(samplePose(a,i,{empty:empty&&(!params.plan||age>=params.plan.duration)}),a,params.plan,age,params.reduced);
+   const p=response?.thief??act(samplePose(a,i,{empty:empty&&(!params.plan||age>=params.plan.duration)}),a,params.plan,age,params.reduced);
    const terror=params.plan?.kit===DEVIL&&elapsed>=0;
    const shade=spray?.contacts.length?mark.color:null;
    const duo=a.id==='duo';
@@ -258,6 +261,10 @@ export function makeScene(root,onDisplayChange){
     if(duo&&!garage.duo){garage.duo=convertible();world.add(garage.duo.car)}
     const {car,paint}=garage[duo?'duo':a.id==='boss'?'minivan':'sedan'];
     const carState=doorState(a,params.plan,elapsed/1000,vehicleState(a));
+    if(response?.thief&&a.inCar){
+     carState.opening=response.door;
+     carState.rearSeat=false;
+    }
     if(duo&&a.local<.22){
      carState.travel=pullIn(a.local);
      carState.front=carState.opening=smooth((a.local+.75)/.24)*(1-smooth((a.local+.1)/.32));
@@ -275,7 +282,7 @@ export function makeScene(root,onDisplayChange){
      if(paired)companion=peer;
      if(a.local>=0&&(duo&&!special(params.plan?.kit)||special(params.plan?.kit)&&age===0)){
       movePose(peer,carState.travel);
-      movePose(p,carState.travel);
+      if(!response?.thief)movePose(p,carState.travel);
      }
      if(!peer.boarded)placeActor(duo?'dj':'partner',peer,groups.accomplice,false,sat((age-.05)/.2));
     }
@@ -293,7 +300,18 @@ export function makeScene(root,onDisplayChange){
     }
     stage.board([x,floor,z],yaw,p.board.motor);
    }
-   if(!p.boarded&&(arrest||duo||terror||ko||!a.inCar||!vehicleState(a).rearSeat))placeActor(a.id,p,mark?.carrier,!!params.guide&&select===i,sat(age/.115));
+   if(!p.boarded&&(response?.thief||arrest||duo||terror||ko||!a.inCar||!vehicleState(a).rearSeat))placeActor(a.id,p,mark?.carrier,!!params.guide&&select===i,sat(age/.115));
+   if(response){
+    const walker=response.walker,carrier=actorModel(a.id);
+    if(carrier&&walker.pan){
+     if(!pan){pan=makePan();world.add(pan.root)}
+     coverHead(carrier,p);
+     pan.aim(walker,carrier);
+    }
+    placeActor('passer',walker,groups.passer,false,1);
+    const bystander=avatars.get('passer');
+    if(walker.pan&&bystander&&pan)pan.update(bystander,walker);
+   }
    if(arrest&&p.dispatch&&params.plan.kit===GHOST){
     if(!spirit){spirit=makeSpirit();world.add(spirit.root)}
     spirit.update(p,sceneAge(params.plan,elapsed/1000),params.reduced);

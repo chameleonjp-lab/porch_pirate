@@ -1,3 +1,7 @@
+import {incident,updateWindow,remaining,freeze,accept,credit,BONUS,WINDOW_MS} from './game/passer-response.mjs';
+import {beginResponse,responseFrame} from './animation/passer-response.mjs';
+import {passerLabel} from './i18n/passer.mjs';
+import {responseView} from './ui/passer-focus.mjs';
 import {preloadEnding,playEnding} from './ui/ending.mjs';
 import {specialResult} from './ui/special-result.mjs';
 import {PATROL,SQUAD,GHOST,GHOST_RANK,isScene,available} from './game/patrol.mjs';
@@ -25,12 +29,13 @@ import {PIT_COST,LOAD_COST,loadBonus,pitCombo,canPit,carTravel,rangeFor,PIT,KITS
 const percent=x=>'+'+Math.round((x-1)*100)+'%';
 // Keep the game clock and input handlers usable independently of the renderer.
 export function mountGame(makeScene,recordStart=countDayStart,ending={preload:preloadEnding,play:playEnding}){
-const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','paintPick','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
+const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','counter','counterPaid','counterLabel','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','paintPick','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
 let displayLost=false,show;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
 const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage,reportFields;
 let adRequested=false;
+let chance=null;
 let acting=0,streetLead=0,pitUsed=false;
 let heckle,talk=null,foley=[],spray=null,visualClock=0;
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -96,7 +101,7 @@ function setupHome(){
  data=progress.read();if(!data.owned.includes(selected))selected=0;
  setSound();storageNotice();
  eventIdx=0;pitUsed=false;spent=[];outcomes=[];t=fx=0;
- sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
+ sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;chance=null;closeup(ui);
  phase='home';paused=false;speed=false;zoomOn=false;active=0;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;shown=0;day=daySpec(data.day);scene.setup({...day,...day.events[eventIdx],kit:selected});ui.start.hidden=false;refreshHome();
 }
 // The daily report already paid and saved the next day. The ending may
@@ -310,7 +315,7 @@ function start(){
   setupHome();warn(L.refreshed);return;
  }
  if(phase==='home'&&enterEnding())return;
- photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx],kit:selected});frameTime=performance.now();
+ photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;chance=null;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx],kit:selected});frameTime=performance.now();
  if(selected===DEVIL)sounds.prepareTerror();
  if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
  warn(L.started);paintUI([]);ui.scene.focus();scheduleFrame();
@@ -323,7 +328,7 @@ function start(){
  }
 }
 function nextEvent(){
- sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
+ sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;chance=null;closeup(ui);
  if(eventIdx>=day.events.length-1){summary();return}eventIdx++;t=0;active=0;spent=[];talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;phase='play';scene.setup({...day,...day.events[eventIdx],kit:selected});
 }
 function cleanup(reports){
@@ -362,6 +367,7 @@ function finishOne(r,slot,a,kit=selected,line=null){
   const audio={inside:a.inCar,depth,pan:Math.max(-.6,Math.min(.6,(project(at)?.x-.5)*2||0)),actorId:a.id,crew:!!TYPES[a.id].car};
   const liftLeft=Math.max(0,TYPES[a.id].grab+.42-a.local);
   acting=0;talk={...line,color,slot,fx:audio,said:false,liftLeft,radio:{active:true,signal:a.signal,distance:a.distance,limit:a.limit}};
+  chance=incident(day.events[eventIdx],t,talk,spray);
   photo.start(talk);warn(isKnockout(line)?L.kits[LOVE]:line.cry);reactionSound(sounds,line,audio,a.id);
  }
  phase='resolve';fx=talk?.duration??.28;
@@ -373,7 +379,7 @@ function followUp(){
  const context=impactContext(a,active,ev,t+streetLead,day,selected,talk,motionPreference.matches);
  const box=outcome(a,selected,context,day);
  outcomes[outcomes.length-1]=pitCombo(outcomes.at(-1),box);
- spray=box.spray;fx=talk.duration-acting;
+ spray=box.spray;chance=incident(ev,t+streetLead,talk,spray);fx=talk.duration-acting;
  scene.splash(t,talk.color,active,box,spray.at,{visual:visualClock});
  if(selected===LOVE||isScene({kit:selected}))sounds.stop();
  if(selected===DEVIL){
@@ -383,6 +389,52 @@ function followUp(){
  repeatImpact(sounds,talk,talk.fx);
  const total=outcomes.at(-1);
  warn(total.ghost?L.kits[GHOST]+' '+n(total.score)+' pt':fmt(L.pitWarning,{cost:n(total.penalty),score:n(total.score)}));paintUI(actorsNow());return true;
+}
+function counter(){
+ if(paused||document.hidden||displayLost||ui.dialog.open||phase!=='resolve'||ui.counter.hidden)return;
+ if(!accept(chance,performance.now()))return;
+ const a=actorsNow()[active];
+ chance.action=beginResponse(chance,a,talk,acting,motionPreference.matches);
+ fx=chance.action.finish-acting;
+ ui.counter.hidden=ui.counter.disabled=true;
+ document.body.classList.toggle('respond',false);
+ ui.scene.focus();
+}
+function tickCounter(){
+ if(!chance||chance.expired)return;
+ const now=performance.now();
+ const open=updateWindow(chance,acting,now);
+ if(open){
+  if(ui.counter.hidden)warn(passerLabel()+' +'+n(BONUS)+' pt');
+  ui.counter.style.setProperty?.('--time-left',String(remaining(chance,now)/WINDOW_MS));
+  fx=Math.max(.15,fx);
+ }else if(chance.expired){
+  // Resume the interrupted walk at the place where the passer stopped.
+  streetLead-=acting-chance.at;
+  fx=Math.max(.40,fx);
+ }else if(chance.action){
+  const age=acting-chance.action.hit;
+  if(age>=0&&credit(outcomes.at(-1))){
+   sounds.stop();
+   sounds.clang?.();
+   sounds.play('reaction-'+talk.key[0]+'3',{level:1.05,delay:.055});
+   warn(passerLabel()+' +'+n(BONUS)+' pt');
+   paintUI(actorsNow());
+  }
+  const run=acting-chance.action.run;
+  if(run>0){
+   const step=Math.floor(3.85*(run<.32?run*run/.64:run-.16)/.74);
+   if(step>(chance.lastStep??0)){
+    chance.lastStep=step;
+    sounds.play('shoe'+(1+step%4),{level:.19*Math.max(0,1-run/2.6),rate:1.05});
+   }
+  }
+  ui.counterPaid.hidden=age<0||age>1.16;
+ }
+ if(ui.counter.hidden===open){
+  ui.counter.hidden=ui.counter.disabled=!open;
+  document.body.classList.toggle('respond',open);
+ }
 }
 function fire(kit=selected){
  if(document.hidden||displayLost)return false;
@@ -443,6 +495,7 @@ function summary(){
   for(const p of r.parts.filter(p=>p.value>0))d.append(row(partName(p.key),'+'+n(p.value),'plus'));
   for(const b of r.bonuses)d.append(row(resultLabel(b.label),b.x>1?percent(b.x):'×'+b.x,b.x>1?'plus':'loss'));
   for(const p of r.parts.filter(p=>p.value<0))d.append(row(L.cleanup+'　'+partName(p.key),points(p.value),'loss'));
+  if(r.panBonus)d.append(row(passerLabel(),'+'+n(r.panBonus),'plus'));
   body.push(d)
  }
  const loss=cleanup(outcomes);
@@ -503,7 +556,14 @@ function resume(){
  if(document.hidden||displayLost||modalType!=='pause')return;
  closeModal();sounds.enable(data.sound);if(selected===DEVIL)sounds.prepareTerror();
  if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
- paused=false;paintUI(actorsNow());ui.scene.focus();scheduleFrame();
+ paused=false;
+ if(chance&&chance.since==null&&!chance.used&&!chance.expired&&acting>=chance.at)updateWindow(chance,acting,performance.now());
+ paintUI(actorsNow());ui.scene.focus();scheduleFrame();
+ if(chance?.action){
+  const age=acting-chance.action.hit;
+  if(age>=.055&&age<1.1)sounds.play('reaction-'+talk.key[0]+'3',{offset:age-.055,level:1.05});
+  return;
+ }
  if(phase==='resolve'&&talk)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0),true);
  if(phase==='resolve'&&isScene(talk))sceneSound(sounds,talk,talk.fx,acting-(talk.burstAt??0));
  if(phase==='resolve'&&talk?.said&&acting>=talk.delay&&acting-talk.delay<talk.mouth.length*.05/talk.rate)
@@ -512,6 +572,8 @@ function resume(){
 function togglePause(){
  if(modalType==='pause'){resume();return}
  if(!['play','resolve','recap'].includes(phase)||ui.dialog.open)return;
+ freeze(chance,performance.now());ui.counter.hidden=ui.counter.disabled=ui.counterPaid.hidden=true;
+ document.body.classList.toggle('respond',false);
  paused=true;cancelFrame();if(heckle)heckle.played=false;sounds.enable(false);colorPop.clear();ui.reaction.hidden=true;
  showPause();
 }
@@ -549,6 +611,11 @@ function paintUI(as){
  const can=playing&&!paused&&shotAction(a,selected,spent[active])!=='none';
  const follow=phase==='resolve'&&canBurst(talk,acting)&&!paused;
  document.body.classList.toggle('combo',!!follow);
+ const offer=phase==='resolve'&&!paused&&remaining(chance,performance.now())>0;
+ ui.counterLabel.textContent=passerLabel();
+ ui.counter.hidden=ui.counter.disabled=!offer;
+ if(!chance?.action||phase!=='resolve')ui.counterPaid.hidden=true;
+ document.body.classList.toggle('respond',offer);
  ui.pit.hidden=!data.pit||pitUsed||!playing;
  ui.pit.disabled=ui.pit.hidden||!can||!canPit(a);
  ui.pit.textContent=ui.pit.disabled?L.kits[4]:L.drop;
@@ -593,17 +660,19 @@ function frame(ms){
    const lift=Math.min(dt,talk?.liftLeft||0);
    if(lift){t+=lift;talk.liftLeft-=lift}
    acting+=dt;streetLead+=dt-lift;fx-=dt;
-   if(talk)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0));
+   tickCounter();
+   if(talk&&!chance?.action)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0));
    if(talk&&acting>=talk.release)landingSound(sounds,actorsNow()[active],talk,acting,motionPreference.matches);
    if(talk?.kit===3&&!talk.second&&acting-(talk.burstAt??0)>=SECOND_BURST){
     talk.second=true;repeatImpact(sounds,talk,talk.fx,true);
    }
-   if(talk&&!talk.said&&acting>=talk.delay){
+   if(talk&&!chance?.action&&!talk.said&&acting>=talk.delay){
     talk.said=true;warn(talk.text);
     spokenLine(sounds,talk,talk.fx,actorsNow()[talk.slot].id);
    }
    if(fx<=0){
-    if(talk?.kit===DEVIL||isKnockout(talk)||isScene(talk))acting=talk.duration-.01;
+    if(chance?.action)acting=chance.action.finish;
+    else if(talk?.kit===DEVIL||isKnockout(talk)||isScene(talk))acting=talk.duration-.01;
     else{
      if(talk?.pit){
       const resume=day.events[eventIdx].delay+talk.resumeAt;
@@ -614,6 +683,8 @@ function frame(ms){
     }
     closeEvent();
    }
+  }else if(phase==='recap'&&chance?.action){
+   fx+=dt;if(fx>1.54)nextEvent();
   }else if(phase==='recap'&&(talk?.kit===DEVIL||isKnockout(talk)||isScene(talk))){
    // Hold the unconscious pose instead of resuming the escape route.
    fx+=dt;if(fx>1.5)nextEvent();
@@ -636,8 +707,11 @@ function frame(ms){
   if(data.sound)for(const cue of movementCues(a,samplePose(a,slot),foley[slot],day.n+eventIdx+slot*3))sounds.play(cue.name,cue);
   foley[slot]=a.local;
  }
- const focus=!paused?closeup(ui,as[active],talk,acting,zoomOn,motionPreference.matches):null;
- if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,plan:talk,actTime:acting,passer:passerAt(day.events[eventIdx],t+streetLead)});
+ const cross=passerAt(day.events[eventIdx],t+streetLead);
+ const response=chance&&talk&&!paused&&as[active]?responseFrame(chance,as[active],talk,acting,motionPreference.matches,cross):null;
+ const normal=!paused?closeup(ui,as[active],talk,acting,zoomOn,motionPreference.matches):null;
+ const focus=responseView(ui,response,normal,zoomOn,motionPreference.matches);
+ if(phase!=='home'&&phase!=='summary'&&!paused)scene.frame(as,t,active,fx,{zoom:zoomOn,waiting:day.events[eventIdx]?.actors[0],level:data.load,decoy:data.decoy,guide:data.guide,visual:visualClock,reduced:motionPreference.matches,focus,response,plan:talk,actTime:acting,passer:cross});
  if(!paused&&talk&&spray&&talk.kit!==DEVIL&&!isKnockout(talk)&&!isScene(talk))colorPop.draw(spray,acting-(talk.burstAt??0),focus?.lensZoom??zoomOn,talk.color,motionPreference.matches,as[0].inCar?carTravel(as[0]):0,focus);
  else colorPop.clear();
  if(talk&&!paused)photo.afterFrame(ui,as[active],talk,acting,zoomOn,focus,motionPreference.matches,day.events[eventIdx].period);
@@ -684,6 +758,7 @@ $('shareHome').addEventListener('click',()=>{
 });
 ui.controls.addEventListener('click',togglePause);
 ui.trigger.addEventListener('click',()=>fire());
+ui.counter.addEventListener('click',counter);
 ui.pit.addEventListener('click',()=>fire(PIT));
 ui.speed.addEventListener('click',setSpeed);ui.pause.addEventListener('click',togglePause);ui.rules.addEventListener('click',openRules);ui.begin.addEventListener('click',()=>retry?location.reload():start());ui.openShop.addEventListener('click',()=>openShop());
 ui.kit.addEventListener('change',()=>{

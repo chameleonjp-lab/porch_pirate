@@ -50,7 +50,7 @@ function bindArm(bone,s){
  const rest=(joint,boneDir)=>frame(hinge,boneDir).invert().multiply(joint.getWorldQuaternion(qu()));
  return {a,b,c,first:rest(a,upper),second:rest(b,lower),l1:upper.length(),l2:lower.length()};
 }
-function poseArm(arm,hand,yaw,side,grip,reach,rest=0){
+function poseArm(arm,hand,yaw,side,grip,reach,rest=0,pan=0){
  const {a,b,l1,l2}=arm,dir=hand.clone().sub(pos(a));
  const d=T.MathUtils.clamp(dir.length(),.182,l1+l2-.007);
  dir.normalize();
@@ -59,6 +59,13 @@ function poseArm(arm,hand,yaw,side,grip,reach,rest=0){
  const hint=v(1,side*(-.125-.35*grip-.19*reach),side*(-.18-.21*grip)).applyQuaternion(yaw);
  if(rest)hint.lerp(v(0,-side,-.24*side).applyQuaternion(yaw),rest);
  const bend=hint.cross(dir).normalize();
+ if(pan){
+  // When a raised hand comes back beside the ear, the normal forward
+  // reach places the elbow above the wrist. Keep it outside the ribs.
+  const pole=v(-.72,-1,-.47).applyQuaternion(yaw);
+  pole.addScaledVector(dir,-dir.dot(pole)).normalize();
+  bend.lerp(pole,pan).normalize();
+ }
  const hinge=dir.clone().cross(bend).normalize();
  const x=(l1*l1-l2*l2+d*d)/(2*d);
  const up=dir.clone().multiplyScalar(x).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-x*x)));
@@ -185,7 +192,17 @@ export function createElevatorRig(source,color){
    const steering=fitGrips&&p.board?p.steer:0;
    const handle=qu().setFromAxisAngle(Y,p.yaw).multiply(qu().setFromAxisAngle(Xaxis,.69));
    if(steering)hand.lerp(v(0,0,-.081).applyQuaternion(handle).add(v().fromArray(p.hands[i])),steering);
-   const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield),down);
+   const pan=i===0?p.pan:null;
+   let hold;
+   if(pan){
+    const along=v().fromArray(pan.axis);
+    const upward=v(0,1,0).applyQuaternion(qu().setFromEuler(new T.Euler(-pan.pitch,pan.yaw,pan.roll,'YXZ')));
+    upward.applyAxisAngle(along,pan.raised*1.37);
+    hold=frame(along.clone().cross(upward),upward);
+    const wrist=v(.028,0,-.088).applyQuaternion(hold).add(v().fromArray(p.hands[i]));
+    hand.lerp(wrist,pan.draw);
+   }
+   const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield),down,i===0?p.pan?.raised:0);
    const palm=frame(hinge,forearm);
    const goal=boxYaw.multiply(qu().setFromAxisAngle(Xaxis,.12+p.parcel.tilt));
    // Wrist follows the forearm. Limit its local deviation even when a box
@@ -209,11 +226,27 @@ export function createElevatorRig(source,color){
      .multiply(qu().setFromAxisAngle(Z,-side*Math.PI/2));
     palm.slerp(flat,support);
    }
+   if(hold)palm.slerp(hold,pan.draw);
    qWorld(bone['Hand_'+s],palm.multiply(palms[i]));
    for(let f=2;f<=5;f++){
     for(let j=1;j<=3;j++){
      const finger=bone[`Finger${f}_${j}_${s}`];
      if(finger)finger.rotateX(.24+.46*steering-.19*support-.169*grip+(i===0?.72*(p.fist||0)+(f===2?-.21:.68)*(p.point||0):0));
+    }
+   }
+   if(hold&&pan.draw){
+    // Curl the four fingertips around the cylinder, with the thumb on
+    // the opposite side. Both character meshes have the same joints.
+    const wrist=pos(bone.Hand_r),across=v(1,0,0).applyQuaternion(hold);
+    const tip=v(0,0,1).applyQuaternion(hold);
+    const gripPoint=wrist.clone().addScaledVector(tip,.088).addScaledVector(across,-.028);
+    pan.grip=gripPoint.toArray();
+    for(let f=1;f<=5;f++){
+     const a=bone[`Finger${f}_1_r`],b=bone[`Finger${f}_2_r`],c=bone[`Finger${f}_3_r`];
+     if(!a||!b||!c)continue;
+     const aligned=gripPoint.clone().addScaledVector(v().fromArray(pan.axis),f===1?.039:(3.3-f)*.021);
+     pointTo(a,b,pos(b).lerp(aligned.clone().addScaledVector(tip,f===1?-.036:.033),pan.draw));
+     pointTo(b,c,pos(c).lerp(aligned.addScaledVector(across,-.034),pan.draw));
     }
    }
    const cap=bone['SleeveCap_'+s];if(cap)cap.quaternion.copy(bone['UpperArm_'+s].quaternion);
