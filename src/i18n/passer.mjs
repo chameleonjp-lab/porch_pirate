@@ -29,6 +29,10 @@ const cries={
  ja:['きゃっ！','うわぁっ！','きゃああっ！','ひっ！'],ko:['앗!','으악!','꺄아악!','헉!'],
  'zh-Hans':['呀！','哇！','啊啊啊！','呃！'],'zh-Hant':['呀！','哇！','啊啊啊！','呃！'],
  ru:['Ой!','Ай!','А-а-а!','Ух!'],th:['อ๊ะ!','ว้าย!','กรี๊ด!','อุ๊ย!'],
+ es:['¡Ay!','¡Uy!','¡Aaaah!','¡Oh!'],'pt-BR':['Ai!','Eita!','Aaaah!','Ah!'],
+ fr:['Ah !','Ouh !','Aaaah !','Oh !'],de:['Ah!','Uah!','Aaaah!','Oh!'],
+ it:['Ahi!','Uuh!','Aaaah!','Oh!'],id:['Aduh!','Wah!','Aaaah!','Ih!'],
+ tr:['Ay!','Eyvah!','Aaaah!','Ah!'],vi:['Á!','Ối!','Á á á!','Ôi!'],
  en:['Ah!','Whoa!','Aaaah!','Oh!']
 };
 export const passerWords=(group,index)=>group==='scream'?(cries[locale]??cries.en)[index]:text[locale][index+(group==='line'?4:0)];

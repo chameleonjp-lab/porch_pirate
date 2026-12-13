@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {passerVoices,preparePasser,playPasser,passerCue} from '../src/audio/passer.mjs';
+import {nextPasser,passerVoices,preparePasser,playPasser,passerCue} from '../src/audio/passer.mjs';
 import {languages,setLanguage} from '../src/i18n/index.mjs';
 import {mouth} from '../src/audio/passer-mouth.mjs';
 import {createGameAudio} from '../src/audio/game-audio.mjs';
@@ -72,4 +72,27 @@ test('fast, late, pit and missed presses keep the three lines timed independentl
 test('voice playback remains silent until enabled',()=>{
  const sound=createGameAudio();
  for(const name of Object.keys(mouth))assert.equal(sound.play(name),false);
+});
+
+test('misses, muted visits and retries do not consume unplayed voice variants',()=>{
+ let previous;
+ const heard={scream:[],shout:[]};
+ for(let i=0;i<8;i++){
+  // An unaffected visitor, then a different kit and a muted visit.
+  const held=nextPasser(0,previous);
+  const muted={voices:nextPasser(2,held),at:0,person:{x:0}};
+  playPasser({play:()=>false},muted,.05);
+  const voices=nextPasser(i%4,muted.voices);
+  for(let j=0;j<2;j++)assert.equal(voices[j].index,held[j].index);
+  assert.equal(voices[2].index,i%4);
+  const c={voices,at:0,person:{x:0}};
+  const audio={play:name=>{heard[name.split('-')[1]].push(name);return true}};
+  playPasser(audio,c,.03);playPasser(audio,c,.09);
+  if(i%2){c.action={now:.32,hit:2};playPasser(audio,c,1.16)}
+  previous=voices;
+ }
+ assert.equal(heard.scream.length,8);
+ assert.equal(heard.shout.length,4);
+ assert.equal(new Set(heard.shout).size,4);
+ for(const i of [0,4])assert.equal(new Set(heard.scream.slice(i,i+4)).size,4);
 });

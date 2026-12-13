@@ -9,6 +9,12 @@ export function passerVoices(kit,scream=screams(),shout=shouts()){
   return {group,index,name,keys,length:keys.length*.05,text:passerWords(group,index)};
  });
 }
+// Loading a visit is speculative. Do not use up an unheard take when a
+// passer walks by untouched, or when the player misses the two seconds.
+export function nextPasser(kit,previous){
+ const unused=i=>previous?.[i]?.started?undefined:previous?.[i]?.index;
+ return passerVoices(kit,unused(0),unused(1));
+}
 // Queue only this visit's three small files. The alarm, angry retort and
 // comment never compete for the main character's single line cache.
 export function preparePasser(audio,voices){
@@ -34,5 +40,6 @@ export function playPasser(audio,c,t,resume=false){
  if(!cue||cue.age>=cue.length||!resume&&c.played===cue.name)return;
  c.played=cue.name;
  const pan=Math.max(-.7,Math.min(.7,(c.person.x-CAM.from[0])*.22));
- audio.play(cue.name,{level:cue.group==='shout'?.97:.85,pan,offset:cue.age,depth:3.5});
+ const played=audio.play(cue.name,{level:cue.group==='shout'?.97:.85,pan,offset:cue.age,depth:3.5});
+ if(played!==false)c.voices.find(v=>v.name===cue.name).started=true;
 }

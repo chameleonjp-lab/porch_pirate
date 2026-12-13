@@ -1,4 +1,4 @@
-import {passerVoices,preparePasser,playPasser} from './audio/passer.mjs';
+import {nextPasser,preparePasser,playPasser} from './audio/passer.mjs';
 import {incident,updateWindow,remaining,freeze,accept,credit,BONUS,WINDOW_MS} from './game/passer-response.mjs';
 import {beginResponse,responseFrame} from './animation/passer-response.mjs';
 import {passerLabel} from './i18n/passer.mjs';
@@ -39,13 +39,15 @@ let adRequested=false;
 let chance=null,passerSet;
 function prepareWalk(){
  const ev=day.events[eventIdx];
- passerSet=ev?.bystander&&selected<=3?passerVoices(selected):null;
+ if(!ev?.bystander||selected>3)return;
+ passerSet=nextPasser(selected,passerSet);
  preparePasser(sounds,passerSet);
 }
 function noticePasser(ev,street){
  chance=incident(ev,street,talk,spray);
  if(!chance)return;
- chance.voices=passerSet??passerVoices(spray.kit);
+ if(passerSet?.[2].index!==spray.kit)passerSet=nextPasser(spray.kit,passerSet);
+ chance.voices=passerSet;
  preparePasser(sounds,chance.voices);
  talk.fx.nearPasser=chance.at-(talk.burstAt??0)<.54;
 }
@@ -798,7 +800,11 @@ ui.sound.addEventListener('click',()=>{
   data=saved;if(refreshed)setupHome();storageNotice();
  }else data={...data,sound};
  setSound();sounds.enable(sound&&!paused&&phase!=='home');
- if(sound&&!paused&&phase==='play')preparePasser(sounds,passerSet);
+ if(sound&&!paused&&phase==='play'&&selected<=3&&day.events[eventIdx]?.bystander)preparePasser(sounds,passerSet);
+ if(sound&&!paused&&phase==='resolve'&&chance){
+  preparePasser(sounds,chance.voices);
+  playPasser(sounds,chance,acting,true);
+ }
  if(sound&&selected===DEVIL&&phase!=='home')sounds.prepareTerror();
 });
 ui.dialog.addEventListener('cancel',e=>{e.preventDefault();if(modalType==='pause')togglePause();else if(modalType==='rules'){closeModal();paused=false;scheduleFrame()}else if(modalType==='shop')closeShop();else if(modalType==='colors'||modalType==='share'||modalType==='language')closeModal()});
