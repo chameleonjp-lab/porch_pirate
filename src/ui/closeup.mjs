@@ -15,7 +15,7 @@ import {CAM,project,VIEW} from '../render/doorcam.mjs';
 import {trajectory,tossed} from '../animation/discard.mjs';
 import {smooth,mix,lerp} from '../animation/stride.mjs';
 import {act,caption} from '../animation/performance.mjs';
-import {samplePose,partnerPose} from '../animation/pickup.mjs';
+import {samplePose,partnerPose,movePose} from '../animation/pickup.mjs';
 const clamp=(x,limit)=>Math.min(limit,Math.max(-limit,x));
 // Transform the paint, ground, and figure as one optical image. The caption
 // stays at screen resolution. Re-evaluate geometry on orientation changes.
@@ -26,8 +26,8 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  // following an accelerating car as it leaves after the reaction.
  const departure=a?.end&&a.local>a.end?{...a,local:a.end}:a;
  const driving=departure?.inCar&&carTravel(departure)>.001;
- const lane=a&&!a.inCar&&a.local>a.end-8&&a.local>0&&a.limit;
- let follow=0,sizeBefore=1,street=0;
+ const lane=a&&!a.inCar&&a.local>a.end-8&&a.local>TYPES[a.id].grab&&a.limit;
+ let follow=0,sizeBefore=1,street=0,clearDriveway=0;
  if(driving||lane){
   const point=driving?[VIEW.lane[0]+carTravel(departure),1,VIEW.lane[2]]:samplePose(departure).hips;
   if(point[2]<-1.6){
@@ -37,12 +37,14 @@ export function closeup(ui,a,plan,time,zoom,reduced){
    follow=-Math.sign(x)*Math.max(0,Math.abs(x)-w*.29);
    // Clear the near column before it masks a distant carrier. Tie this
    // to the actual route, so zooming never changes the street itself.
-   street=smooth((Math.abs(project(point,false).x-.5)-.205)/.105);
+   const offset=project(point,false).x-.5;
+   street=smooth((Math.abs(offset)-.205)/.105);
+   clearDriveway=smooth((-offset-.08)/.09);
   }
  }
  if(!a||!plan||time>=plan.duration){
-  if(follow||street){
-   label.hidden=true;return {scale:1,dx:follow/sizeBefore,dy:0,street};
+  if(follow||street||clearDriveway){
+   label.hidden=true;return {scale:1,dx:follow/sizeBefore,dy:0,street,clearDriveway};
   }
   label.hidden=!a?.taunt;
   let view;
@@ -77,6 +79,9 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  if(widePit)zoom=false;
  const p=act(samplePose(a),a,plan,time,reduced);
  const arrest=isScene(plan),devil=plan.kit===DEVIL,ko=isKnockout(plan),cabin=a.inCar&&!arrest&&!devil&&!ko;
+ // At t=0 the pose is still in seat coordinates. Later frames of a
+ // special reaction already include the car's displacement.
+ if(time===0&&a.inCar&&!cabin)movePose(p,carTravel(a));
  // A submerged face speaks from the opening. Ease back to the real head
  // as it clears the edge. Neither the camera nor the caption tracks the floor.
  const pit=plan.pitCenter;
@@ -113,7 +118,10 @@ export function closeup(ui,a,plan,time,zoom,reduced){
    center[2]=lerp(center[2],-2.61,car*.66);
    center[1]=lerp(center[1],.91,car);
   }
-  center[0]=Math.min(1.88,Math.max(-8.98,center[0]));
+  // Bound the escape relative to the trigger, including a car that
+  // has already driven past the original porch framing.
+  const origin=a.inCar?VIEW.lane[0]+carTravel(a):samplePose(a).hips[0];
+  center[0]=Math.min(Math.max(1.88,origin+1.4),Math.max(Math.min(-8.98,origin-1.4),center[0]));
  }
  if(arrest&&plan.kit===SQUAD&&p.dispatch){
   const anchor=p.dispatch,progress=smooth((age-4.64)/1.64);
@@ -200,7 +208,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   if(friend)return friend;
   const peer=act(partnerPose(a),a,{...plan,partnerDispatch:p.dispatch,carrier:p},time,reduced,true);
   const world=visibleHead(peer.head,true).slice();
-  if(cabin)world[0]+=carTravel(a);
+  if(cabin||time===0&&a.inCar)world[0]+=carTravel(a);
   friend=project(world,zoom)??head;
   return friend;
  }
@@ -226,8 +234,6 @@ export function closeup(ui,a,plan,time,zoom,reduced){
  }
  const scale=lerp(initial,Math.max(1,enlargement),factor);
  const targetY=height<500?.53:.458;
- // With reduced motion, keep the lens fixed and pan only far enough
- // to keep the face and carton inside a narrow crop.
  // Interpolate the target's screen position, not the translation alone.
  // Compensate for the whole change of scale, even on the first frame.
  const pivot=scale-initial*(1-factor);
@@ -258,7 +264,7 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   const aim=clamp(dy+point,height*.275)-point;
   dy=lerp(dy,clamp(aim,Math.max(0,(size*scale-height)*.5)),together);
  }
- const optical={scale,dx:dx/size,dy:dy/size,street};
+ const optical={scale,dx:dx/size,dy:dy/size,street,clearDriveway};
  if(widePit)optical.lensZoom=false;
  const line=sentence(plan,time);
  const officer=line?.who==='police'&&p.dispatch;

@@ -92,6 +92,24 @@ export function locationArt(root){
  // Cache the calibrated, lit image. A moving camera must not repeat
  // the terrain reprojection or lighting on each frame.
  const contours=[];
+ // Keep one fixed strip of the street behind the foreground. Blend its
+ // edges once per location so the houses never mirror when we pan.
+ const edge=Math.round(W*.19),blend=Math.round(W*.045);
+ let road;
+ function streetPattern(){
+  if(road)return road;
+  const tile=document.createElement('canvas');
+  tile.width=W-2*edge-blend;tile.height=W;
+  const g=tile.getContext('2d');
+  g.drawImage(source,-edge,0);
+  const ramp=g.createLinearGradient(0,0,blend,0);
+  ramp.addColorStop(0,'transparent');ramp.addColorStop(1,'black');
+  g.globalCompositeOperation='destination-in';g.fillStyle=ramp;g.fillRect(0,0,tile.width,W);
+  g.globalCompositeOperation='destination-over';
+  g.drawImage(source,edge+tile.width,0,blend,W,0,0,blend,W);
+  road=background.createPattern(tile,'repeat-x');
+  return road;
+ }
  function prepare(){
   // A shallow reprojection of the still plate: near planks shift more
   // than the opposite kerb. Extend the side border outside the new crop.
@@ -112,7 +130,7 @@ export function locationArt(root){
    }
   }
   daylight();
-  contours.length=0;
+  road=null;contours.length=0;
   for(const [k,edge] of porchEdges[location].entries()){
    const x=(u,v=0)=>W*align(k?1-u/310:u/310,v/310);
    contours.push([[x(0),0],...edge.map(([u,v])=>[x(u+.35,v),W*v/310]),[x(0),W*edge.at(-1)[1]/310]]);
@@ -124,19 +142,16 @@ export function locationArt(root){
   if(!image||key===lastView)return;
   lastView=key;
   const magnification=zoom?lens:1;
-  const g=background;
+  const g=background;g.clearRect(0,0,W,W);
   g.save();
   if(view||zoom)canvasView(g,W,view,magnification);
   // Continue the road beyond the photographed porch. The joins stay at
   // fixed world positions, independent of pan, crop and zoom.
-  const edge=Math.round(W*.19),span=W-2*edge;
   if(street||Math.abs(dx)>(scale*magnification-1)*.5){
-   for(const side of [-1,1]){
-    g.save();g.translate(side<0?2*edge:2*(W-edge),0);g.scale(-1,1);
-    g.drawImage(source,edge,0,span,W,edge,0,span,W);
-    g.restore();
-   }
-   g.drawImage(source,edge,0,span,W,edge,0,span,W);
+   g.save();g.translate(edge,0);g.fillStyle=streetPattern();
+   const left=W*(.5-(.5+dx)/(scale*magnification))-edge;
+   g.fillRect(left-1,0,W/(scale*magnification)+2,W);
+   g.restore();
    g.globalAlpha=1-street;
   }
   if(street<1)g.drawImage(source,0,0);
@@ -231,10 +246,12 @@ export function locationArt(root){
   }
   for(const k of motor?[-.63,.63]:[-.435,.435])shade(v,motor?.16:.095,.048,.84,Math.sin(yaw)*k,Math.cos(yaw)*k);
  }
- function car(v,own){
+ function car(v,own,opacity=1){
+  ctx.save();ctx.globalAlpha=opacity;
   shade(v,own?2.10:3.18,own?.98:.305,.92,0,0,.035);
   if(own)shade(v,1.51,.43,.82,-.04,1.87,.04);
   for(const k of [-1,1])shade(v,own?.4:.57,own?.097:.091,.81,own?.84:1.48*k,own?1.50*k:.90,.035);
+  ctx.restore();
  }
  function splash(color,contacts,visual){wet.push({color,contacts,visual})}
  function begin(optical,ms,reduced,view){

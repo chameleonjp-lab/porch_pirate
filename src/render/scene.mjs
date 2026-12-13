@@ -121,6 +121,23 @@ export function makeScene(root,onDisplayChange){
 
   canvas.style.filter=gpu?'none':night?'brightness(.77) saturate(.9)':sunset?'sepia(.16) saturate(1.2)':rain?'saturate(.78)':'none';
  }
+ // Only the parked SUV can block the carrier on the left-hand road.
+ // Leave its world position and the collision field alone.
+ let parkedAlpha=1;
+ function parkedCar(alpha){
+  const car=garage.suv.car;
+  car.visible=!!day.myCar&&alpha>0;
+  if(!car.visible||alpha===parkedAlpha)return;
+  parkedAlpha=alpha;
+  car.traverse(node=>{
+   if(!node.isMesh)return;
+   const m=node.material;
+   if(m.transparent!==(alpha<1)){
+    m.transparent=alpha<1;m.needsUpdate=true;
+   }
+   m.opacity=alpha;
+  });
+ }
  let lastPixels=0,needsResize=true;
  if(gpu){
   canvas.addEventListener('webglcontextlost',event=>{
@@ -150,7 +167,7 @@ export function makeScene(root,onDisplayChange){
  function frame(actors,t,select,fx,params={}){
   if(!root.clientWidth||!garage.suv)return;
   if(needsResize)resize();
-  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.lensZoom,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.focus?.street,params.level].join('|');
+  const key=[t,!!params.zoom,select,actors[0]?.id,params.waiting,params.passer?.local,params.decoy,!!params.guide,params.impact?.[0],params.actTime,params.plan?.kind,params.plan?.kit,params.plan?.streamerSeed,params.focus?.lensZoom,params.focus?.scale,params.focus?.dx,params.focus?.dy,params.focus?.street,params.focus?.clearDriveway,params.level].join('|');
   if(!redraw&&key===lastKey&&(day.weather!=='rain'||params.reduced))return;
   lastKey=key;redraw=false;
   const ms=params.visual??performance.now(),night=day.weather==='night';
@@ -184,10 +201,11 @@ export function makeScene(root,onDisplayChange){
   if(bike)bike.root.visible=false;
   if(cruiser)cruiser.root.visible=false;
   if(garage.duo)garage.duo.car.visible=false;
-  const own=garage.suv.car;own.visible=!!day.myCar;
+  const own=garage.suv.car,opacity=1-(view?.clearDriveway??0);
+  parkedCar(opacity);
   if(own.visible){
    garage.suv.paint({outside:groups.mycar&&mark.color,hits:groups.mycar,seed:spray?.seed,ms:elapsed,night});
-   stage.car(own.position.toArray(),true);
+   stage.car(own.position.toArray(),true,opacity);
   }
   const showBox=(p,shade,rider)=>{
    const time=elapsed/1000;
@@ -243,7 +261,7 @@ export function makeScene(root,onDisplayChange){
      if(paired)companion=peer;
      if(a.local>=0&&(duo&&!special(params.plan?.kit)||special(params.plan?.kit)&&age===0)){
       movePose(peer,carState.travel);
-      if(!terror&&!ko)movePose(p,carState.travel);
+      movePose(p,carState.travel);
      }
      if(!peer.boarded)placeActor(duo?'dj':'partner',peer,groups.accomplice,false,sat((age-.05)/.2));
     }
