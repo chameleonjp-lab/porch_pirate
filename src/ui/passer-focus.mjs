@@ -19,7 +19,8 @@ function framing(ui,frame,view,zoom,reduced){
  const depart=smooth((runAge-.73)/1.31);
  const head=mix(other,hero,depart);
  const raised=hold?mix(hero,marks.raised,hold):hero;
- const pts=[hero,head,raised,[hero[0],hero[1]+.81,hero[2]],...walker.feet,
+ const rebound=hold&&marks.rebound?mix(head,marks.rebound,hold):head;
+ const pts=[hero,head,raised,rebound,[hero[0],hero[1]+.81,hero[2]],...walker.feet,
   ...thief.feet.map(pt=>mix(pt,walker.feet[0],depart))].map(p=>project(p,lens)).filter(Boolean);
  if(!pts.length)return view;
  const bounds=k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))];

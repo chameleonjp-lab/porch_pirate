@@ -91,7 +91,9 @@ export function beginResponse(c,a,plan,now,reduced=false){
  const sweep=lerp(.165,.215,low);
  // Frame the two marks once. The camera should not counteract the flinch.
  const walker=[goal[0],porchFloor(goal[0],goal[2])+1.65-.16*low,goal[2]];
- const marks={walker,thief:settled.head,raised:offset(walker,yaw,-.34,.32,-.47)};
+ // Leave room on both sides for the wind-up and the immediate rebound.
+ const marks={walker,thief:settled.head,raised:offset(walker,yaw,-.34,.32,-.47),
+  rebound:offset(settled.head,yaw,0,.26,.19)};
  return {now,hold,step,hit,run,goal,yaw,side,length,heading,approach,low,x,z,lane,away,sweep,marks,
   start:hit-.83-approach,finish:run+2.39+(detour ? .52 : 0),board:p.board,detour,target};
 }

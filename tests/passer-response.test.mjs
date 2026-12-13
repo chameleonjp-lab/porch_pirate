@@ -320,3 +320,39 @@ test('the shot holds steady while both characters move in opposite directions',a
  }
  selectLens(0);
 });
+
+test('the entire rim stays visible on the rebound near the street edge',async()=>{
+ const {responseView}=await import('../src/ui/passer-focus.mjs');
+ const {sensorSize}=await import('../src/ui/viewport.mjs');
+ const {project,selectLens}=await import('../src/render/doorcam.mjs');
+ globalThis.self=globalThis;
+ globalThis.createImageBitmap=async()=>({width:4,height:4,close(){}});
+ const data=await readFile(new URL('../assets/models/porch-subject.glb',import.meta.url));
+ const src=(await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')).scene;
+ const passer=createElevatorRig(src,0x113456),actor=createElevatorRig(src,0x221939),pan=makePan();
+ try{
+  for(const [day,index,delay] of [[4,2,1.955],[8,1,.015]]){
+   selectLens(daySpec(day).location);
+   const {a,c,plan}=visit(day,index,8.74,2,'panic');
+   actor.model=a.model;
+   const b=c.action=beginResponse(c,a,plan,c.at+delay);
+   for(const dt of [-.25,-.08,0,.05,.09,.14,.2]){
+    const f=responseFrame(c,a,plan,b.hit+dt);
+    const {walker:w,thief:p}=f;
+    actor.pose(p);coverHead(actor,p);pan.aim(w,actor);passer.pose(w);pan.update(passer,w);
+    for(const [clientWidth,clientHeight] of [[320,568],[402,874],[844,390]])for(const zoom of [true,false]){
+     const ui={scene:{clientWidth,clientHeight},reaction:{}};
+     const {scale,dx,dy}=responseView(ui,f,null,zoom,false);
+     const size=sensorSize(clientWidth,clientHeight,zoom);
+     for(let j=0;j<16;j++){
+      const angle=j*Math.PI/8;
+      const rim=pan.root.localToWorld(new Vector3(.18*Math.sin(angle),.048,.359+.18*Math.cos(angle)));
+      const {x,y}=project(rim.toArray(),zoom);
+      assert.ok(Math.abs(((x-.5)*scale+dx)*size)<clientWidth*.48,'rim clipped at the side');
+      assert.ok(Math.abs(((y-.5)*scale+dy)*size)<clientHeight*.48,'rim clipped vertically');
+     }
+    }
+   }
+  }
+ }finally{selectLens(0)}
+});
