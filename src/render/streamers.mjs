@@ -120,9 +120,9 @@ export function makeStreamers(){
   tape.visible=time>-.155;
   if(!tape.visible)return;
   prepare(p.streamerSeed);
-  const wide=isFull(a.id),woman=isWoman(a.id);
+  const wide=isFull(rig.model??a.id),woman=isWoman(rig.model??a.id);
   const shift={sprinter:.078,car_team:.092,cautious:.073,scooter:.073,
-   motorbike:.034,impostor:.023,scout:.089,boss:.067}[a.id]??.07;
+   motorbike:.034,impostor:.023,scout:.089,boss:.067,varsity:.031,beret:.033,ranger:.046,retro:.029,wrap:.024,courier:.073,rally:.035}[rig.model??a.id]??.07;
   const settle=shift*(p.rest||0)+.035*(p.sink?p.faint:0);
   const floor=porchFloor(p.hips[0],p.hips[2])+.006-(p.sink||0);
   const pace=reduced?.27:1;

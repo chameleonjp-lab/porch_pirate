@@ -1,3 +1,4 @@
+import {appearanceFor} from './visitors.mjs';
 import {isScene} from '../game/patrol.mjs';
 import {LOVE,loveTime} from './love.mjs';
 import {isRider} from './cast.mjs';
@@ -12,7 +13,9 @@ export function actorsAt(event,time,day,idx,antenna=0,decoy=0,load=1){
  if(!event)return [];
  const id=event.actors[0],local=time-event.delay;
  if(local<(isRider(id)&&id!=='cruiser'?0:-1.52))return [];
- return [{...actorAt(id,local,antenna,decoy,(day*13+idx*7)%5,load),local,entered:true}];
+ const visit={n:day,period:event.period},model=appearanceFor(id,visit).id;
+ const driverModel=event.crew?appearanceFor(id==='duo'?'dj':'partner',visit).id:undefined;
+ return [{...actorAt(id,local,antenna,decoy,(day*13+idx*7)%5,load),model,driverModel,local,entered:true}];
 }
 // A passer starts beyond the edge, after the box has cleared the ground.
 // Run their clock independently while a startled visitor has stopped.

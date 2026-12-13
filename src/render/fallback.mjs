@@ -30,6 +30,11 @@ export function softwareRenderer(canvas){
   scene.updateMatrixWorld();camera.updateMatrixWorld();
   clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   const half=W/2;
+  // In a telephoto close-up, screen-space depth slopes shrink with the
+  // field of view. Recover their view-space scale from the projection.
+  // Leave the wide door camera and its painted lighting unchanged.
+  const projection=camera.projectionMatrix.elements;
+  const closeup=camera.isPerspectiveCamera&&projection[5]>2;
   let left=W,top=W,right=0,bottom=0;
   depth.fill(1e5);
   if(prev)for(let y=prev[1];y<=prev[3];y++)buffer.fill(0,(y*W+prev[0])*4,(y*W+prev[2]+1)*4);
@@ -72,11 +77,16 @@ export function softwareRenderer(canvas){
    left=Math.min(left,lo);right=Math.max(right,hi);top=Math.min(top,up);bottom=Math.max(bottom,down);
    const n=idx?idx.length:pos.count;
    const glass=mat.name==='Cabin glazing';
+   const closedSurface=closeup&&(mat.side===T.FrontSide||obj.isSkinnedMesh&&/^Skin/.test(mat.name));
    for(let i=0;i<n;i+=3){
     const a=(idx?idx[i]:i)*stride,c=(idx?idx[i+1]:i+1)*stride,d=(idx?idx[i+2]:i+2)*stride;
     const dx=M[c]-M[a],dy=M[c+1]-M[a+1],ex=M[d]-M[a],ey=M[d+1]-M[a+1];
-    const dz=(M[c+2]-M[a+2])*half*42,ez=(M[d+2]-M[a+2])*half*42;
-    const face=dx*ey-dy*ex,sign=face>0?-1:1;
+    const scale=closeup?half*projection[5]/Math.max(.0001,-projection[10]-M[a+2]):half*42;
+    const dz=(M[c+2]-M[a+2])*scale,ez=(M[d+2]-M[a+2])*scale;
+    const face=dx*ey-dy*ex;
+    // A fold at the jaw has neighbours facing away from the viewer.
+    // Preserve the winding of a closed surface when averaging normals.
+    const sign=closedSurface||face<=0?1:-1;
     const nx=(dy*ez-ey*dz)*sign,ny=(ex*dz-dx*ez)*sign,nz=face*sign;
     const q=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
     for(let j=0;j<3;j++){
@@ -86,9 +96,10 @@ export function softwareRenderer(canvas){
    }
    for(let i=0,j=0;i<pos.count;i++,j+=stride){
     const x=M[j+3],y=M[j+4],z=M[j+5],inv=1/(Math.sqrt(x*x+y*y+z*z)||1);
-    const diffuse=sat((-.72*x-.62*y-.23*z)*inv);
+    const diffuse=closeup?sat((-.49*x-.56*y-.64*z)*inv):sat((-.72*x-.62*y-.23*z)*inv);
     const shine=Math.pow(sat((-.49*x-.47*y-.73*z)*inv),14)*gloss;
-    const light=mat.isMeshBasicMaterial?1:.65+.55*diffuse-.14*y*inv+.06*metal;
+    const light=mat.isMeshBasicMaterial?1:closeup?.64+.43*diffuse-.07*y*inv+.06*metal:
+     .65+.55*diffuse-.14*y*inv+.06*metal;
     const spec=shine*112+(glass?Math.max(0,-y*inv)*48:0);
     M[j+3]=light;M[j+4]=spec;
    }

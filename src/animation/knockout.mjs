@@ -1,10 +1,11 @@
+import {bodyFor,isFull} from '../game/cast.mjs';
 import {words} from '../i18n/index.mjs';
 import {LOVE,loveTime as cue} from '../game/love.mjs';
 import {newSeed} from '../game/paint-contact.mjs';
 import {carTravel} from '../game/core.mjs';
 import {CAM,PORCH,VIEW,porchFloor} from '../render/doorcam.mjs';
 import {angle,lerp,mix,offset,smooth} from './stride.mjs';
-import {supports} from './faint.mjs';
+import {supportsFor} from './faint.mjs';
 
 export function knockoutPlan(sex,at=0){
  return {kit:LOVE,streamerSeed:newSeed(),kind:'knockout',key:sex+'-ko',rate:1,delay:at+cue.hit,
@@ -43,7 +44,7 @@ export function knockout(p,a,plan,t,reduced){
  const face=Math.atan2(CAM.from[0]-x,CAM.from[2]-z);
  const yaw=p.yaw+angle(p.yaw,face-1.03)*rise;
  const turn=yaw+angle(yaw,-1.57)*step;
- const [waist,back,skull]=supports[a.id]??supports.sprinter;
+ const [waist,back,skull]=supportsFor(a);
  const sink=pit?plan.depth:0;
  const lift=.036*kick-.049*Math.sin(Math.PI*step);
  const height=lerp(.963+lift,pit?.32:waist,fold);
@@ -60,7 +61,7 @@ export function knockout(p,a,plan,t,reduced){
  const gaze=turn+.19*(1-lean);
  const look=mix(p.look,[Math.sin(gaze)*Math.cos(tilt),Math.sin(tilt),Math.cos(gaze)*Math.cos(tilt)],rise);
  const box=p.parcel;
- const reach=['boss','scout','impostor','cruiser'].includes(a.id)?.50:.445;
+ const reach=isFull(bodyFor(a))?.50:.445;
  // After launch, the loose ends do not chase the dropped parcel.
  const streamerOrigin=offset([x,porchFloor(x,z)+.963-(pit?plan.depth:0),z],face-1.03,-.025,.291,reach);
  box.center=mix(box.center,local(-.025,.165-.105*letGo,reach+.065*letGo),rise);

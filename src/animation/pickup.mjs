@@ -1,4 +1,4 @@
-import {isRider,onMotorbike,TYPES} from '../game/cast.mjs';
+import {isRider,onMotorbike,TYPES,bodyFor,isFull} from '../game/cast.mjs';
 import {ride} from './rider.mjs';
 import {parcelAt,porchFloor} from '../render/doorcam.mjs';
 import {stride,offset,sat,smooth,lerp,mix,angle} from './stride.mjs';
@@ -38,7 +38,7 @@ function posture(a,slot,{reactionAge=Infinity,reduced=false,empty=false}={}){
  const taunt=a.id==='duo'?pulse(a.local,2.86,3.37,5.08,5.62):0;
  const beat=Math.sin((a.local-3.28)*7.6+(crew?1.26:0));
  const breath=.005*Math.sin(4.7*a.local+route*.91);
- const broad=a.id==='cruiser'||a.id==='scout'||a.id==='impostor'||a.id==='boss';
+ const broad=isFull(bodyFor(a));
  const build=broad?1:0;
  const strideSide=weight*info.sway*(1-.38*run);
  // Body accents are timed around the pickup, with the arm free of the parcel.

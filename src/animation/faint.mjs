@@ -1,3 +1,4 @@
+import {isRider,TYPES} from '../game/cast.mjs';
 import {L} from '../i18n/index.mjs';
 import {carTravel} from '../game/core.mjs';
 import {CAM,PORCH,VIEW,porchFloor} from '../render/doorcam.mjs';
@@ -16,12 +17,26 @@ export function terrorPlan(sex,at=0){
 // Hip, upper back and head supports in metres, measured on the dressed
 // meshes. A jacket, backpack or helmet changes the resting plane.
 export const supports={
+ varsity:[.160,.106,.149],beret:[.160,.106,.177],ranger:[.205,.124,.196],
+ wrap:[.200,.120,.195],retro:[.160,.106,.150],courier:[.160,.195,.189],rally:[.160,.106,.168],
  cruiser:[.207,.125,.167],runner:[.160,.110,.179],duo:[.160,.113,.137],
  sprinter:[.160,.166,.157],car_team:[.160,.175,.137],
- cautious:[.160,.173,.202],scooter:[.160,.195,.239],
+ cautious:[.160,.184,.156],scooter:[.160,.195,.222],
  motorbike:[.160,.113,.167],impostor:[.200,.124,.206],
  scout:[.207,.211,.139],boss:[.207,.191,.139]
 };
+
+// The same visitor removes a loose hat on a bike or a pack in a car.
+export function supportsFor(a){
+ const base=supports[a.model]??supports[a.id]??supports.sprinter;
+ if(isRider(a.id)&&['varsity','wrap','beret','ranger','retro'].includes(a.model))
+  return [base[0],base[1],.168];
+ if(TYPES[a.id]?.car){
+  if(a.model==='courier')return [.160,.112,.189];
+  if(a.model==='rally')return [.160,.106,.149];
+ }
+ return base;
+}
 
 // Use the same pose clock for the face, skin, foam and the share camera.
 // A startled rider steps clear of the bike. At a car, fall beside the door.
@@ -54,7 +69,7 @@ export function faint(p,a,plan,t,reduced){
  const face=Math.atan2(CAM.from[0]-x,CAM.from[2]-z);
  const front=p.yaw+angle(p.yaw,face)*rise;
  const yaw=front+angle(front,-1.59-.38*p.steer)*turn;
- const [waist,backHeight,headHeight]=supports[a.id]??supports.sprinter;
+ const [waist,backHeight,headHeight]=supportsFor(a);
  const h=lerp(.976+.011*jolt,waist,fold)-.006*Math.sin(Math.PI*rest);
  const back=plan.pit?0:(.35-.23*p.steer)*fold;
  const hips=mix(start,[x+.013*jolt+back,floor+h,lerp(standZ,landZ,step)],rise);
