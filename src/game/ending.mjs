@@ -7,7 +7,7 @@ export const lineup=[
  ['varsity','runner','sprinter','cautious','beret']
 ];
 export const cast=lineup.flat();
-export const cue={light:5,assembled:6.4,point:8.4,run:12.4,burst:15.25,gather:16.8,clear:19.4};
+export const cue={light:5,assembled:6.4,point:8.4,run:12.4,push:14.05,burst:15.25,gather:16.8,clear:19.4};
 export const clamp=x=>Math.max(0,Math.min(1,x));
 export const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 export const fps=24,firstTurn=6;
@@ -75,10 +75,12 @@ export function performer(i,time){
  return {...framing(path),frame,path};
 }
 
-// Vertical center of the visible portion of the square lens. Follow the
-// carton during the push-in, then the ink as it lifts into the title.
+// Drive the crop, lens and splash origin from the same camera move.
+const pushIn=time=>smooth((time-cue.push)/(cue.burst-cue.push));
+export const filmZoom=(time,reduced=false)=>reduced?1.24:1.24+.22*pushIn(time);
 export function filmFocus(time,reduced=false){
- const box=reduced?0:.067*smooth((time-cue.run-1.65)/1.2);
+ if(reduced)return .522;
+ const box=.067*pushIn(time);
  const rise=smooth((time-cue.gather)/(cue.clear-cue.gather));
  return (.54+box)*(1-rise)+.47*rise;
 }

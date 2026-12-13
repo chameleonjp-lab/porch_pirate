@@ -23,3 +23,14 @@ export const desktopResult={
  it:'Fai clic per vedere il risultato','zh-Hant':'點擊查看結果',id:'Klik untuk melihat hasil',
  tr:'Sonucu görmek için tıkla',vi:'Nhấp để xem kết quả',th:'คลิกเพื่อดูผล'
 };
+
+// Browsers without file sharing open a direct image download.
+export const downloadHint={
+ ja:'保存した画像を投稿に添付してください。',en:'Attach the downloaded image to your post.',
+ es:'Adjunta la imagen descargada.', 'pt-BR':'Anexe a imagem baixada.',
+ 'zh-Hans':'发帖时请附上已下载的图片。',fr:'Joignez l’image téléchargée.',
+ de:'Hänge das heruntergeladene Bild an.',ko:'저장한 이미지를 게시물에 첨부하세요.',
+ ru:'Прикрепите скачанное изображение.',it:'Allega l’immagine scaricata.',
+ 'zh-Hant':'發文時請附上下載的圖片。',id:'Lampirkan gambar yang diunduh.',
+ tr:'İndirdiğin görseli ekle.',vi:'Đính kèm ảnh đã tải xuống.',th:'แนบรูปที่ดาวน์โหลดในโพสต์'
+};

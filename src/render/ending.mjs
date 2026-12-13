@@ -1,6 +1,6 @@
 import {drawPorchPlate} from './location.mjs';
 export {performer} from '../game/ending.mjs';
-import {cast,clamp,smooth,performer,sheetFrames,onCamera,cue} from '../game/ending.mjs';
+import {cast,clamp,smooth,performer,sheetFrames,onCamera,cue,filmZoom} from '../game/ending.mjs';
 import {VIEW,project,lensOffsets} from './doorcam.mjs';
 import {randomStream} from '../game/paint-contact.mjs';
 
@@ -105,7 +105,7 @@ export function endingRenderer(canvas,art,site,reduced){
  const {x,y}=project(VIEW.package,false,lensOffsets[site]);
  const bx=1000*x,by=1000*y;
  const random=randomStream(8843),{targets,layer}=letterDrops();
- const magnification=reduced?1.24:1.46;
+ const magnification=filmZoom(cue.burst,reduced);
  const ox=500+(bx-500)*magnification,oy=500+(by-500)*magnification;
  // Group nearby splashes into irregular pools and short gravity streaks.
  const pools=Array.from({length:113},()=>({
@@ -172,7 +172,7 @@ export function endingRenderer(canvas,art,site,reduced){
   g.fillStyle='#000';g.fillRect(0,0,1000,1000);
   if(time<cue.light)return;
   const light=smooth((time-cue.light)/(cue.assembled-cue.light));
-  const zoom=reduced?magnification:1.24+.22*smooth((time-cue.run-1.65)/1.2);
+  const zoom=filmZoom(time,reduced);
   g.save();g.translate(500,500);g.scale(zoom,zoom);g.translate(-500,-500);
   g.drawImage(yard,0,0);
   if(time<cue.burst){

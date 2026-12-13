@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {statSync,readFileSync} from 'node:fs';
 import {initial,fromJSON,order} from '../src/game/core.mjs';
 import {GHOST,GHOST_SCORE} from '../src/game/patrol.mjs';
-import {cast,cue,formation,fps,firstTurn,sheetFrames,route,framing,onCamera} from '../src/game/ending.mjs';
+import {cast,cue,formation,fps,firstTurn,sheetFrames,route,framing,onCamera,filmFocus,filmZoom} from '../src/game/ending.mjs';
 import {CAM,PORCH,VIEW,project,porchFloor} from '../src/render/doorcam.mjs';
 import {looks} from '../src/render/outfits.mjs';
 import {performer} from '../src/render/ending.mjs';
@@ -11,7 +11,7 @@ import {settleDay,progressStore} from '../src/save/progress.mjs';
 import {pack,readableSave,MAX_DAY} from '../src/save/save-format.mjs';
 import {endingSamples,sampleRate} from '../src/audio/ending.mjs';
 import {languages,setLanguage} from '../src/i18n/index.mjs';
-import {endingLines} from '../src/i18n/ending.mjs';
+import {endingLines,desktopResult,downloadHint} from '../src/i18n/ending.mjs';
 import {endingText} from '../src/ui/ending.mjs';
 
 const start={...initial(),day:32,cash:191777,best:110,bestV2:321,owned:[0,7,8,9],pit:true,paint:1,colorMask:1};
@@ -81,6 +81,7 @@ test('every locale has a shout, tap instruction and home label, with the clear d
  for(const [code] of languages){
   setLanguage(code);
   assert.equal(endingLines[code].filter(Boolean).length,3);
+  assert.ok(desktopResult[code]?.trim()&&downloadHint[code]?.trim(),code);
   assert.match(endingText(32),/32.*GAME CLEAR/);
   assert.match(endingText(32),/https:\/\/chameleonjp\.com\/porch_pirate\/$/);
  }
@@ -88,6 +89,38 @@ test('every locale has a shout, tap instruction and home label, with the clear d
  assert.equal(endingLines.ja[0],'もう置き配泥棒なんてやってられるか！');
 });
 
+
+test('the widest crop keeps each visible pose, parcel and final title above the controls',()=>{
+ const atlas=JSON.parse(readFileSync(new URL('../assets/ending/frames.json',import.meta.url)));
+ const css=readFileSync(new URL('../styles/game.css',import.meta.url),'utf8');
+ const [,limit]=css.match(/--side:min\(100cqw,(\d+)cqh\)/);
+ const radius=50/Number(limit);
+ const parcelBottom=project(VIEW.package,false,0).y+.056; // contact shadow
+ for(const reduced of [false,true]){
+  for(let frame=0;frame<=cue.burst*60;frame++){
+   const t=frame/60,z=filmZoom(t,reduced),focus=filmFocus(t,reduced);
+   const y=v=>.5+(v-.5)*z;
+   assert.ok(y(parcelBottom)<focus+radius,'carton at '+t);
+   if(t<cue.light)continue;
+   for(const [i,id] of cast.entries()){
+    const pose=performer(i,t);
+    if(!onCamera(pose))continue;
+    const sheet=atlas[id],[,,,height,,dy]=sheet.rects[pose.frame];
+    const top=(pose.top+dy*pose.h/sheet.h)/1000;
+    assert.ok(y(top)>focus-radius&&y(top+height*pose.h/sheet.h/1000)<focus+radius,id+' at '+t);
+   }
+  }
+  const title=filmFocus(cue.clear,reduced);
+  assert.ok(title-radius<.238&&title+radius>.70);
+ }
+});
+
+test('reduced motion fixes both the lens and the wide-screen framing',()=>{
+ for(let frame=0;frame<=60*(cue.clear+6);frame++){
+  assert.equal(filmFocus(frame/60,true),filmFocus(0,true));
+  assert.equal(filmZoom(frame/60,true),filmZoom(0,true));
+ }
+});
 
 test('all running poses use the door lens, floor and depth of the actual yard',()=>{
  const point=project(VIEW.package,false,0);

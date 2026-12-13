@@ -1,5 +1,5 @@
 import {L,locale,dayLabel,gameTitle} from '../i18n/index.mjs';
-import {endingLines,desktopResult} from '../i18n/ending.mjs';
+import {endingLines,desktopResult,downloadHint} from '../i18n/ending.mjs';
 import {gameURL} from './public-url.mjs';
 import {filePayload} from './share.mjs';
 import {cue,smooth,filmFocus} from '../game/ending.mjs';
@@ -42,7 +42,7 @@ function shareButton(button,status,card,day){
    }
    if(!src){status.textContent=L.sharing[11];return}
    const a=document.createElement('a');a.download=filename;a.href=src;
-   a.click();status.textContent=L.sharing[12];
+   a.click();status.textContent=downloadHint[locale];
   }finally{button.disabled=false}
  };
 }
@@ -55,6 +55,7 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
  const view=node('div','finale-view'),cues=node('div','finale-cues');
  const canvas=node('canvas','finale-film'),subtitle=node('p','finale-caption',line);
  canvas.width=canvas.height=1000;
+ canvas.style.setProperty('--focus',filmFocus(0,reduced));
  subtitle.setAttribute('aria-live','polite');
  const next=node('button','finale-next');
  next.append(node('span','touch-label',tap),node('span','pointer-label',desktopResult[locale]));
@@ -117,7 +118,7 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
   if(age>=cue.light&&last<cue.assembled)spill.style.opacity=.48*smooth((age-cue.light)/(cue.assembled-cue.light));
   if(age>=cue.burst&&last<cue.clear)spill.style.opacity=.48+.25*Math.sin(Math.PI*(age-cue.burst)/(cue.clear-cue.burst));
   if(last<cue.burst&&age>=cue.burst)spill.classList.add('wet');
-  if(last<cue.clear&&age>=cue.run)canvas.style.setProperty('--focus',filmFocus(age,reduced));
+  if(!reduced&&last<cue.clear&&age>=cue.push)canvas.style.setProperty('--focus',filmFocus(age));
   if(last<cue.point&&age>=cue.point)subtitle.hidden=false;
   if(last<cue.run&&age>=cue.run)subtitle.hidden=true;
   if(last<cue.clear&&age>=cue.clear){
