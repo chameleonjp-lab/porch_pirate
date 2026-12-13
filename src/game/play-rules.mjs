@@ -68,7 +68,7 @@ export function impactContext(actor,slot,event,time,day,kit=0,plan=null,reduced=
 export function shotAction(actor,kit,done){
  return !done&&actor?.active&&actor.entered!==false?'score':'none';
 }
-export function expireShots({event,day,index,now,antenna,decoy,spent}){
- const [actor]=actorsAt(event,now,day.n,index,antenna,decoy);
+export function expireShots({event,day,index,now,antenna,decoy,spent,actors}){
+ const [actor]=actors??actorsAt(event,now,day.n,index,antenna,decoy);
  return !spent[0]&&actor?.stage==='escape'?[{slot:0,actor:null,result:miss('範囲外・取り逃がし'),time:now}]:[];
 }

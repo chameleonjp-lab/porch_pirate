@@ -253,7 +253,17 @@ export function locationArt(root){
   for(const k of [-1,1])shade(v,own?.4:.57,own?.097:.091,.81,own?.84:1.48*k,own?1.50*k:.90,.035);
   ctx.restore();
  }
- function splash(color,contacts,visual){wet.push({color,contacts,visual})}
+ // A mark's outline and lens projection stay fixed while the camera moves.
+ // Cache vector paths, never the clipped screen, so edge hits survive a pan.
+ function splash(color,contacts,visual){
+  wet.push({color,contacts,visual,paths:[],wide:[],narrow:[]});
+ }
+ function outline(path,i){
+  for(let k=0;k<21;k++){
+   const a=k*2*Math.PI/21,r=.79+noise(k,i)*.58;
+   path.lineTo(r*Math.cos(a),r*Math.sin(a));
+  }
+ }
  function begin(optical,ms,reduced,view){
   zoom=optical;redraw(view);
   ctx.resetTransform();ctx.clearRect(0,0,W,W);
@@ -267,21 +277,25 @@ export function locationArt(root){
    }
    ctx.stroke();
   }
-  for(const {color,contacts,visual} of wet){
+  for(const {color,contacts,visual,paths,wide,narrow} of wet){
+   const positions=zoom?narrow:wide;
    for(let i=0;i<contacts.length;i++){
     const m=contacts[i],elapsed=ms-visual-m.hitMs;if(elapsed<0)continue;
-    const [x,y,s]=pt([m.x,m.y,m.z]),q=Math.min(1,elapsed/95);
+    const [x,y,s]=positions[i]??=pt([m.x,m.y,m.z]),q=Math.min(1,elapsed/95);
     ctx.save();ctx.translate(x,y);ctx.scale(s*m.w*q*1.33,s*m.d*q*.74);
     if(m.powder){
      const cloud=ctx.createRadialGradient(0,0,0,0,0,1.7);
      cloud.addColorStop(0,color+'b0');cloud.addColorStop(1,color+'00');ctx.fillStyle=cloud;ctx.fillRect(-2,-2,4,4);
      ctx.restore();continue;
     }
-    ctx.rotate(m.phi);ctx.fillStyle=color;ctx.globalAlpha=.88;ctx.beginPath();
-    for(let k=0;k<21;k++){
-     const a=k*2*Math.PI/21,r=.79+noise(k,i)*.58;ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
+    ctx.rotate(m.phi);ctx.fillStyle=color;ctx.globalAlpha=.88;
+    if(typeof Path2D==='function'){
+     if(!paths[i]){paths[i]=new Path2D();outline(paths[i],i)}
+     ctx.fill(paths[i]);
+    }else{
+     ctx.beginPath();outline(ctx,i);ctx.fill();
     }
-    ctx.fill();ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.ellipse(-.32,-.55,.32,.084,-.42,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.ellipse(-.32,-.55,.32,.084,-.42,0,Math.PI*2);ctx.fill();
     ctx.restore();
    }
   }

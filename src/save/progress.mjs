@@ -48,7 +48,11 @@ export function progressStore(getStorage=()=>localStorage){
   const raw=pack(next);
   if(!dirty&&raw===pack(prev))return prev;
   current=next;
-  if(!writable){dirty=true;return current}
+  dirty=true;
+  return persist(raw);
+ }
+ function persist(raw){
+  if(!writable)return current;
   try{
    if(raw!==last)getStorage().setItem(key,raw);
    last=raw;warning='';dirty=false;
@@ -56,7 +60,14 @@ export function progressStore(getStorage=()=>localStorage){
   return current;
  }
  const failed=5;
- return {read,update,get warning(){return warning?L.warnings[warning-1]:''}};
+ // A full device may have space again after the app is backgrounded.
+ // read() disables writes if the original record was replaced or removed.
+ function retry(){
+  if(!dirty)return current;
+  read();
+  return persist(pack(current));
+ }
+ return {read,update,retry,get warning(){return warning?L.warnings[warning-1]:''}};
 }
 
 // A later day can have different earnings but permanent unlocks cannot vanish.

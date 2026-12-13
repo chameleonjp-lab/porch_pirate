@@ -141,3 +141,36 @@ test('a later restored record without the starting equipment must not inherit th
  assert.equal(again.credit,0);assert.equal(again.data.bestV2,6700);
  assert.equal(again.data.cash,7550);assert.ok(again.repeated);
 });
+
+test('all compact wallets carry a full award across one billion, including purchases and reopens',()=>{
+ for(const changes of [{},{colorMask:1,paint:1},{owned:[0,5]},{owned:[0,6]},{owned:[0,5,6,7,8,9]}]){
+  const start={...initial(),...changes,day:21,cash:999_999_999};
+  let raw=pack(start);
+  const storage=()=>({getItem:()=>raw,setItem:(_,v)=>raw=v});
+  for(const [day,score] of [[21,3456],[22,-10000],[23,-20000]]){
+   const game=progressStore(storage),before=game.read();
+   assert.equal(before.day,day);
+   game.update(d=>settleDay(d,day,score,before).data);
+   const saved=progressStore(storage).read();
+   assert.equal(saved.cash,before.cash+Math.abs(score));
+   assert.deepEqual(saved.owned,start.owned);
+   assert.equal(settleDay(saved,day,score,before).credit,0);
+  }
+  progressStore(storage).update(d=>order(d,'antenna',1));
+  assert.equal(progressStore(storage).read().cash,1_000_032_155);
+ }
+ assert.equal(fromJSON(JSON.stringify({v:2,cash:200_000_001})).cash,2_000_000_010);
+});
+test('pending progress retries only against the saved record it originally read',()=>{
+ for(const conflict of [false,true]){
+  let raw='[4,10,1500,0,0]',full=true,writes=0;
+  const store=progressStore(()=>({getItem:()=>raw,setItem:(_,v)=>{if(full)throw Error('full');writes++;raw=v}}));
+  store.update(d=>settleDay(d,10,3100).data);
+  assert.ok(store.warning);full=false;
+  if(conflict)raw='[4,40,200,0,0]';
+  store.retry();store.retry();
+  assert.equal(writes,conflict?0:1);
+  assert.equal(raw,conflict?'[4,40,200,0,0]':'[4,11,4600,3100,0]');
+  assert.equal(!!store.warning,conflict);
+ }
+});

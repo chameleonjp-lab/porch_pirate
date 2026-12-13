@@ -182,7 +182,7 @@ export default {
   "deducted": "Biaya sudah dipotong. Skor tiap kunjungan tidak bisa kurang dari nol.",
   "cleared": "Hari ke‑11 selesai! Iblis kini tersedia di garasi seharga 100.000 pt.",
   "collected": "Poin sudah diambil di tab lain.",
-  "cap": "Saldo mencapai batas satu miliar. Skor dan rekor pribadimu tetap sama.",
+  "cap": "Saldo mencapai nilai terbesar yang dapat disimpan secara tepat. Skor dan rekor tetap tersimpan.",
   "miss": "Pencuri keluar dari jangkauan sinyal sebelum paket dipicu.",
   "prepare": "Hari berikutnya",
   "goGarage": "Naik level di garasi",

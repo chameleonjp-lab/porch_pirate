@@ -3,7 +3,7 @@ import {LOVE} from './love.mjs';
 import {ribbonLitter} from './ribbons.mjs';
 import {DEVIL,DEVIL_RANK,DEVIL_SCORE,DEVIL_TITLE,devilAvailable} from './devil.mjs';
 import {COLOR_COST,colors,hasColor,tintable} from './palette.mjs';
-import {unpack} from '../save/save-format.mjs';
+import {unpack,MAX_BALANCE,MAX_DAY,MAX_SCORE} from '../save/save-format.mjs';
 import {samplePose} from '../animation/pickup.mjs';
 import {simulate,randomStream} from './paint-contact.mjs';
 import {TYPES,isRider} from './cast.mjs';
@@ -106,7 +106,7 @@ export function actorAt(id,t,antenna=0,decoy=0,route=0,load=1){
  const inCar=b.car&&local>=rearSeatAt(id),enclosed=inCar&&local>=b.dur-.98;
  const ratio=clamp((local-b.grab)/(end-b.grab),0,1);
  const distance=distanceAt(id,local,route),limit=rangeFor(level);
- const signal=local>=end?0:Math.max(1,Math.min(100,Math.ceil(100*(limit-distance)/(limit-2.24))));
+ const signal=!active?0:Math.max(1,Math.min(100,Math.ceil(100*(limit-distance)/(limit-2.24))));
  // Short-range antennas give a timing opportunity in the yard, before
  // the car can be reached. The scene's physical curb stays at 6.95 m.
  const zone=local<b.grab+.26?'A':inCar?'D':distance<Math.min(6.95,limit-1.85)?'B':'C';
@@ -255,7 +255,7 @@ export function pitCombo(pit,box){
 export const initial=()=>({v:3,day:1,cash:0,best:0,bestV2:0,colorMask:0,paint:0,owned:[0],load:1,pit:false,antenna:0,decoy:0,zoom:false,guide:false,sound:true});
 export function fromJSON(s){
  try{const d=unpack(JSON.parse(s)),x=initial();if(![1,2,3].includes(d?.v))return x;
-  for(const [k,lo,hi] of [['day',1,100000],['cash',0,1e9],['best',0,1e9],['bestV2',0,1e9],['antenna',0,4],['decoy',0,2],['load',1,9]])if(Number.isSafeInteger(d[k]))x[k]=clamp(d[k],lo,hi);
+  for(const [k,lo,hi] of [['day',1,MAX_DAY],['cash',0,MAX_BALANCE],['best',0,MAX_SCORE],['bestV2',0,MAX_SCORE],['antenna',0,4],['decoy',0,2],['load',1,9]])if(Number.isSafeInteger(d[k]))x[k]=clamp(d[k],lo,hi);
   for(const k of ['zoom','guide','sound'])if(typeof d[k]==='boolean')x[k]=d[k];
   if(d.v===3){
    x.pit=d.pit===true;
@@ -269,7 +269,7 @@ export function fromJSON(s){
    if(d.v===1&&Array.isArray(d.owned))for(const id of new Set(d.owned)){
     if(Number.isInteger(id)&&id>=1&&id<=4)x.cash+=[0,350,650,900,1200][id];
    }
-   x.cash=Math.min(1e9,x.cash*10);x.load=Math.min(5,x.day)+x.antenna;
+   x.cash=Math.min(MAX_BALANCE,x.cash*10);x.load=Math.min(5,x.day)+x.antenna;
   }
   return x;
  }catch{return initial()}

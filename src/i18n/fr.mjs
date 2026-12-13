@@ -182,7 +182,7 @@ export default {
   "deducted": "Frais déjà déduits. Le score de chaque visite reste au moins égal à zéro.",
   "cleared": "Jour 11 terminé ! Le Diable est au garage pour 100 000 pt.",
   "collected": "Points déjà reçus dans un autre onglet.",
-  "cap": "Ton solde a atteint la limite d’un milliard de points. Ton score et ton record restent inchangés.",
+  "cap": "Le solde a atteint la valeur maximale enregistrable sans arrondi. Ton score et ton record sont conservés.",
   "miss": "Le voleur est sorti de portée avant l’activation du colis.",
   "prepare": "Jour suivant",
   "goGarage": "Améliorer au garage",

@@ -182,7 +182,7 @@ export default {
   "deducted": "Ya se ha descontado. Cada visita da un mínimo de cero puntos.",
   "cleared": "¡Día 11 completado! Ya puedes comprar Demonio en el garaje por 100 000 pt.",
   "collected": "Ya recibiste los puntos en otra pestaña.",
-  "cap": "Has alcanzado el límite de mil millones de puntos. Se conservan tu puntuación y tu récord.",
+  "cap": "El saldo alcanzó el máximo que se puede guardar con precisión. Se conservan tu puntuación y tu récord.",
   "miss": "El ladrón salió del alcance antes de que activaras la caja.",
   "prepare": "Día siguiente",
   "goGarage": "Subir de nivel en el garaje",

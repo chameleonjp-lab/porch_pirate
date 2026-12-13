@@ -182,7 +182,7 @@ export default {
   "deducted": "Valor já descontado. O mínimo por visita é zero.",
   "cleared": "Dia 11 concluído! O Demônio já está na garagem por 100.000 pt.",
   "collected": "Você já recebeu os pontos em outra aba.",
-  "cap": "Você atingiu o limite de um bilhão de pontos no saldo. Sua pontuação e seu recorde continuam iguais.",
+  "cap": "O saldo atingiu o maior valor que pode ser salvo com precisão. Sua pontuação e seu recorde foram mantidos.",
   "miss": "O ladrão saiu do alcance do sinal antes que você ativasse a caixa.",
   "prepare": "Próximo dia",
   "goGarage": "Subir de nível na garagem",

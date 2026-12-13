@@ -688,17 +688,18 @@ test('a pit and ghost with a low balance preserve best score and enable the next
  assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
 });
 
-test('special reports show only the points that fit, while the score stays negative',async()=>{
+test('special reports keep the negative score and pay in full across the old one-billion boundary',async()=>{
  for(const [kit,score] of [[5,'-10,000 pt'],[9,'-20,000 pt']]){
   await auditHome({cash:999999999,bestV2:333,owned:[0,5,7,8,9]});
   choose('kit',kit);get('begin').click();
   assert.ok(step(18,()=>!get('trigger').disabled));get('trigger').click();
   assert.ok(step(80,()=>get('dialog').open));
   assert.equal(get('dialogBody').children[0].children[2].textContent,score);
-  checkEarnings('+1 pt','1,000,000,000 pt');
-  assert.ok(get('dialogBody').children.some(e=>e.textContent.includes('所持上限')));
+  const reward=kit===5?10000:20000;
+  checkEarnings(kit===5?'+10,000 pt':'+20,000 pt',kit===5?'1,000,009,999 pt':'1,000,019,999 pt');
+  assert.ok(get('dialogBody').children.every(e=>!e.textContent.includes('所持上限')));
   const saved=fromJSON(raw);
-  assert.equal(saved.cash,1e9);assert.equal(saved.bestV2,333);
+  assert.equal(saved.cash,999999999+reward);assert.equal(saved.bestV2,333);
  }
  modalButton('次の日の準備へ').click();
 });
@@ -827,5 +828,33 @@ test('price-sorted rows still buy the right item once and keep their position as
   assert.equal(owned.disabled,true);
  }
  assert.equal(balance,0);
+ modalButton('閉じる').click();
+});
+
+test('no radio or false 1% while approaching, then show the exact pickup frame even at double speed',async()=>{
+ await auditHome({day:4,owned:[0],antenna:0});
+ get('begin').click();get('speed').click();
+ assert.ok(step(3,()=>currentActor&&currentActor.distance>currentActor.limit));
+ assert.ok(get('trigger').disabled);
+ assert.equal(get('target').hidden,true);
+ assert.equal(get('signal').value,0);
+ assert.equal(get('signalText').textContent,'—');
+ assert.ok(step(6,()=>!get('trigger').disabled));
+ assert.equal(get('target').hidden,false);
+ assert.equal(get('signal').value,currentActor.signal);
+ assert.ok(get('signal').value>0);
+ get('controls').click();modalButton('ホームへ').click();
+});
+
+test('return from browser history refreshes balance, available purchases and inventory without starting another play',async()=>{
+ await auditHome({day:1,owned:[0],cash:4000});
+ get('openShop').click();
+ const before=starts;
+ raw='[4,2,520,0,65]';
+ window.dispatchEvent(new Event('pageshow'));await Promise.resolve();
+ assert.equal(get('cash').textContent,'520 pt');
+ assert.equal(get('kit').children.length,2);
+ assert.match(get('dialogBody').children[0].textContent,/520/);
+ assert.equal(starts,before);
  modalButton('閉じる').click();
 });

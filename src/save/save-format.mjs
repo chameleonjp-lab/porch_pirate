@@ -5,7 +5,10 @@ import {hasColor} from '../game/palette.mjs';
 // A single JSON array under the original key. No history or per-day keys.
 // The low seven bits record the three optional kits, pit, guide, zoom and
 // mute. The remaining integer identifies the 9 × 5 × 3 upgrade combinations.
-export const FORMAT=8,MAX_DAY=100000,MAX_BALANCE=1_000_000_000;
+export const FORMAT=8,MAX_DAY=100000;
+// Cash is cumulative. Only enforce exact integer arithmetic for the wallet.
+// A best is a single score and retains its independent corruption check.
+export const MAX_BALANCE=Number.MAX_SAFE_INTEGER,MAX_SCORE=1_000_000_000;
 const flagsCount=128,loads=9,signals=5,labels=3;
 
 export function pack(d){
@@ -39,7 +42,7 @@ export function unpack(record){
  const colorMask=withColors?record[5]:0,paint=withColors?record[6]:0;
  if(devil&&!devilAvailable(day))return null;
  if(withColors&&(colorMask<(version>=6?0:1)||colorMask>127||!hasColor(colorMask,paint)))return null;
- if(day<1||day>MAX_DAY||[cash,bestV2,best].some(n=>n<0||n>MAX_BALANCE)||
+ if(day<1||day>MAX_DAY||cash<0||cash>MAX_BALANCE||[bestV2,best].some(n=>n<0||n>MAX_SCORE)||
     code<0||code>=flagsCount*loads*signals*labels)return null;
  const levels=Math.floor(code/flagsCount);
  return {v:3,day,cash,bestV2,best,colorMask,paint,
@@ -53,8 +56,8 @@ export function unpack(record){
 export function readableSave(record){
  if(Array.isArray(record))return unpack(record)!==null;
  if(![1,2,3].includes(record?.v))return false;
- const bounds={day:[1,MAX_DAY],cash:[0,MAX_BALANCE],best:[0,MAX_BALANCE],
-  bestV2:[0,MAX_BALANCE],load:[1,loads],antenna:[0,signals-1],decoy:[0,labels-1]};
+ const bounds={day:[1,MAX_DAY],cash:[0,MAX_BALANCE],best:[0,MAX_SCORE],
+  bestV2:[0,MAX_SCORE],load:[1,loads],antenna:[0,signals-1],decoy:[0,labels-1]};
  for(const [key,[lo,hi]] of Object.entries(bounds)){
   if(!Object.hasOwn(record,key))continue;
   const value=record[key];

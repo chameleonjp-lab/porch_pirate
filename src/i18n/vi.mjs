@@ -182,7 +182,7 @@ export default {
   "deducted": "Đã trừ vào điểm. Mỗi lượt được ít nhất 0 điểm.",
   "cleared": "Đã qua ngày 11! Giờ bạn có thể mua Ác quỷ trong gara với giá 100.000 pt.",
   "collected": "Bạn đã nhận điểm ở thẻ khác.",
-  "cap": "Số dư đã đạt mức tối đa một tỷ điểm. Điểm và kỷ lục cá nhân vẫn được giữ nguyên.",
+  "cap": "Số dư đã đạt giá trị lớn nhất có thể lưu chính xác. Điểm và kỷ lục cá nhân vẫn được giữ nguyên.",
   "miss": "Kẻ trộm đã ra khỏi tầm tín hiệu trước khi bạn kích hoạt hộp.",
   "prepare": "Ngày tiếp theo",
   "goGarage": "Nâng cấp trong gara",

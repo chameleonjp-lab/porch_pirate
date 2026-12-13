@@ -84,10 +84,10 @@ test('a stale garage cannot overwrite a newer purchase or pay out the same day a
  assert.equal(b.read().cash,2101);assert.equal(b.read().bestV2,3850);
  assert.equal(b.read().day,5);assert.equal(a.read().cash,2101);
 });
-test('report credits only available space, with no loss of actual score',()=>{
+test('regular rewards continue above one billion, including subsequent days',()=>{
  const {credit,data}=settleDay({...initial(),cash:999999999},1,1131);
- assert.equal(credit,1);assert.equal(data.cash,1e9);assert.equal(data.bestV2,1131);
- assert.equal(settleDay(data,2,500).credit,0);
+ assert.equal(credit,1131);assert.equal(data.cash,1000001130);assert.equal(data.bestV2,1131);
+ assert.equal(settleDay(data,2,500).credit,500);
 });
 test('full, blocked and newer storage never become an accidental zero balance write',()=>{
  let s=JSON.stringify({...initial(),day:18,cash:5000}),full=true;
