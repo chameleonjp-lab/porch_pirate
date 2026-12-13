@@ -294,5 +294,20 @@ export function createGameAudio(){
    signal.start();playingSources.add(signal);return true;
   }catch{return false}
  }
- return {seconds:()=>ctx?.currentTime,enable,play,stop,prepareCue,prepareLine,prepareTerror,fanfare,prepareEnding,endingMusic};
+ // Short, inharmonic metal transient. Generate only on a successful tap.
+ function clang(){
+  if(!ctx||mute||document.hidden||ctx.state!=='running')return;
+  if(!buffers.has('pan')){
+   const hz=ctx.sampleRate,buffer=ctx.createBuffer(1,Math.ceil(hz*.43),hz);
+   const samples=buffer.getChannelData(0);
+   for(let i=0;i<samples.length;i++){
+    const t=i/hz;
+    samples[i]=Math.exp(-13*t)*(.39*Math.sin(2951*t)+.24*Math.sin(5590*t))+
+     .22*Math.sin(9771*t)*Math.exp(-9*t)+.34*Math.sin(23797*t)*Math.exp(-77*t);
+   }
+   buffers.set('pan',buffer);
+  }
+  play('pan',{level:.68});
+ }
+ return {seconds:()=>ctx?.currentTime,enable,play,stop,clang,prepareCue,prepareLine,prepareTerror,fanfare,prepareEnding,endingMusic};
 }

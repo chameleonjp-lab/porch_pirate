@@ -820,3 +820,21 @@ dialog.finale{
 @container finale (width < 238px) and (height >= 270px){
  .finale-actions{grid-template-columns:1fr}
 }
+
+/* Reserve the disabled trigger's exact place during a bystander reaction. */
+.acting.respond .console{visibility:visible}
+.respond .readout{display:none}
+#counter{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;position:relative;margin:0 auto 10px;min-height:58px;padding:8px 10px 14px;line-height:1.18;font-size:1rem;font-weight:900;background:linear-gradient(155deg,#ffe580,#ffc047);border:1px solid #fff1b4;color:#241906;box-shadow:0 4px #b56613,0 6px 22px #060d2380;border-radius:13px;touch-action:manipulation}
+#counter[hidden],#counterPaid[hidden]{display:none}
+#counter svg{flex:none;width:26px;height:26px}
+#counter strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+#counter::before,#counter::after{content:"";position:absolute;bottom:6px;left:12px;right:12px;height:5px;background:#7543003d;border-radius:5px}
+#counter::after{transform-origin:left;transform:scaleX(var(--time-left,1));background:#5b3008}
+#counterPaid{visibility:visible;width:max-content;margin:0 auto 12px;background:#101d30eb;color:#ffdf70;padding:.45em .9em;border:1px solid #ffdb73;border-radius:20px;font-size:1.18rem;font-weight:900}
+@container game (width < 370px) or (height < 510px){
+ #counter{font-size:.89rem;min-height:49px;gap:5px;padding-inline:6px}
+ #counter svg{width:22px;height:22px}
+}
+@container game (width >= 555px) and (aspect-ratio >= 13/10){
+ .respond .console{width:clamp(234px,32cqw,380px)}
+}

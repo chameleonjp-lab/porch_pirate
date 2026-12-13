@@ -50,7 +50,7 @@ function bindArm(bone,s){
  const rest=(joint,boneDir)=>frame(hinge,boneDir).invert().multiply(joint.getWorldQuaternion(qu()));
  return {a,b,c,first:rest(a,upper),second:rest(b,lower),l1:upper.length(),l2:lower.length()};
 }
-function poseArm(arm,hand,yaw,side,grip,reach,rest=0){
+function poseArm(arm,hand,yaw,side,grip,reach,rest=0,pan=0){
  const {a,b,l1,l2}=arm,dir=hand.clone().sub(pos(a));
  const d=T.MathUtils.clamp(dir.length(),.182,l1+l2-.007);
  dir.normalize();
@@ -59,6 +59,13 @@ function poseArm(arm,hand,yaw,side,grip,reach,rest=0){
  const hint=v(1,side*(-.125-.35*grip-.19*reach),side*(-.18-.21*grip)).applyQuaternion(yaw);
  if(rest)hint.lerp(v(0,-side,-.24*side).applyQuaternion(yaw),rest);
  const bend=hint.cross(dir).normalize();
+ if(pan){
+  // When a raised hand comes back beside the ear, the normal forward
+  // reach places the elbow above the wrist. Keep it outside the ribs.
+  const pole=v(-.72,-1,-.47).applyQuaternion(yaw);
+  pole.addScaledVector(dir,-dir.dot(pole)).normalize();
+  bend.lerp(pole,pan).normalize();
+ }
  const hinge=dir.clone().cross(bend).normalize();
  const x=(l1*l1-l2*l2+d*d)/(2*d);
  const up=dir.clone().multiplyScalar(x).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-x*x)));
@@ -185,7 +192,7 @@ export function createElevatorRig(source,color){
    const steering=fitGrips&&p.board?p.steer:0;
    const handle=qu().setFromAxisAngle(Y,p.yaw).multiply(qu().setFromAxisAngle(Xaxis,.69));
    if(steering)hand.lerp(v(0,0,-.081).applyQuaternion(handle).add(v().fromArray(p.hands[i])),steering);
-   const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield),down);
+   const {hinge,forearm}=poseArm(arms[i],hand,aim,side,grip,p.gestures[i]+(i?0:p.shield),down,i===0?p.pan?.raised:0);
    const palm=frame(hinge,forearm);
    const goal=boxYaw.multiply(qu().setFromAxisAngle(Xaxis,.12+p.parcel.tilt));
    // Wrist follows the forearm. Limit its local deviation even when a box
