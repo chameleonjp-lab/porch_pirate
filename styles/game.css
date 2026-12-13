@@ -185,7 +185,6 @@ dialog h2{font-size:1.8rem;letter-spacing:-.025em;margin:3px 0 12px}
 .plus{color:var(--cyan)}.loss{color:#ff9c87}
 @container game (width >= 530px) and (height < 620px){dialog{width:min(var(--usable-w) - 28px,580px)}.dialog-actions{grid-template-columns:1fr 1fr}.dialog-actions .primary{grid-column:1/-1}.sheet{--sheet-pad:19px;padding:16px var(--sheet-pad)}}
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{animation:none!important;transition:none!important}}
-#scene canvas:not(.models){transform:translate(-50%,-50%) var(--optics,scale(1))}
 .acting .console,.acting .shortcuts{visibility:hidden}
 .acting.combo .console{visibility:visible}
 .combo .readout{display:none}
@@ -595,7 +594,6 @@ body:not(.watching) .camera{min-width:0}
  .report dialog:not(:has(.devilStamp)){width:var(--usable-w);border-inline:0}
 }
 
-#scene canvas.column,#scene canvas.background{transform:translate(-50%,-50%) var(--plate,var(--optics,scale(1)))}
 #scene canvas.column{z-index:1;pointer-events:none}
 .reaction[data-tone="taunt"]{box-sizing:border-box;padding:10px 14px;border:2px solid #2a152a;border-radius:17px 17px 17px 5px;background:#fff4b6;color:#231527;font-weight:850;line-height:1.4;box-shadow:0 4px 0 #1f122d68;white-space:pre-line;text-align:center;text-wrap:balance;max-width:min(290px,88cqw)}
 .reaction[data-tone="taunt"]::after{content:"";position:absolute;left:var(--tail,38%);top:-9px;border:0;width:13px;height:13px;background:#fff4b6;border-bottom:2px solid #2a152a;border-right:2px solid #2a152a;transform:rotate(225deg) skew(5deg,5deg)}

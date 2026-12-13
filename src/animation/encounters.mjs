@@ -2,7 +2,7 @@ import {exitSpot} from './pit-sequence.mjs';
 import {PATROL,SQUAD,GHOST,timeFor,squadTime} from '../game/patrol.mjs';
 import {TYPES} from '../game/cast.mjs';
 import {sceneLines} from '../audio/reactions.mjs';
-import {knockout} from './knockout.mjs';
+import {knockout,trackedCarX} from './knockout.mjs';
 import {surrender} from './patrol.mjs';
 import {curbPath,travelPose,followRoute} from './travel.mjs';
 import {smooth,angle,mix,lerp,offset} from './stride.mjs';
@@ -38,7 +38,12 @@ export function arrestRoute(spot){
  const x=spot.x,z=Math.min(spot.z,2.5);
  if(spot.outside)return {x:x+(spot.pair?.61:0),z,dir:1,pair:spot.pair};
  const dir=x< -3?1:-1;
- if(spot.pair)return {x:Math.max(-2.22,Math.min(-1.94,x)),z:Math.max(1,Math.min(1.68,z-.68)),dir,pair:true};
+ if(spot.pair){
+  // Keep the escort, the police cars and the camera around the actual
+  // stopping place, even when the vehicle has left the original crop.
+  const dx=spot.travel??0;
+  return {x:dx+Math.max(-2.22,Math.min(-1.94,x-dx)),z:Math.max(1,Math.min(1.68,z-.68)),dir,pair:true};
+ }
  return {x:x+dir*1.66,z:Math.max(-.46,z-.96),dir};
 }
 // A single walking path drives the carrier, both escorts and the follow camera.
@@ -102,6 +107,7 @@ function chase(p,a,plan,t,reduced,peer){
  const end=pit?exitSpot({...plan,pitCenter:pit},peer).clear:null;
  const x=end?end[0]:q.hips[0]-.45*fall*(1-wake),z=end?end[2]:Math.min(q.hips[2],2.5);
  const spot={x,z,side:1,ground:porchFloor(x,z),origin:opening,pair:!ghost&&!!TYPES[a.id].car,outside:!!pit};
+ if(spot.pair&&!pit)spot.travel=trackedCarX(a,t);
  // A haunted scene holds the wake frame for the whole climb. Converting
  // that frame back to seconds since the burst can add a fraction of a tick.
  // Keep the prone source pose until the scene clock has really advanced.

@@ -12,13 +12,9 @@ export function knockoutPlan(sex,at=0){
   duration:at+cue.end,release:at+cue.release,cry:words.tabs[7],text:words.tabs[7],mouth:'',said:false};
 }
 
-// Follow the last stretch of the lane in the reaction shot. Keep the
-// car, passenger, dropped carton and shadows in one camera-relative frame.
-// Radio range and timing still use the full distance along the route.
-export function trackedCarX(a,t){
- const travel=carTravel(a);
- return travel-Math.max(0,travel-1.18)*smooth(t/.51);
-}
+// A camera move must never move the vehicle back towards the porch.
+// The reaction clock holds the route sample until a scripted departure.
+export const trackedCarX=carTravel;
 
 // Anticipate, hold contact, buckle, then settle. Derive each pose from the
 // route sample so pausing, slow playback and the share camera agree.

@@ -43,11 +43,8 @@ export function snapshot(ui,actor,plan,age,zoom,focus,reduced){
  g.scale(side,side);g.translate(-x,-y);
  const draw=c=>{
   if(!c)return;
-  g.save();
-  if(focus&&!c.classList.contains('models')){
-   g.translate(.5+focus.dx,.5+focus.dy);g.scale(focus.scale,focus.scale);g.translate(-.5,-.5);
-  }
-  g.drawImage(c,0,0,1,1);g.restore();
+  // Every layer has already been rendered through the same lens.
+  g.drawImage(c,0,0,1,1);
  };
  for(const name of ['background','ground'])draw(ui.scene.querySelector('.'+name));
  if(plan.kit===DEVIL){
