@@ -247,3 +247,76 @@ test('a slow refresh presents the exact impact pose once without shifting the in
  assert.equal(responseStep(null,.6,.125),.125);
  assert.equal(c.left,2000);
 });
+
+test('the rendered pan is still descending on the last frame and springs clear on the next',async()=>{
+ globalThis.self=globalThis;
+ globalThis.createImageBitmap=async()=>({width:4,height:4,close(){}});
+ for(const file of ['porch-subject','elevator-subject-low']){
+  const data=await readFile(new URL('../assets/models/'+file+'.glb',import.meta.url));
+  const src=(await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')).scene;
+  const passer=createElevatorRig(src,0x113456),actor=createElevatorRig(src,0x221939),pan=makePan();
+  for(const args of cases){
+   const {a,c,plan}=visit(...args);
+   actor.model=a.model;
+   for(const reduced of [false,true]){
+    const b=c.action=beginResponse(c,a,plan,c.at+.41,reduced);
+    const sample=dt=>{
+     const {walker:w,thief:p}=responseFrame(c,a,plan,b.hit+dt,reduced);
+     actor.pose(p);coverHead(actor,p);pan.aim(w,actor);passer.pose(w);pan.update(passer,w);
+     const base=pan.root.localToWorld(new Vector3(0,-.027,.359));
+     const head=actor.bone.Head.getWorldPosition(new Vector3());
+     return {base,head,p,w,gap:base.y-head.y};
+    };
+    const impact=sample(0),before=sample(-1/60),after=sample(1/60),flinch=sample(.09);
+    assert.ok(before.gap>impact.gap+.045,'no early resting pose');
+    assert.ok(after.gap>impact.gap+.023,'no extra contact frames');
+    assert.ok(flinch.gap>impact.gap+.12,'rebound must leave the head clear');
+    assert.ok(flinch.head.distanceTo(impact.head)>(reduced?.008:.03),'low poses also react');
+    assert.ok(flinch.p.expression.blink>.70);
+    assert.ok(flinch.p.cover.every(w=>w<.45),'the reflex leads the hands');
+    assert.ok(sample(.32).p.cover.every(w=>w===1));
+    assert.ok(sample(-.25).w.twist<impact.w.twist-.16);
+    assert.deepEqual(impact.w.feet,flinch.w.feet);
+   }
+  }
+ }
+});
+
+test('a slow display shows the arc before contact even if the frame phase varies',()=>{
+ for(const args of [cases[0],cases[1]]){
+  const {a,c,plan}=visit(...args);
+  const b=c.action=beginResponse(c,a,plan,c.at+.41);
+  for(const fps of [8,12,15,24,30,60,120])for(let phase=0;phase<12;phase++){
+   let t=b.hit-.3-phase/(12*fps),arc=false;
+   for(let i=0;t<b.hit&&i<60;i++){
+    const step=responseStep(b,t,1/fps);
+    assert.ok(step>0&&step<=1/fps);
+    t+=step;
+    const left=(b.hit-t)/b.sweep;
+    if(left>.21&&left<.65)arc=true;
+   }
+   assert.equal(t,b.hit);
+   assert.ok(arc);
+  }
+ }
+});
+
+test('the shot holds steady while both characters move in opposite directions',async()=>{
+ const {responseView}=await import('../src/ui/passer-focus.mjs');
+ const {selectLens}=await import('../src/render/doorcam.mjs');
+ for(const args of cases){
+  selectLens(daySpec(args[0]).location);
+  const {a,c,plan}=visit(...args);
+  const b=c.action=beginResponse(c,a,plan,c.at+.41);
+  for(const [clientWidth,clientHeight] of [[402,874],[844,390]])for(const zoom of [true,false]){
+   const ui={scene:{clientWidth,clientHeight},reaction:{}};
+   const view=dt=>responseView(ui,responseFrame(c,a,plan,b.hit+dt),null,zoom,false);
+   const reference=view(0);
+   for(const dt of [-.24,-.075,.06,.12,.21]){
+    const pose=view(dt);
+    for(const key of ['dx','dy','scale'])assert.ok(Math.abs(pose[key]-reference[key])<1e-6,key);
+   }
+  }
+ }
+ selectLens(0);
+});
