@@ -430,6 +430,10 @@ test('all 24 faces on both body meshes close the lids, hinge the jaw and rewind 
   for(const id of Object.keys(looks)){
    const rig=dress(source,id),skin=skinOf(rig.root);
    const mesh=name=>rig.face.getObjectByName(name).geometry.attributes.position;
+   const hair=rig.root.getObjectsByProperty('isMesh',true).find(o=>/espresso/.test(o.material.name)).geometry;
+   const points=hair.attributes.position;
+   assert.ok(hair.index.count>300,id+' scalp preserved');
+   assert.ok(!hair.index.array.some(j=>points.getY(j)<1.635&&points.getZ(j)>.125),id+' baked brows');
    const eyes=rig.face.getObjectsByProperty('name','Eye opening');
    const brows=rig.face.getObjectsByProperty('name','Eyebrow');
    const motion=expression=>{
@@ -478,5 +482,68 @@ test('all 24 faces on both body meshes close the lids, hinge the jaw and rewind 
   }
   assert.equal(faces.size,24);
   before.forEach((a,i)=>assert.deepEqual(original.morphAttributes.position[i].array,a));
+ }
+});
+
+test('speaking does not trigger surprise and a blink closes during a simultaneous smile and scowl',()=>{
+ const p=samplePose(actorAt('cautious',1.68));
+ for(const id of Object.keys(looks)){
+  const rig=dress(src,id),eyes=rig.face.getObjectsByProperty('name','Eye opening');
+  const measure=expression=>{
+   rig.pose({...p,recoil:0,check:0,expression});
+   return eyes.map(m=>{
+    const a=m.geometry.attributes.position;
+    let span=0;
+    for(let j=0;j<a.count;j+=5){
+     assert.ok(a.getY(j+4)>=a.getY(j),id);
+     span=Math.max(span,a.getY(j+4)-a.getY(j));
+    }
+    return span;
+   });
+  };
+  const calm=measure({}),word=measure({open:.5}),shock=measure({open:.95,brow:.012});
+  for(const i of [0,1]){
+   assert.ok(Math.abs(word[i]-calm[i])<.00055,id);
+   assert.ok(shock[i]>word[i]+.002,id);
+  }
+  for(const blink of [0,.45,.9,1]){
+   const width=measure({blink,smirk:.85,brow:-.006,anger:.68,open:.57,gazeX:.005});
+   if(blink===1)assert.ok(width.every(v=>v===0),id);
+   else assert.ok(width.every(v=>v>0),id);
+  }
+  assert.deepEqual(measure({}),calm);
+  rig.dispose();
+ }
+});
+
+test('helmet straps follow both cheeks and the moving chin on each fitted rider',async()=>{
+ const bytes=await read('assets/models/porch-subject.glb');
+ const full=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ const p=samplePose(actorAt('cautious',1.68));
+ const riders=['cruiser','patrol','motorbike','scooter','courier','ranger','wrap','varsity','beret','retro'];
+ for(const source of [src,full])for(const id of riders){
+  const rig=dress(source,id,0,riders.indexOf(id)<5?id:'motorbike');
+  const skin=rig.root.getObjectsByProperty('isMesh',true).find(o=>/^Skin/.test(o.material.name));
+  const strap=rig.face.getObjectByName('Chin strap');
+  assert.ok(strap,id);
+  const vector=()=>new T.Vector3();
+  // The centre of each tube ring is halfway between opposite vertices.
+  const center=i=>strap.getVertexPosition(i*9,vector()).lerp(strap.getVertexPosition(i*9+4,vector()),.5);
+  const left=center(0),right=center(44),middle=center(22);
+  for(const open of [0,.5,1]){
+   rig.pose({...p,expression:{open}});
+   rig.root.updateMatrixWorld(true);
+   assert.deepEqual(center(0),left);assert.deepEqual(center(44),right);
+   assert.ok(Math.abs(middle.y-center(22).y-.0135*open)<1e-6);
+   const q=rig.face.getWorldQuaternion(new T.Quaternion());
+   for(let i=8;i<=36;i+=2){
+    const point=center(i);
+    const dir=vector().set(point.x,Math.min(0,point.y+.02),0).normalize().applyQuaternion(q);
+    const origin=rig.face.localToWorld(point).addScaledVector(dir,.025);
+    const hit=new T.Raycaster(origin,dir.negate()).intersectObject(skin)[0];
+    assert.ok(hit&&hit.distance>.025&&hit.distance<.034,id+' opening '+open+' segment '+i+' depth '+hit?.distance);
+   }
+  }
+  rig.dispose();
  }
 });

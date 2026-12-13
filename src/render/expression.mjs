@@ -59,10 +59,10 @@ function irisMap(iris){
 function eye(parent,k,profile,skin,texture){
  const n=24,shade=s=>skin.clone().multiplyScalar(s),hair=color(profile.hair);
  const ink=hair.clone().multiplyScalar(.45),brow=hair.clone().lerp(skin,.12);
- const white=color('#fff8ed');
+ const white=color('#f5ede3');
  const globe=strip(parent,'Eye opening',n,[color('#bc9991'),white,white,color('#d5c2b9'),color('#867170')],texture);
- const upper=strip(parent,'Upper lid',n,[ink,ink,shade(.73),shade(.78),shade(.53),shade(.70),shade(.85)]);
- const lower=strip(parent,'Lower lid',n,[shade(.87),shade(.79),shade(.85),shade(.71),shade(.55)]);
+ const upper=strip(parent,'Upper lid',n,[ink,ink,shade(.68),shade(.78),shade(.61),shade(.71),shade(.81)]);
+ const lower=strip(parent,'Lower lid',n,[shade(.82),shade(.84),shade(.83),shade(.74),shade(.56)]);
  const arch=strip(parent,'Eyebrow',n,[brow,hair,hair,brow.clone().lerp(skin,.18)]);
  const {eye:width,tilt,thickness,arch:height,woman,mature}=profile;
  return e=>{
@@ -75,35 +75,35 @@ function eye(parent,k,profile,skin,texture){
    const x=k*(32+width*.5*t),base=44+tilt*t+glanceY*.15;
    const squint=arc*(.98*grin+.68*anger)*(1-blink);
    const inner=anger*(1-u)**2*2;
-   const fold=base-1.45*arc;
+   const fold=base-(1.45+1.22*blink)*arc+.92*grin*arc;
    const top=fold+awake*arc*(woman?8.45:7.75)*(1-.14*t)-inner;
    const bottom=fold-awake*arc*(woman?2.55:2.35)-inner+squint;
-   const ridge=.75+2.12*arc;
+   const ridge=.56+(1.28-.44*blink)*arc;
    const z=y=>orbitalDepth(x,y)+ridge;
    for(let j=0;j<=4;j++){
     const v=j*.25,y=mix(bottom,top,v);
-    globe.point(i,j,x,y,z(y)+.86*arc*awake*Math.sin(Math.PI*v),
+    globe.point(i,j,x,y,z(y)+.58*arc*awake*Math.sin(Math.PI*v),
       .5+(x-irisX)*30/(256*radius),.5+(y-irisY)*30/(128*radius));
    }
-   const lash=(woman?1.32:.96)*arc+.09;
+   const lash=(woman?1.42:1.01)*arc*(1+.25*t)+.055;
    const high=(j,dy,lift)=>upper.point(i,j,x,top+dy,orbitalDepth(x,top+dy)+lift);
    high(0,-.12*arc,ridge+.16);high(1,lash,ridge+.22);
    high(2,lash+.43*arc,ridge+.06);
    high(3,(2.9+blink*3)*arc,ridge*.77);
-   high(4,(4.35+blink*4.1)*arc,ridge*.48);
-   high(5,(5.02+blink*4.3)*arc,ridge*.42);
-   high(6,(8.4+blink*6)*arc,-.35);
+   high(4,(4.35+blink*4.1)*arc,ridge*.53);
+   high(5,(5.02+blink*4.3)*arc,ridge*.47);
+   high(6,(9.7+blink*5.4)*arc,-.16);
    const low=(j,dy,lift)=>lower.point(i,j,x,bottom-dy,orbitalDepth(x,bottom-dy)+lift);
-   low(0,(mature?7:5.8)*arc,-.32);low(1,3.7*arc,ridge*.35);
-   low(2,1.7*arc,ridge*.9);low(3,.67*arc,ridge+.02);low(4,0,ridge+.1);
+   low(0,(mature?8.2:7.2)*arc,-.13);low(1,3.9*arc,ridge*.42);
+   low(2,1.7*arc,ridge*.73);low(3,.67*arc,ridge+.02);low(4,0,ridge+.1);
    // Pivot about the brow's own centre, never about the centre of the head.
    const bx=k*(11.2+46.2*u-2.15*anger*(1-u));
-   const by=63.6+height*Math.sin(Math.PI*u)-2.8*u+lift+
+   const by=62.2+height*Math.sin(Math.PI*u)-2.8*u+lift+
     anger*(10.5*u-5.8)+grin*(k*1.9-1.1*t)+surprise*(2.1-2*u);
-   const weight=.14+1.31*thickness*(1-.75*u)*Math.min(1,u*9)*smooth((1-u)*4);
+   const weight=.14+1.28*thickness*(1-.69*u)*smooth(u*5.6)*smooth((1-u)*4);
    for(let j=0;j<4;j++){
     const y=by+weight*(j/3-.5);
-    arch.point(i,j,bx,y,orbitalDepth(bx,y)+1.22+(j===1||j===2?.64:0));
+    arch.point(i,j,bx,y,orbitalDepth(bx,y)+.91+(j===1||j===2?.39:0));
    }
   }
   for(const part of [globe,upper,lower,arch])part.finish();
@@ -126,22 +126,23 @@ function lips(parent,f,skin){
    const arc=Math.max(0,1-u*u)**.69;
    const mouth=Math.max(0,1-u**2.36)**.72;
    // A raised voice still has one continuous corner on either side.
-   const corner=.65-7.75*open+(6.4*grin-3.25*anger)*(1-.52*open);
-   const line=-30.6+corner*t*t-.6*gauss(t/.24)+1.65*smirk*t;
-   const gap=.82*arc+open*(22.7-3.6*anger-2.6*grin)*mouth;
+   const corner=1.1-7.75*open+(6.4*grin-3.25*anger)*(1-.52*open);
+   const line=-30.6+corner*t*t-(.56+.4*open)*gauss(t/.24)+1.65*smirk*t;
+   const seal=1-.73*grin*(1-smooth(open/.25));
+   const gap=(.82*arc+open*(22.7-3.6*anger-2.6*grin)*mouth)*seal;
    const roof=line+open*(2.6+1.1*anger)*arc+1.5*open*gauss((u-.55)/.33)*arc,bottom=roof-gap;
    const bow=arc*(4.2+1.62*gauss((u-.27)/.18)-.62*u)*f.fullness*(1-.2*open);
    const pad=arc*5.8*f.fullness*(1-.18*grin);
    const base=lipDepth(x)+1.25+1.02*arc;
-   const depth=base+1.02*arc;
+   const depth=base+.84*arc;
    const retreat=open*3.7*arc;
    const jaw=depth-retreat;
-   const chin=bottom-1.15*pad;
+   const chin=bottom-1.38*pad;
    upper.point(j,0,x,roof-.1*arc,depth+.15*arc);
    upper.point(j,1,x,roof+bow*.29,depth+1.86*arc);
    upper.point(j,2,x,roof+bow*.77,depth+1.25*arc);
-   upper.point(j,3,x,roof+bow*1.26,base-3.5*arc);
-   lower.point(j,0,x,chin,base-4.8*arc-retreat);
+   upper.point(j,3,x,roof+bow*1.42,base-4.45*arc);
+   lower.point(j,0,x,chin,base-5.3*arc-retreat);
    lower.point(j,1,x,bottom-pad*.62,jaw+1.66*arc);
    lower.point(j,2,x,bottom-pad*.34,jaw+1.92*arc);
    lower.point(j,3,x,bottom+.12*arc,jaw+.21*arc);
@@ -151,8 +152,9 @@ function lips(parent,f,skin){
     cavity.point(j,r,x,mix(bottom,roof,v),base+.38*arc-(1-v)*retreat);
    // The lower edge of the incisors stays flatter than the lip line.
    // Shorten the lateral teeth progressively towards the mouth corners.
-   const show=Math.min((4.1+1.6*anger+.6*grin)*arc**1.45,gap*(.41+.25*anger))*
-    smooth((open-.05)/.14)*smooth((.89-u)/.27);
+   const incisors=Math.max(0,(4.1+1.6*anger+.6*grin)*arc**1.45-.82*gauss(t/.22));
+   const show=Math.min(incisors,gap*(.41+.25*anger))*
+    smooth((open-.08-.065*grin)/.15)*smooth((.89-u)/.27);
    for(let r=0;r<=2;r++)enamel.point(j,r,x,roof-show*(1-r/2),base+.75*arc);
   }
   for(const part of [cavity,enamel,upper,lower])part.finish();

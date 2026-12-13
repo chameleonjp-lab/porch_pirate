@@ -154,9 +154,18 @@ export function shapeSkin(o,id,skin){
    (f.heavy?3.3:2.7)*wing-2.1*nostril-1.2*philtrum+3.7*chin;
   const mask=smooth((u-6)/8)*(1-smooth((u-53)/14))*smooth((y-20)/15)*
    (1-smooth((y-74)/13))*smooth((z0-27)/28);
-  z=blend(z,orbitalDepth(u,y),mask);
+  // Recess the original socket lining behind the movable lids.
+  const socket=orbitalDepth(u,y);
+  const lining=Math.min(0,z0-socket+1.5);
+  z=blend(z,socket+.17*lining,mask);
   const zone=(1-smooth((u-27)/13))*smooth((y+65)/17)*(1-smooth((y+17)/11))*smooth((z0-32)/28);
-  z=blend(z,lipDepth(x),zone);
+  // The source mesh has a closed oral cavity behind the old lips.
+  // Flattening both sides to exactly the same depth lets the back wall
+  // win the depth test on alternate pixels. Keep the original depth
+  // order, with less relief on the surface just under the moving lips.
+  const crest=95.5+11*bell((y+23)/11)+6.6*bell((y+38)/7)-.007*x*x;
+  const offset=z0-crest;
+  z=blend(z,lipDepth(x)+Math.min(0,offset)*.38+Math.max(0,offset)*.064,zone);
   // Roll the chin into the lower lip. Keep the centre of the moving
   // mouth unobstructed when the jaw drops.
   z+=front*(1.38*bell((y+61)/8)-1.28*bell((y+48)/6))*bell(u/21);
@@ -167,7 +176,9 @@ export function shapeSkin(o,id,skin){
   a.setXYZ(i,x*.001,headY+y*.001,headZ+z*.001);
   // A jaw is part of the skull. Blending it into the neck made the chin
   // stretch sideways at a shoulder check. Only blend below the mandible.
-  const solid=front*smooth((y+85)/20);
+  // Include the underside of the chin as well. The partial neck blend
+  // used to drag one side beyond the strap when looking over a shoulder.
+  const solid=front*smooth((y+102)/22);
   if(skull>=0&&solid>0){
    let h=-1;
    for(let j=0;j<4;j++)if(indices.getComponent(i,j)===skull)h=j;

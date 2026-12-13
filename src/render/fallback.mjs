@@ -77,12 +77,16 @@ export function softwareRenderer(canvas){
    left=Math.min(left,lo);right=Math.max(right,hi);top=Math.min(top,up);bottom=Math.max(bottom,down);
    const n=idx?idx.length:pos.count;
    const glass=mat.name==='Cabin glazing';
+   const closedSurface=closeup&&(mat.side===T.FrontSide||obj.isSkinnedMesh&&/^Skin/.test(mat.name));
    for(let i=0;i<n;i+=3){
     const a=(idx?idx[i]:i)*stride,c=(idx?idx[i+1]:i+1)*stride,d=(idx?idx[i+2]:i+2)*stride;
     const dx=M[c]-M[a],dy=M[c+1]-M[a+1],ex=M[d]-M[a],ey=M[d+1]-M[a+1];
     const scale=closeup?half*projection[5]/Math.max(.0001,-projection[10]-M[a+2]):half*42;
     const dz=(M[c+2]-M[a+2])*scale,ez=(M[d+2]-M[a+2])*scale;
-    const face=dx*ey-dy*ex,sign=face>0?-1:1;
+    const face=dx*ey-dy*ex;
+    // A fold at the jaw has neighbours facing away from the viewer.
+    // Preserve the winding of a closed surface when averaging normals.
+    const sign=closedSurface||face<=0?1:-1;
     const nx=(dy*ez-ey*dz)*sign,ny=(ex*dz-dx*ez)*sign,nz=face*sign;
     const q=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
     for(let j=0;j<3;j++){

@@ -19,6 +19,25 @@ function mount(joint){
  const socket=new T.Group();socket.quaternion.copy(joint.getWorldQuaternion(new T.Quaternion()).invert());
  joint.add(socket);return socket;
 }
+// A single small fibre map for every colour of hair. Tube U follows
+// the lock, V wraps around it. The map lives with the shared primitives.
+let fibres;
+function hairMap(){
+ if(fibres)return fibres;
+ const c=document.createElement('canvas');c.width=128;c.height=256;
+ const g=c.getContext('2d');
+ g.fillStyle='#f7f4f2';g.fillRect(0,0,128,256);
+ for(let i=0;i<165;i++){
+  const y=256*noise(i,27),drift=4*(noise(i,48)-.5);
+  g.strokeStyle=i%3?'#4b34303f':'#80635c69';
+  g.lineWidth=.36+1.25*noise(i,61);
+  g.beginPath();g.moveTo(0,y);
+  g.bezierCurveTo(40,y+drift,85,y-drift,128,y+drift);
+  g.stroke();
+ }
+ fibres=new T.CanvasTexture(c);fibres.colorSpace=T.SRGBColorSpace;
+ return fibres;
+}
 function accessory(parent){
  const colors=new Map();
  function put(geo,color,x,y,z,w,h,d,rough=.82){
@@ -35,7 +54,7 @@ function accessory(parent){
  // the head instead of leaving an open cross-section at the ends.
  function lock(points,r,color){
   const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
-  const steps=18,sides=8,geo=new T.TubeGeometry(curve,steps,r,sides,false);
+  const steps=18,sides=12,geo=new T.TubeGeometry(curve,steps,r,sides,false);
   const a=geo.attributes.position,tint=new T.BufferAttribute(new Float32Array(3*a.count),3);
   const center=new T.Vector3(),v=new T.Vector3();
   for(let j=0;j<=steps;j++){
@@ -46,12 +65,14 @@ function accessory(parent){
     const index=j*(sides+1)+i;
     v.fromBufferAttribute(a,index).sub(center).multiplyScalar(size).add(center);
     a.setXYZ(index,v.x,v.y,v.z);
-    const glint=.74+.51*Math.sin(Math.PI*u)+.13*Math.cos(i*Math.PI*.75);
+    const glint=.76+.58*Math.sin(Math.PI*u)+.15*Math.cos(i*Math.PI*2/3+u);
     tint.setXYZ(index,glint,glint,glint);
    }
   }
   geo.setAttribute('color',tint);geo.computeVertexNormals();
-  const m=put(geo,color,0,0,0,1,1,1,.64);m.material.vertexColors=true;
+  const m=put(geo,color,0,0,0,1,1,1,.69);
+  m.material.vertexColors=true;
+  if(r>.006)m.material.map=hairMap();
   return m;
  }
  function eyewear(){
@@ -76,8 +97,11 @@ function chinStrap(parent,id,color){
  const geometry=new T.TubeGeometry(curve,44,.0046,8,false);
  const p=geometry.attributes.position,delta=new T.BufferAttribute(new Float32Array(p.count*3),3);
  for(let i=0;i<p.count;i++){
-  const weight=T.MathUtils.smoothstep(-p.getY(i),.014,.076);
-  delta.setXYZ(i,0,-.0135*weight,-.0038*weight);
+  const weight=Math.abs(p.getX(i))<.012?1:T.MathUtils.smoothstep(-p.getY(i),.014,.076);
+  // The skin moves down fastest next to the mouth. Follow the curve
+  // outwards by up to 2.3 mm here so the lower cheek stays inside.
+  const outward=Math.sign(p.getX(i))*.0023*Math.sin(Math.PI*weight);
+  delta.setXYZ(i,outward,-.0135*weight,-.0038*weight);
  }
  geometry.morphTargetsRelative=true;
  geometry.morphAttributes.position=[delta];
@@ -117,12 +141,12 @@ function headwear(parent,id,look,route){
    for(let j=0;j<6;j++){
     const u=j/5,z=.047-.123*u;
     lock([[k*.067,.083,z*.69],[k*.081,.047,z],[k*.086,.006,z-.012],
-     [k*(.067-.024*u),-.063+.016*u+.006*Math.sin(j*1.5),z-.023]],.017+.003*u,j%3?brown:'#723f2b');
+     [k*(.064-.024*u),-.059+.019*u+.008*Math.sin(j*1.5),z-.021]],.017+.003*u,j%3?brown:'#723f2b');
    }
-   for(let j=0;j<4;j++){
-    const z=.043-.024*j;
+   for(let j=0;j<5;j++){
+    const z=.045-.021*j;
     lock([[k*.076,.08,z],[k*.096,.043,z-.006],[k*.102,.012,z-.012],
-     [k*.091,-.029,z-.018],[k*.068,-.062+.002*j,z-.025]],.0019,j%2?'#8e5236':'#995f41');
+     [k*.091,-.029,z-.018],[k*(.068-.003*j),-.056+.004*j,z-.025]],.0019,j%2?'#8e5236':'#995f41');
    }
   }
  }else if(isWoman(id)){
@@ -452,9 +476,18 @@ export function dress(source,id,color=0,route=id){
   if(!o.isMesh)return;
   const m=o.material,name=m.name;
   if(/necktie|lapel|buttons|Eye/i.test(name)||(/Hair highlights/.test(name)&&hat!=='phones')){o.visible=false;return}
-  if(/Hair/.test(name)&&hat!=='phones'){
-   // Fit the original hairline to the cap, retaining short sideburns.
+  if(/Hair/.test(name)&&!/highlights/.test(name)){
    o.geometry=o.geometry.clone();const a=o.geometry.attributes.position;
+   // Both GLBs keep two fixed brows inside the main hair mesh. Drop
+   // their disconnected triangles, including on the headphone wearer.
+   const src=o.geometry.index.array,keep=[];
+   const brow=j=>a.getY(j)<1.635&&a.getZ(j)>.125;
+   for(let i=0;i<src.length;i+=3){
+    if(!brow(src[i])||!brow(src[i+1])||!brow(src[i+2]))keep.push(src[i],src[i+1],src[i+2]);
+   }
+   o.geometry.setIndex(keep);
+   if(hat==='phones')return;
+   // Fit the original hairline to the cap, retaining short sideburns.
    for(let i=0;i<a.count;i++){
     const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
     a.setXYZ(i,x*1.025,hat==='hair'?y:y-.56*Math.max(0,y-1.65),z*.958);
