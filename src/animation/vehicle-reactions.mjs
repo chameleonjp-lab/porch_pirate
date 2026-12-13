@@ -35,9 +35,11 @@ export function doorState(a,plan,t,normal){
  }
  return doors;
 }
-const keys=['hips','chest','shoulder','head','look','forward'];
+const keys=['hips','chest','shoulder','head'];
 const joints=['hands','elbows','shoulders','feet','knees','kneeStarts'];
-export function blend(a,b,u,turnVia){
+const glance=p=>angle(p.yaw,Math.atan2(p.look[0],p.look[2]));
+const horizontal=p=>Math.hypot(p.look[0],p.look[2]);
+export function blend(a,b,u,turnVia,unwrapped=false){
  if(u===1)return b;
  for(const k of keys)a[k]=mix(a[k],b[k],u);
  for(const k of joints)a[k]=a[k].map((v,i)=>mix(v,b[k][i],u));
@@ -48,7 +50,19 @@ export function blend(a,b,u,turnVia){
  a.footPitch=a.footPitch.map((v,i)=>v+angle(v,b.footPitch[i])*u);
  for(const k of ['handGrips','gestures'])a[k]=a[k].map((v,i)=>lerp(v,b[k][i],u));
  for(const k of ['sitting','rest','faint','prone','grip','pelvisPitch','run','walk','hipTurn','twist','weight','crouch'])a[k]=lerp(a[k]||0,b[k]||0,u);
- a.yaw+=delta(a.yaw,b.yaw)*u;
+ const yaw=unwrapped?lerp(a.yaw,b.yaw,u):a.yaw+delta(a.yaw,b.yaw)*u;
+ if(turnVia!=null||unwrapped){
+  // Opposing gaze vectors can cancel midway and snap the neck.
+  // Follow the torso's turn and interpolate the gaze relative to it.
+  const bearing=yaw+lerp(glance(a),glance(b),u);
+  const r=lerp(horizontal(a),horizontal(b),u);
+  a.look=[r*Math.sin(bearing),lerp(a.look[1],b.look[1],u),r*Math.cos(bearing)];
+  a.forward=[Math.sin(yaw),0,Math.cos(yaw)];
+ }else{
+  a.look=mix(a.look,b.look,u);
+  a.forward=mix(a.forward,b.forward,u);
+ }
+ a.yaw=yaw;
  a.expression.open=lerp(a.expression.open,b.expression.open,u);
  a.expression.blink=lerp(a.expression.blink,b.expression.blink,u);
  return a;
@@ -247,16 +261,8 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
    if(t<.245){
     const from=peer?partnerPose(a):before;
     if(a.inCar)movePose(from,carX(a,t)-VIEW.lane[0]);
-    // Opposing gaze vectors can cancel midway, snapping the neck.
-    // Use the same turning arc as the torso and blend the relative gaze.
-    const u=smooth(t/.245),yaw=lerp(from.yaw,seatedPose.yaw,u);
-    const glance=p=>angle(p.yaw,Math.atan2(p.look[0],p.look[2]));
-    const bearing=yaw+lerp(glance(from),glance(seatedPose),u);
-    const radius=lerp(Math.hypot(from.look[0],from.look[2]),1,u);
-    blend(seatedPose,from,1-u);
-    seatedPose.yaw=yaw;
-    seatedPose.forward=[Math.sin(yaw),0,Math.cos(yaw)];
-    seatedPose.look=[radius*Math.sin(bearing),seatedPose.look[1],radius*Math.cos(bearing)];
+    // leaveCar already expresses the turn relative to this boarding pose.
+    blend(seatedPose,from,1-smooth(t/.245),null,true);
    }
    if(!peer&&!a.inCar&&(k===LOVE||k===DEVIL)&&t<.37){
     const box=seatedPose.parcel,v=smooth(t/.37);

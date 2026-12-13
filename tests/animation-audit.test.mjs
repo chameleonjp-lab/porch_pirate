@@ -123,3 +123,19 @@ test('a driver partway into the front seat turns the head continuously, even acr
   }
  }
 });
+
+test('the passenger keeps looking along the turn while getting out or chasing the car',()=>{
+ for(const [id,local,route] of [['boss',7.68,'chase'],['car_team',8.68,'foot']]){
+  const a=actorAt(id,local,4,0,0,9);
+  for(const direction of [1,-1]){
+   const b=performanceFor(a,{kit:9,ghostRoute:route,direction});
+   let last;
+   for(let frame=516;frame<=561;frame++){
+    const p=lead(a,b,frame/60);
+    const yaw=Math.atan2(p.look[0],p.look[2]);
+    if(last!==undefined)assert.ok(Math.abs(angle(last,yaw))<.45,[id,direction,frame]);
+    last=yaw;
+   }
+  }
+ }
+});
