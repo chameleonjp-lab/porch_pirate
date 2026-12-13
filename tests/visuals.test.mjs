@@ -722,3 +722,33 @@ test('the beret pin and four studs on the brimmed hat are seated in the fabric',
   rig.dispose();
  }
 });
+
+test('the full-face guard covers the lowered chin on both meshes without moving with the jaw',async()=>{
+ const bytes=await read('assets/models/porch-subject.glb');
+ const full=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ for(const source of [src,full]){
+  const rig=dress(source,'rally'),guard=rig.face.getObjectByName('Chin guard');
+  const skin=rig.root.getObjectsByProperty('isMesh',true).find(o=>/^Skin/.test(o.material.name));
+  const pose=samplePose(actorAt('cautious',1.68));
+  const bottom=(mesh,z)=>{
+   const local=rig.face.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+   const v=new T.Vector3();
+   let y=Infinity;
+   for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+    mesh.getVertexPosition(i,v).applyMatrix4(local);
+    if(Math.abs(v.x)<.018&&v.z>z&&v.y>-.12)y=Math.min(y,v.y);
+   }
+   assert.ok(Number.isFinite(y));
+   return y;
+  };
+  let rest;
+  for(const open of [0,.55,1,0]){
+   rig.pose({...pose,expression:{open}});rig.root.updateMatrixWorld(true);
+   const lip=bottom(guard,.11),chin=bottom(skin,.060);
+   rest??=lip;
+   assert.ok(Math.abs(lip-rest)<.00001);
+   assert.ok(chin-lip>.002&&chin-lip<.025,'chin clearance '+(chin-lip));
+  }
+  rig.dispose();
+ }
+});

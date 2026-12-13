@@ -153,12 +153,23 @@ export function styleHead(id,look,{put,bulb,cord,lock,eyewear,strap},route){
    const side=[[.111,.005,-.011],[.096,-.031,.073],[.061,-.046,.126]];
    const path=[...side,[0,-.044,.140],...side.slice().reverse().map(([x,y,z])=>[-x,y,z])];
    const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)));
-   const guard=shield.put(new T.TubeGeometry(curve,32,.027,12,false),cap,0,0,0,1,1,1,.52);
+   const bar=new T.TubeGeometry(curve,32,.027,16,false);
+   // A rigid shell must clear the jaw even at maximum opening. Deepen
+   // the lower edge towards the chin, preserving the visor and ear joins.
+   const vertices=bar.attributes.position;
+   for(let i=0;i<vertices.count;i++){
+    const y=vertices.getY(i),z=vertices.getZ(i);
+    const front=T.MathUtils.smoothstep(z,.025,.112);
+    vertices.setY(i,y-.024*front*T.MathUtils.smoothstep(-y,.022,.071));
+    vertices.setZ(i,z-.012*front*T.MathUtils.smoothstep(-y,.048,.071));
+   }
+   bar.computeVertexNormals();
+   const guard=shield.put(bar,cap,0,0,0,1,1,1,.52);
    guard.name='Chin guard';
    const visor=shield.bulb(glass,0,.028,.063,.126,.072,.095,.13);
    visor.rotation.x=-.12;visor.name='Visor';
    for(const x of [-.019,0,.019]){
-    const vent=shield.bulb(glass,x,-.046,.166-3*x*x,.005,.010,.003);
+    const vent=shield.bulb(glass,x,-.056,.166-3*x*x,.005,.011,.003);
     vent.rotation.y=x*6;vent.name='Guard vent';
    }
   }else{
