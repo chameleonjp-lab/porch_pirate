@@ -1,0 +1,17 @@
+export const endingLines={
+ ja:['もう置き配泥棒なんてやってられるか！','タップして結果を見る','ホームに戻る'],
+ en:["We're done stealing packages!","Tap to see your result","Back to home"],
+ es:['¡Se acabó eso de robar paquetes!','Toca para ver el resultado','Volver al inicio'],
+ 'pt-BR':['Chega de roubar encomendas!','Toque para ver o resultado','Voltar ao início'],
+ 'zh-Hans':['我们再也不偷快递了！','轻触查看结果','返回首页'],
+ fr:['On en a marre de voler des colis !','Touchez pour voir le résultat','Retour à l’accueil'],
+ de:['Wir haben genug vom Paketklauen!','Für das Ergebnis tippen','Zur Startseite'],
+ ko:['택배 도둑질은 이제 못 해 먹겠다!','탭하여 결과 보기','홈으로 돌아가기'],
+ ru:['Всё, хватит воровать посылки!','Коснитесь экрана для просмотра итога','На главную'],
+ it:['Basta rubare pacchi!','Tocca per vedere il risultato','Torna alla home'],
+ 'zh-Hant':['我們再也不偷包裹了！','輕觸查看結果','回到首頁'],
+ id:['Kami sudah muak mencuri paket!','Ketuk untuk melihat hasil','Kembali ke beranda'],
+ tr:['Artık paket çalmak yok!','Sonucu görmek için dokun','Ana sayfaya dön'],
+ vi:['Bọn tôi hết chịu nổi cảnh đi trộm hàng rồi!','Chạm để xem kết quả','Về trang chủ'],
+ th:['พอกันที ไม่ขโมยพัสดุแล้ว!','แตะเพื่อดูผล','กลับหน้าหลัก']
+};

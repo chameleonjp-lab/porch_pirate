@@ -46,7 +46,8 @@ const visits=[],effects=[];
 let currentActor;
 const scene={setup(day){visits.push(day)},frame(actors){currentActor=actors[0]},splash(t,color,slot,report){effects.push(report)}};
 let displayChanged,starts=0;
-mountGame((root,notify)=>{displayChanged=notify;return scene},()=>{starts++});
+const endings=[];
+mountGame((root,notify)=>{displayChanged=notify;return scene},()=>{starts++},{preload(){},play(args){endings.push(args.day);args.finish(true)}});
 const step=(seconds,until=()=>false)=>{
  for(let i=0;i<Math.round(seconds*60);i++){
   stamp+=1000/60;
@@ -688,7 +689,12 @@ test('a pit and ghost with a low balance preserve best score and enable the next
  const final=fromJSON(raw);
  assert.equal(final.cash,33000);assert.equal(final.bestV2,9777);assert.equal(final.day,2);
  assert.equal(get('dialogBody').children[0].dataset.ghost,'true');
- modalButton('次の日の準備へ').click();await Promise.resolve();
+ const before=endings.length;
+ assert.equal(final.clearDay,-1);
+ const prepare=modalButton('次の日の準備へ');
+ prepare.click();prepare.click();await Promise.resolve();
+ assert.equal(endings.length,before+1);assert.equal(endings.at(-1),1);
+ assert.deepEqual(fromJSON(raw),{...final,clearDay:1});
  assert.equal(get('begin').disabled,false);
  assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
 });

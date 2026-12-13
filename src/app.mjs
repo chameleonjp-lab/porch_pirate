@@ -1,3 +1,4 @@
+import {preloadEnding,playEnding} from './ui/ending.mjs';
 import {specialResult} from './ui/special-result.mjs';
 import {PATROL,SQUAD,GHOST,GHOST_RANK,isScene,available} from './game/patrol.mjs';
 import {countDayStart} from './play-start.mjs';
@@ -23,9 +24,9 @@ import {createColorPop} from './render/color-pop.mjs';
 import {PIT_COST,LOAD_COST,loadBonus,pitCombo,canPit,carTravel,rangeFor,PIT,KITS,kitIds,paintColor,TYPES,DECOYS,ANTENNA,daySpec,outcome,rank,nextGrade,order,LABEL,timingRates} from './game/core.mjs';
 const percent=x=>'+'+Math.round((x-1)*100)+'%';
 // Keep the game clock and input handlers usable independently of the renderer.
-export function mountGame(makeScene,recordStart=countDayStart){
+export function mountGame(makeScene,recordStart=countDayStart,ending={preload:preloadEnding,play:playEnding}){
 const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit','day','score','cash','hint','signal','signalText','phaseBadge','target','zoom','zone','pit','trigger','speed','pause','start','kit','begin','dialog','dialogTitle','dialogBody','dialogActions','dialogEyebrow','sound','announce','paintLevel','paintPick','rules','openShop','colorLayer','controls','reaction','recapNote'].map(id=>[id,$(id)]));
-let displayLost=false;
+let displayLost=false,show;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
 const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage,reportFields;
@@ -72,7 +73,7 @@ let retry=false,loadTimer;
 function prepareHome(){
  const ready=scene.ready;
  retry=displayLost;ui.begin.disabled=!displayLost&&!!ready;
- const label=keepUnits(fmt(L.begin,{n:data.day}));
+ const label=data.clearDay<0?dayLabel(-data.clearDay)+' · GAME CLEAR':keepUnits(fmt(L.begin,{n:data.day}));
  $('locationName').textContent=L.locations[day.location];
  $('coverArt').style.backgroundImage=day.location?'url(./assets/art/cover-'+day.location+'.webp)':'url(./assets/art/camera-frame.webp)';
  ui.begin.textContent=displayLost?L.reload:ready?L.loading:label;
@@ -97,6 +98,33 @@ function setupHome(){
  eventIdx=0;pitUsed=false;spent=[];outcomes=[];t=fx=0;
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);
  phase='home';paused=false;speed=false;zoomOn=false;active=0;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;shown=0;day=daySpec(data.day);scene.setup({...day,...day.events[eventIdx],kit:selected});ui.start.hidden=false;refreshHome();
+}
+// The daily report already paid and saved the next day. The ending may
+// only acknowledge that receipt. It must never settle or count another play.
+function enterEnding(){
+ if(phase==='ending')return true;
+ const receipt=progress.read();
+ if(!(receipt.clearDay<0))return false;
+ const dayNumber=-receipt.clearDay;
+ cancelFrame();clearTimeout(loadTimer);photo.clear();sharing?.dispose();sharing=null;
+ phase='ending';ui.start.hidden=true;paintUI([]);
+ show=ending.play({site:daySpec(dayNumber).location,day:dayNumber,sounds,sound:receipt.sound,
+  reduced:motionPreference.matches,finish:complete=>{
+   if(phase!=='ending')return;
+   if(complete)progress.update(prev=>prev.clearDay===-dayNumber&&sameRun(receipt,prev)?
+    {...prev,clearDay:dayNumber}:prev);
+   show=null;setupHome();ui.begin.focus();
+  }});
+ return true;
+}
+function returnFromReport(){
+ if(phase!=='summary'||modalType!=='summary')return;
+ closeModal();
+ if(!enterEnding()){setupHome();ui.begin.focus()}
+}
+function closeShop(){
+ if(phase!=='home'||modalType!=='shop')return;
+ closeModal();enterEnding();
 }
 function refreshHome(){
  prepareHome();
@@ -265,7 +293,7 @@ function openShop(message=''){
   }
   body.push(group);
  });
- setModal('shop','PORCH PIRATE TRAP',L.garage,body,[button(L.close,closeModal,true)]);
+ setModal('shop','PORCH PIRATE TRAP',L.garage,body,[button(L.close,closeShop,true)]);
  if(message){ui.dialog.scrollTop=0;warn(message)}
 }
 function actorsNow(){
@@ -281,6 +309,7 @@ function start(){
  if(phase==='home'&&progress.read()!==data){
   setupHome();warn(L.refreshed);return;
  }
+ if(phase==='home'&&enterEnding())return;
  photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx],kit:selected});frameTime=performance.now();
  if(selected===DEVIL)sounds.prepareTerror();
  if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
@@ -377,8 +406,11 @@ function summary(){
  shown=total;
  let result;
  data=progress.update(prev=>{
-  result=settleDay(prev,day.n,total,data);return result.data;
+  result=settleDay(prev,day.n,total,data,outcomes.some(r=>r.ghost));return result.data;
  });
+ if(data.clearDay===-day.n){
+  ending.preload(day.location);sounds.prepareCue?.('ending-shout');
+ }
  const {credit,repeated,restored,atLimit,capped}=result,grade=rank(total),next=nextGrade(total);
  const notice=restored?L.restored:atLimit?L.dayLimit:'';
  const earnings=[row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
@@ -444,9 +476,9 @@ function refreshReport(save){
 }
 function showReport(body,grade){
  const devil=grade===DEVIL_RANK||grade===GHOST_RANK;
- reportGarage=button(L.goGarage,()=>{closeModal();setupHome();openShop()});
+ reportGarage=button(L.goGarage,()=>{if(phase!=='summary'||modalType!=='summary')return;closeModal();setupHome();openShop()});
  refreshReport(data);
- const actions=[button(L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),reportGarage];
+ const actions=[button(L.prepare,returnFromReport,true),reportGarage];
  if(sharing)actions.push(sharing.send);
  // Keep the dialog's accessible heading, including when the ad is blocked.
  ui.dialogTitle.className=devil?'':'sr';
@@ -675,7 +707,7 @@ ui.sound.addEventListener('click',()=>{
  setSound();sounds.enable(sound&&!paused&&phase!=='home');
  if(sound&&selected===DEVIL&&phase!=='home')sounds.prepareTerror();
 });
-ui.dialog.addEventListener('cancel',e=>{e.preventDefault();if(modalType==='pause')togglePause();else if(modalType==='rules'){closeModal();paused=false;scheduleFrame()}else if(modalType==='shop'||modalType==='colors'||modalType==='share'||modalType==='language')closeModal()});
+ui.dialog.addEventListener('cancel',e=>{e.preventDefault();if(modalType==='pause')togglePause();else if(modalType==='rules'){closeModal();paused=false;scheduleFrame()}else if(modalType==='shop')closeShop();else if(modalType==='colors'||modalType==='share'||modalType==='language')closeModal()});
 window.addEventListener('keydown',e=>{
  if(e.repeat&&(e.code==='Space'||e.code==='Enter'||e.code==='Escape')){e.preventDefault();return}
  if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;const interactive=e.target instanceof HTMLElement&&!!e.target.closest('button,select,input,summary,[contenteditable]');
@@ -689,6 +721,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyZ'&&data.zoom&&!interactive){zoomOn=!zoomOn;paintUI(actorsNow())}
 });
 function suspend(){
+ if(phase==='ending'){show?.suspend();return}
  if(phase==='summary')sounds.stop();
  if(['play','resolve','recap'].includes(phase)&&!ui.dialog.open)togglePause();
 }
@@ -702,6 +735,7 @@ function refreshSavedState(previousWarning=progress.warning){
 }
 function returnToPage(){
  if(document.hidden)return;
+ if(phase==='ending')show?.resume();
  const warning=progress.warning;
  progress.retry();
  refreshSavedState(warning);

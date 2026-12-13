@@ -699,3 +699,39 @@ dialog:has(.playSteps){scroll-padding-bottom:5.4rem}
 .triggerBonuses h3{margin:0 0 .38rem;font-size:1rem;line-height:1.55}
 .triggerBonuses .detail{padding:.36rem 0;line-height:1.45}
 .sheet .triggerBonuses p{text-wrap:balance;margin:.3rem 0 0;color:#ccdeea;font-size:.94rem;line-height:1.55}
+
+/* The film fills the usable screen. No game controls show through its bars. */
+dialog.finale{
+ width:var(--view-w,100vw);height:var(--view-h,100dvh);max-height:none;max-width:none;
+ inset:var(--view-y,0px) auto auto var(--view-x,0px);margin:0;padding:0;
+ border:0;border-radius:0;background:#000;overflow:hidden;
+ --side:min(var(--usable-w),var(--usable-h),950px);touch-action:manipulation;
+}
+.finale::backdrop{background:#000;backdrop-filter:none}
+.finale-stage,.finale-result{
+ position:absolute;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+}
+.finale-film{display:block;width:var(--side);height:var(--side)}
+.finale-caption,.finale-next{
+ position:absolute;top:min(calc(50% + var(--side)*.53),calc(100% - 86px));
+ width:min(96%,680px);text-align:center;font-size:clamp(17px,4.6vmin,30px);
+ font-weight:900;line-height:1.35;text-wrap:balance;overflow-wrap:anywhere;
+ text-shadow:0 2px 4px #000;color:white;background:#021021eb;
+ border:none;border-radius:12px;padding:9px 12px;
+}
+.finale-next{width:auto;font-size:clamp(16px,3.7vmin,21px);color:#a2f8ff;cursor:pointer}
+.finale-result{background:radial-gradient(ellipse at center,#0e4660,#040d1c 74%);gap:clamp(14px,3.5vmin,28px)}
+.finale-result canvas{
+ width:min(96%,920px,calc((var(--usable-h) - 110px)*1.5));height:auto;
+ border-radius:14px;box-shadow:0 18px 36px #0007,0 0 0 1px #adf7ff61;
+}
+.finale-actions{display:grid;grid-template-columns:1fr 1.22fr;width:min(94%,630px);gap:10px}
+.finale-actions button{min-width:0;min-height:50px;line-height:1.32;padding:8px 9px;overflow-wrap:anywhere}
+.finale-note{font-size:.86rem;color:#bceffc;text-align:center;padding-inline:12px}
+.finale-note:empty{display:none}
+@media(max-height:440px){
+ .finale-result{gap:8px}
+ .finale-result canvas{width:min(94%,calc((var(--usable-h) - 98px)*1.5))}
+ .finale-caption,.finale-next{top:auto;bottom:4px}
+}
