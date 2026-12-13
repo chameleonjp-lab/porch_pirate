@@ -28,7 +28,7 @@ const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit',
 let displayLost=false;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
-const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage;
+const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage,reportFields;
 let adRequested=false;
 let acting=0,streetLead=0,pitUsed=false;
 let heckle,talk=null,foley=[],spray=null,visualClock=0;
@@ -63,7 +63,7 @@ function setModal(type,label,title,body,actions){
  ui.dialog.scrollTop=scroll;
 }
 function closeModal(){
- reportGarage=null;
+ reportGarage=reportFields=null;
  disposeAd?.();disposeAd=undefined;
  ui.dialogTitle.className='';
  if(modalType==='share'){sharing?.dispose();sharing=null}
@@ -368,6 +368,10 @@ function fire(kit=selected){
  finishOne(report,active,a,kit,line);
  paintUI(actorsNow());return true;
 }
+function nextPorch(dayNumber){
+ const debut={4:L.vehicles[0],7:L.vehicles[1],10:L.vehicles[2],12:L.vehicles[3],15:L.vehicles[4],20:L.vehicles[5]}[dayNumber];
+ return fmt(L.next,{place:L.locations[daySpec(dayNumber).location]})+(debut?' '+fmt(L.debut,{vehicle:debut}):'');
+}
 function summary(){
  phase='summary';const total=dailyScore(outcomes);
  shown=total;
@@ -378,6 +382,7 @@ function summary(){
  const {credit,repeated,restored,atLimit,capped}=result,grade=rank(total),next=nextGrade(total);
  const notice=restored?L.restored:atLimit?L.dayLimit:'';
  const earnings=[row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
+ reportFields={balance:earnings[1].children[1],best:earnings[2].children[1],warning:paragraph('')};
  const paymentNote=repeated?L.collected:capped?L.cap:'';
  if(grade===DEVIL_RANK||grade===GHOST_RANK){
   const stamp=specialResult(grade,L.today,n(total));
@@ -388,19 +393,18 @@ function summary(){
   body.push(...earnings);
   if(notice)body.push(paragraph(notice));
   else if(paymentNote)body.push(paragraph(paymentNote));
-  if(progress.warning)body.push(paragraph(progress.warning));
+  body.push(reportFields.warning);
   showReport(body,grade);return;
  }
- const debut={4:L.vehicles[0],7:L.vehicles[1],10:L.vehicles[2],12:L.vehicles[3],15:L.vehicles[4],20:L.vehicles[5]}[data.day];
  const body=[row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),...earnings];
- if(!notice)body.unshift(paragraph(fmt(L.next,{place:L.locations[daySpec(data.day).location]})+(debut?' '+fmt(L.debut,{vehicle:debut}):'')));
+ if(!notice){reportFields.next=paragraph('');body.unshift(reportFields.next)}
  sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
  body.unshift(ui.dialogActions);
  if(sharing)body.unshift(sharing.area);
  if(!repeated&&day.n===DEVIL_DAY-1&&data.day===DEVIL_DAY)body.unshift(paragraph(L.cleared));
  if(notice)body.unshift(paragraph(notice));
  else if(paymentNote)body.push(paragraph(paymentNote));
- if(progress.warning)body.push(paragraph(progress.warning));
+ body.push(reportFields.warning);
  for(const r of outcomes){
   const d=document.createElement('details');d.className='items';const k=document.createElement('summary');k.textContent=periodLabel(day.events[r.event].period)+'　'+resultLabel(r.title)+' ／ '+n(r.score)+'\u00a0pt';d.append(k);
   if(r.miss)d.append(paragraph(L.miss));
@@ -419,7 +423,16 @@ function summary(){
  }
  showReport(body,grade);
 }
-function refreshReportGarage(save){
+function refreshReport(save){
+ // Keep today's score, credited amount, photo and open details unchanged.
+ // Only values that can change while the report is open are live.
+ if(!reportFields||!reportGarage)return;
+ const fields=reportFields;
+ fields.balance.textContent=n(save.cash)+' pt';
+ fields.best.textContent=n(save.bestV2)+' pt';
+ if(fields.next)fields.next.textContent=keepUnits(nextPorch(save.day));
+ fields.warning.hidden=!progress.warning;
+ fields.warning.textContent=keepUnits(progress.warning);
  // Read the same next prices as the garage. A capped level has no price.
  // Signal indices start at 0 while the displayed level starts at 1.
  const gear=save.load+1,signal=save.antenna+1;
@@ -432,7 +445,7 @@ function refreshReportGarage(save){
 function showReport(body,grade){
  const devil=grade===DEVIL_RANK||grade===GHOST_RANK;
  reportGarage=button(L.goGarage,()=>{closeModal();setupHome();openShop()});
- refreshReportGarage(data);
+ refreshReport(data);
  const actions=[button(L.prepare,()=>{closeModal();setupHome();ui.begin.focus()},true),reportGarage];
  if(sharing)actions.push(sharing.send);
  // Keep the dialog's accessible heading, including when the ad is blocked.
@@ -679,19 +692,19 @@ function suspend(){
  if(phase==='summary')sounds.stop();
  if(['play','resolve','recap'].includes(phase)&&!ui.dialog.open)togglePause();
 }
-function refreshSavedState(){
- if(phase==='summary'){refreshReportGarage(progress.read());return}
+function refreshSavedState(previousWarning=progress.warning){
+ if(phase==='summary'){refreshReport(progress.read());return}
  if(phase!=='home')return;
- const warning=progress.warning;
- if(progress.read()===data&&warning===progress.warning)return;
+ if(progress.read()===data&&previousWarning===progress.warning)return;
  setupHome();
  if(modalType==='colors')closeModal();
  if(modalType==='shop')openShop(L.refreshed);
 }
 function returnToPage(){
  if(document.hidden)return;
+ const warning=progress.warning;
  progress.retry();
- refreshSavedState();
+ refreshSavedState(warning);
  if(phase==='home')storageNotice();
 }
 document.addEventListener('visibilitychange',()=>{
@@ -701,6 +714,6 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{suspend();progress.retry()});
 window.addEventListener('pageshow',returnToPage);
-window.addEventListener('storage',refreshSavedState);
+window.addEventListener('storage',()=>refreshSavedState());
 setupHome();
 }

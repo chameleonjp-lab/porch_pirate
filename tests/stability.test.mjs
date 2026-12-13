@@ -77,3 +77,25 @@ test('ground ink reuses the same shape across lens changes and discards it on th
  await stage.setup({weather:'unavailable'});
  stage.begin(false,5000,false);assert.equal(xs.length,240);
 });
+
+test('detailed skin for WebGL, compact skin for software, with both failure directions covered',async t=>{
+ const {GLTFLoader}=await import('../vendor/three/GLTFLoader.js');
+ const {loadElevatorBody}=await import('../src/render/elevator-rig.mjs');
+ let urls=[],fails=0;
+ t.mock.method(GLTFLoader.prototype,'loadAsync',async url=>{
+  urls.push(new URL(url).pathname.split('/').at(-1));
+  if(fails-->0)throw Error('unavailable');
+  return {scene:'loaded'};
+ });
+ for(const software of [false,true]){
+  const order=['porch-subject.glb','elevator-subject-low.glb'];
+  if(software)order.reverse();
+  for(const n of [0,1,2]){
+   urls=[];fails=n;
+   const loaded=loadElevatorBody(software);
+   if(n===2)await assert.rejects(loaded,/unavailable/);
+   else assert.equal(await loaded,'loaded');
+   assert.deepEqual(urls,order.slice(0,n+1));
+  }
+ }
+});

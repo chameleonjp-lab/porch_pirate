@@ -858,3 +858,55 @@ test('return from browser history refreshes balance, available purchases and inv
  assert.equal(starts,before);
  modalButton('閉じる').click();
 });
+
+test('the report refreshes a changed balance and next porch, without paying twice or replacing today’s score',async()=>{
+ await auditHome({day:1,cash:9000,owned:[0]});
+ get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ const before=writes.length,heading=get('dialogEyebrow').textContent;
+ raw='[4,3,6800,1234,64]';
+ window.dispatchEvent(new Event('pageshow'));
+ checkEarnings('+0 pt','6,800 pt');
+ assert.equal(get('dialogBody').children[2].textContent,'次の玄関は「山あいのロッジ」です。');
+ assert.equal(get('dialogEyebrow').textContent,heading);
+ assert.equal(writes.length,before);
+ modalButton('次の日の準備へ').click();
+});
+
+test('background recovery removes the failed write notice with exactly one successful commit',async t=>{
+ await auditHome({day:1,cash:9000,owned:[0]});
+ const original=localStorage.setItem;
+ let blocked=true;
+ t.mock.method(localStorage,'setItem',(key,value)=>{
+  if(blocked)throw Error('no space');
+  original(key,value);
+ });
+ get('begin').click();
+ const before=writes.length;
+ assert.ok(step(75,()=>get('dialog').open));
+ const notice=get('dialogBody').children.find(e=>e.textContent.includes('端末に保存できませんでした'));
+ assert.ok(notice);assert.equal(writes.length,before);
+ blocked=false;
+ window.dispatchEvent(new Event('pagehide'));
+ window.dispatchEvent(new Event('pageshow'));
+ doc.dispatchEvent(new Event('visibilitychange'));
+ assert.equal(writes.length,before+1);
+ assert.equal(notice.hidden,true);
+ assert.equal(fromJSON(raw).day,2);
+ modalButton('次の日の準備へ').click();
+});
+
+test('hidden pages ignore queued starts, restart and resumption until visible',async()=>{
+ await auditHome({day:4,owned:[0]});
+ const before=starts;
+ doc.hidden=true;get('begin').click();
+ assert.equal(starts,before);
+ doc.hidden=false;get('begin').click();step(1);
+ doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+ modalButton('監視に戻る').click();
+ modalButton('この日を最初から').click();
+ assert.equal(frames.size,0);assert.equal(starts,before+1);
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+ modalButton('監視に戻る').click();assert.equal(frames.size,1);
+ get('controls').click();modalButton('ホームへ').click();
+});
