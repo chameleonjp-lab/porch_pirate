@@ -614,3 +614,29 @@ test('cap patches and patrol band follow the crown all the way round',()=>{
   rig.dispose();
  }
 });
+
+test('a simultaneous blink, shout and smile does not catch the recessed eye or mouth lining',async()=>{
+ const bytes=await read('assets/models/porch-subject.glb');
+ const full=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ const p=samplePose(actorAt('cautious',1.68));
+ // The thin outer upper lid on cruiser and the narrow brow on retro
+ // pass over the socket wall at different times on the two meshes.
+ for(const source of [src,full])for(const id of ['cruiser','retro','cautious']){
+  const rig=dress(source,id),parts=rig.face.children.filter(o=>o.isMesh);
+  const previous=new Map();
+  for(let i=0;i<=180;i++){
+   const t=i*Math.PI/90;
+   rig.pose({...p,expression:{open:.5-.5*Math.cos(t),smirk:Math.sin(t),
+    anger:Math.max(0,-Math.sin(2*t)),blink:.5-.5*Math.cos(4*t),brow:.012*Math.sin(2*t)}});
+   for(const part of parts){
+    const a=part.geometry.attributes.position.array,b=previous.get(part);
+    if(!b){previous.set(part,a.slice());continue}
+    let largest=0;
+    for(let j=2;j<a.length;j+=3)largest=Math.max(largest,Math.abs(a[j]-b[j]));
+    assert.ok(largest<.001,id+' '+part.name+' depth jump at frame '+i);
+    b.set(a);
+   }
+  }
+  rig.dispose();
+ }
+});
