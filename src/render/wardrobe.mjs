@@ -221,7 +221,19 @@ function headwear(parent,id,look,route){
   }
   crown.computeVertexNormals();
  }
- put(crown,cap,0,.012,-.005,.995,.985,1.24,helmet?.26:.85).rotation.x=-.105;
+ const shell=put(crown,cap,0,.012,-.005,.995,.985,1.24,helmet?.26:.85);
+ shell.name='Crown';shell.rotation.x=-.105;
+ // Cut the detail from the same lathe section, keeping the angular grid,
+ // taper, scale and tilt. Flat badges hovered above the sides of the cap.
+ function band(name,color,bottom,top,segments){
+  const [,[a,y0],[b,y1]]=levels;
+  const point=y=>new T.Vector2(a+(b-a)*(y-y0)/(y1-y0)+.00065,y);
+  const arc=segments*Math.PI/20;
+  const geo=new T.LatheGeometry([point(bottom),point(top)],segments,-arc/2,arc);
+  const detail=put(geo,color,0,0,0,1,1,1);
+  detail.name=name;
+  detail.position.copy(shell.position);detail.scale.copy(shell.scale);detail.rotation.copy(shell.rotation);
+ }
  if(hat==='knit'){
   const cuff=new T.CylinderGeometry(.105,.105,.045,144,1,true);
   const p=cuff.attributes.position;
@@ -233,19 +245,17 @@ function headwear(parent,id,look,route){
    for(const k of [-1,1]){
     bulb('#172431',k*.104,.042,-.011,.027,.052,.057);
     bulb('#fafaff',k*.119,.046,-.008,.018,.045,.049);
-    cord([[k*.111,.106,-.052],[k*.121,.125,.018],[k*.082,.134,.092]],.008,'#122341');
    }
    cord([[.111,.028,-.02],[.108,-.016,.024],[.06,-.028,.103],[.02,-.031,.117]],.004,'#16191f');
    bulb('#13191f',.021,-.031,.117,.014,.009,.007);
-   bulb('#101924',0,.085,.103,.096,.009,.078);
-   bulb(trim,0,.135,.112,.022,.027,.006);
-   for(const k of [-1,1])box('#172333',k*.105,.11,-.01,.01,.024,.135);
+   bulb('#101924',0,.094,.104,.096,.011,.078);
+   band('Patrol band','#172333',.075,.089,40);
+   const badge=bulb(trim,0,.126,.131,.022,.027,.009);
+   badge.name='Patrol badge';badge.rotation.x=-.09;
   }
   // Follow the actual curve of the helmet so the stripe never sinks
   // into the crown and reappears as disconnected dots.
-  if(id==='patrol'){
-   for(const k of [-1,0,1])cord([[k*.043,.103,.115],[k*.056,.166,.053],[k*.051,.185,-.04],[k*.04,.114,-.14]],.007,trim);
-  }else for(const k of [-1,0,1]){
+  if(id!=='patrol')for(const k of [-1,0,1]){
    const x=k*.041;
    const line=levels.slice(1,-1).map(([r,y])=>[x,y,1.24*Math.sqrt(r*r-x*x)]);
    const path=[...line,[x,.193,0],...line.slice().reverse().map(([x,y,z])=>[x,y,-z])];
@@ -261,7 +271,7 @@ function headwear(parent,id,look,route){
    for(const k of [-1,1])bulb(trim,k*.087,.005,.012,.007,.007,.007,.23);
   }
   bulb(cap,0,.19,-.025,.011,.009,.01);
-  box(trim,0,.134,.106,.045,.018,.005).rotation.x=-.3;
+  band('Cap patch',trim,.088,.106,4);
  }
 }
 function outerwear(parent,id,look,bag){

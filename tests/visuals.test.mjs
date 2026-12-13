@@ -547,3 +547,70 @@ test('helmet straps follow both cheeks and the moving chin on each fitted rider'
   rig.dispose();
  }
 });
+
+test('brow tips and mouth corners meet the moving skin on both head meshes',async()=>{
+ const bytes=await read('assets/models/porch-subject.glb');
+ const full=(await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')).scene;
+ const p=samplePose(actorAt('cautious',1.68));
+ const expressions=[{}, {open:1,brow:.013}, {smirk:-1,open:.12}, {anger:1,brow:-.008,open:.48,blink:.6}];
+ for(const source of [src,full])for(const id of Object.keys(looks)){
+  const rig=dress(source,id),face=rig.face;
+  const skin=rig.root.getObjectsByProperty('isMesh',true).find(o=>/^Skin/.test(o.material.name));
+  const lips=face.getObjectByName('Upper lip').geometry.attributes.position;
+  const brows=face.getObjectsByProperty('name','Eyebrow');
+  // Freeze the actual deformed, skinned vertices in head space. Probe the
+  // visible surface independently of the local fit used in the renderer.
+  const g=new T.BufferGeometry(),points=skin.geometry.attributes.position.clone();
+  g.setIndex(skin.geometry.index);g.setAttribute('position',points);
+  const copy=new T.Mesh(g,new T.MeshBasicMaterial()),v=new T.Vector3();
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1));
+  const clearance=(a,i)=>{
+   ray.ray.origin.set(a.getX(i),a.getY(i),.16);
+   const hit=ray.intersectObject(copy)[0];
+   assert.ok(hit,id+' missing facial surface');
+   return (a.getZ(i)-hit.point.z)*1000;
+  };
+  for(const expression of expressions){
+   rig.pose({...p,expression});
+   rig.root.updateMatrixWorld(true);
+   const local=face.matrixWorld.clone().invert().multiply(skin.matrixWorld);
+   for(let i=0;i<points.count;i++){
+    skin.getVertexPosition(i,v).applyMatrix4(local);
+    points.setXYZ(i,v.x,v.y,v.z);
+   }
+   g.computeBoundingSphere();
+   for(const i of [0,lips.count-4]){
+    const d=clearance(lips,i);
+    assert.ok(d>-.7&&d<0,id+' corner gap in mm '+d);
+   }
+   for(const brow of brows){
+    const a=brow.geometry.attributes.position;
+    for(const i of [1,49,a.count-3]){
+     const d=clearance(a,i);
+     assert.ok(d>.04&&d<1,id+' brow gap in mm '+d);
+    }
+   }
+  }
+  copy.material.dispose();g.dispose();rig.dispose();
+ }
+});
+
+test('cap patches and patrol band follow the crown all the way round',()=>{
+ for(const id of ['duo','car_team','scout','boss','patrol']){
+  const rig=dress(src,id),shell=rig.face.getObjectByName('Crown');
+  const trim=rig.face.getObjectByName(id==='patrol'?'Patrol band':'Cap patch');
+  assert.ok(shell&&trim,id);
+  rig.root.updateMatrixWorld(true);
+  const points=trim.geometry.attributes.position;
+  const q=shell.getWorldQuaternion(new T.Quaternion());
+  // Probe both edges in the middle of each panel. A ray exactly on
+  // the lathe's 0/2π seam can pass between two nearly equal vertices.
+  for(let i=0;i<points.count-2;i++){
+   const v=new T.Vector3().fromBufferAttribute(points,i).lerp(new T.Vector3().fromBufferAttribute(points,i+2),.5);
+   const direction=new T.Vector3(-v.x,0,-v.z).normalize().applyQuaternion(q);
+   const hit=new T.Raycaster(trim.localToWorld(v),direction).intersectObject(shell)[0];
+   assert.ok(hit&&hit.distance>.0002&&hit.distance<.0013,id+' trim segment '+i);
+  }
+  rig.dispose();
+ }
+});

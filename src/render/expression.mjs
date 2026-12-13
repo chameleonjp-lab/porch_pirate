@@ -56,7 +56,7 @@ function irisMap(iris){
  disc(119,54,5.6,'#fffef6');disc(137,73,2.7,'#c7dae4');
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map;
 }
-function eye(parent,k,profile,skin,texture){
+function eye(parent,k,profile,skin,texture,surface){
  const n=24,shade=s=>skin.clone().multiplyScalar(s),hair=color(profile.hair);
  const ink=hair.clone().multiplyScalar(.45),brow=hair.clone().lerp(skin,.12);
  const white=color('#f5ede3');
@@ -86,15 +86,21 @@ function eye(parent,k,profile,skin,texture){
       .5+(x-irisX)*30/(256*radius),.5+(y-irisY)*30/(128*radius));
    }
    const lash=(woman?1.42:1.01)*arc*(1+.25*t)+.055;
-   const high=(j,dy,lift)=>upper.point(i,j,x,top+dy,orbitalDepth(x,top+dy)+lift);
+   // The eye socket has a second wall. Clamp the join to the eyelid
+   // envelope instead of snapping back to the lining during a blink.
+   const edge=y=>{
+    const socket=orbitalDepth(x,y);
+    return Math.max(socket-.45,surface(x,y,e,socket))-.38;
+   };
+   const high=(j,dy,lift)=>upper.point(i,j,x,top+dy,j===6?edge(top+dy):orbitalDepth(x,top+dy)+lift);
    high(0,-.12*arc,ridge+.16);high(1,lash,ridge+.22);
    high(2,lash+.43*arc,ridge+.06);
    high(3,(2.9+blink*3)*arc,ridge*.77);
    high(4,(4.35+blink*4.1)*arc,ridge*.53);
    high(5,(5.02+blink*4.3)*arc,ridge*.47);
-   high(6,(9.7+blink*5.4)*arc,-.16);
-   const low=(j,dy,lift)=>lower.point(i,j,x,bottom-dy,orbitalDepth(x,bottom-dy)+lift);
-   low(0,(mature?8.2:7.2)*arc,-.13);low(1,3.9*arc,ridge*.42);
+   high(6,(9.7+blink*5.4)*arc);
+   const low=(j,dy,lift)=>lower.point(i,j,x,bottom-dy,j===0?edge(bottom-dy):orbitalDepth(x,bottom-dy)+lift);
+   low(0,(mature?8.2:7.2)*arc);low(1,3.9*arc,ridge*.42);
    low(2,1.7*arc,ridge*.73);low(3,.67*arc,ridge+.02);low(4,0,ridge+.1);
    // Pivot about the brow's own centre, never about the centre of the head.
    const bx=k*(11.2+46.2*u-2.15*anger*(1-u));
@@ -103,21 +109,24 @@ function eye(parent,k,profile,skin,texture){
    const weight=.14+1.28*thickness*(1-.69*u)*smooth(u*5.6)*smooth((1-u)*4);
    for(let j=0;j<4;j++){
     const y=by+weight*(j/3-.5);
-    arch.point(i,j,bx,y,orbitalDepth(bx,y)+.91+(j===1||j===2?.39:0));
+    const skinZ=surface(bx,y,e,orbitalDepth(bx,y));
+    const roll=(j===1||j===2?.57:.15)*smooth(8*u)*smooth(6*(1-u));
+    arch.point(i,j,bx,y,skinZ+.16+roll);
    }
   }
   for(const part of [globe,upper,lower,arch])part.finish();
  };
 }
 
-function lips(parent,f,skin){
+function lips(parent,f,skin,surface){
  const n=32,lip=skin.clone().lerp(color(f.woman?'#9c4345':'#824239'),f.woman?.51:.34);
  const shade=v=>lip.clone().multiplyScalar(v);
  const upper=strip(parent,'Upper lip',n,[shade(.35),shade(.67),shade(.87),skin.clone().multiplyScalar(.88)]);
  const lower=strip(parent,'Lower lip',n,[skin.clone().multiplyScalar(.88),shade(.91),shade(1.25),shade(.66)]);
  const cavity=strip(parent,'Mouth opening',n,['#411c24','#883f46','#682b36','#28151b','#21131a','#35191a'].map(color));
  const enamel=strip(parent,'Upper teeth',n,['#c0aa94','#ede0c8','#ccb7a1'].map(color));
- return ({open,grin,smirk,anger})=>{
+ return pose=>{
+  const {open,grin,smirk,anger}=pose;
   const half=f.span*.5+3.2*grin+2.15*anger-(3.2+3.6*open)*open*(1-.78*anger);
   const tongue=smooth((open-.22)/.5);
   const levels=[0,.10*tongue,.23*tongue,.34*tongue,.73,1];
@@ -133,16 +142,23 @@ function lips(parent,f,skin){
    const roof=line+open*(2.6+1.1*anger)*arc+1.5*open*gauss((u-.55)/.33)*arc,bottom=roof-gap;
    const bow=arc*(4.2+1.62*gauss((u-.27)/.18)-.62*u)*f.fullness*(1-.2*open);
    const pad=arc*5.8*f.fullness*(1-.18*grin);
-   const base=lipDepth(x)+1.25+1.02*arc;
+   // Curl both lips, the mouth lining and teeth together into the cheek.
+   // Only the outside of the mouth follows the surface. The centre spans
+   // the original mesh's inset mouth and must never dip into that seam.
+   const depthAt=y=>surface(x,y,pose,lipDepth(x));
+   const tuck=smooth((u-.48)/.52);
+   const centre=lipDepth(x)+1.25+1.02*arc;
+   const base=tuck?mix(centre,depthAt(line)-.32+1.9*arc,tuck):centre;
    const depth=base+.84*arc;
-   const retreat=open*3.7*arc;
+   const retreat=open*3.7*arc*(1-tuck);
    const jaw=depth-retreat;
    const chin=bottom-1.38*pad;
    upper.point(j,0,x,roof-.1*arc,depth+.15*arc);
    upper.point(j,1,x,roof+bow*.29,depth+1.86*arc);
    upper.point(j,2,x,roof+bow*.77,depth+1.25*arc);
-   upper.point(j,3,x,roof+bow*1.42,base-4.45*arc);
-   lower.point(j,0,x,chin,base-5.3*arc-retreat);
+   const crest=roof+bow*1.42;
+   upper.point(j,3,x,crest,Math.min(base-3.5*arc,depthAt(crest)-.32));
+   lower.point(j,0,x,chin,Math.min(base-4.5*arc-retreat,depthAt(chin)-.32));
    lower.point(j,1,x,bottom-pad*.62,jaw+1.66*arc);
    lower.point(j,2,x,bottom-pad*.34,jaw+1.92*arc);
    lower.point(j,3,x,bottom+.12*arc,jaw+.21*arc);
@@ -162,7 +178,8 @@ function lips(parent,f,skin){
 }
 export function features(parent,id,complexion,jaw){
  const profile=faceProfile(id),skin=color(complexion),iris=irisMap(profile.iris);
- const paint=[eye(parent,-1,profile,skin,iris),eye(parent,1,profile,skin,iris),lips(parent,profile,skin)];
+ const surface=jaw?.surface??((x,y,pose,fallback)=>fallback);
+ const paint=[eye(parent,-1,profile,skin,iris,surface),eye(parent,1,profile,skin,iris,surface),lips(parent,profile,skin,surface)];
  let last;
  const apply=({expression:e={},recoil=0,check=0}={})=>{
   const smirk=Math.max(-1,Math.min(1,e.smirk||0)),grin=Math.abs(smirk);
@@ -173,7 +190,7 @@ export function features(parent,id,complexion,jaw){
    lift:Math.max(-4,Math.min(8,(e.brow||0)*610+check*1.1)),
    glanceX:Math.max(-5,Math.min(5,(e.gazeX||0)*800)),
    glanceY:Math.max(-3.8,Math.min(3.8,(e.gazeY||0)*720))};
-  jaw?.(pose);
+  jaw?.apply(pose);
   // The body rig writes its original jaw channels on every seek, even
   // when the eyes and lips are stationary.
   if(last&&Object.keys(pose).every(key=>pose[key]===last[key]))return;

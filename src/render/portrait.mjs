@@ -110,6 +110,54 @@ export function faceProfile(id){
  return {eye,tilt,arch,span,fullness,thickness,width,jaw,volume,bridge,chin,iris,hair,
   bearded:id==='cruiser'||id==='ranger',silver:id==='retro',woman:isWoman(id),heavy:isFull(id),stubble:beard.has(id),mature:id==='retro'||id==='ranger'||id==='boss'};
 }
+// Bind small moving details to this actor's actual forehead and cheeks.
+// These regions move rigidly with Head except for jaw and smile offsets.
+// Bucket projected triangles once, including their full range of movement.
+// Queries stay in local millimetres and never raycast the posed body.
+function skinSurface(g,drop,smile){
+ const a=g.attributes.position,index=g.index.array;
+ const cells=new Map(),bin=x=>Math.floor(x/8);
+ const vertices=[];
+ function vertex(i){
+  if(vertices[i])return vertices[i];
+  const x=1000*a.getX(i),y=1000*(a.getY(i)-headY),z=1000*(a.getZ(i)-headZ);
+  const dx=1000*(smile?.getX(i)||0),dy=1000*(smile?.getY(i)||0),dz=1000*(smile?.getZ(i)||0);
+  const down=1000*(drop?.getY(i)||0),back=1000*(drop?.getZ(i)||0);
+  return vertices[i]={x,y,z,dx,dy,dz,down,back};
+ }
+ for(let i=0;i<index.length;i+=3){
+  const l=index[i],m=index[i+1],n=index[i+2];
+  if(Math.max(a.getZ(l),a.getZ(m),a.getZ(n))<headZ+.05)continue;
+  const tri=[vertex(l),vertex(m),vertex(n)];
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for(const v of tri){
+   x0=Math.min(x0,v.x,v.x+v.dx);x1=Math.max(x1,v.x,v.x+v.dx);
+   y0=Math.min(y0,v.y+v.down);y1=Math.max(y1,v.y+v.dy);
+  }
+  if(y1< -70||y0>84||y0>0&&y1<29)continue;
+  for(let row=bin(y0);row<=bin(y1);row++)for(let col=bin(x0);col<=bin(x1);col++){
+   const key=row*64+col;
+   if(!cells.has(key))cells.set(key,[]);
+   cells.get(key).push(tri);
+  }
+ }
+ return (x,y,{open,grin},fallback)=>{
+  let z=-Infinity;
+  const cell=cells.get(bin(y)*64+bin(x));
+  if(cell)for(const [a,b,c] of cell){
+   const ax=a.x+grin*a.dx,ay=a.y+grin*a.dy+open*a.down;
+   const ux=b.x+grin*b.dx-ax,uy=b.y+grin*b.dy+open*b.down-ay;
+   const vx=c.x+grin*c.dx-ax,vy=c.y+grin*c.dy+open*c.down-ay;
+   const d=ux*vy-uy*vx;
+   if(d<1e-8)continue;
+   const u=((x-ax)*vy-(y-ay)*vx)/d,v=((y-ay)*ux-(x-ax)*uy)/d;
+   if(u<0||v<0||u+v>1)continue;
+   const az=a.z+grin*a.dz+open*a.back;
+   z=Math.max(z,az+(b.z+grin*b.dz+open*b.back-az)*u+(c.z+grin*c.dz+open*c.back-az)*v);
+  }
+  return Number.isFinite(z)?z:fallback;
+ };
+}
 // The old mesh had a separate painted lip line, fixed smile creases and
 // a beard projection that wrapped around the neck. Use the surface itself
 // for pigmentation, and reserve the moving edges for the expression rig.
@@ -209,11 +257,12 @@ export function shapeSkin(o,id,skin){
    blend(tint.b*colorScale(c.getZ(i),base.b)*(1-warmth*.4),hair.b,beard));
  }
  g.setAttribute('uv',uv);g.computeVertexNormals();o.material.map=complexion(f);o.material.roughness=.77;
- return ({open,grin})=>{
+ const apply=({open,grin})=>{
   const m=o.morphTargetDictionary,v=o.morphTargetInfluences;
   if(!m||!v)return;
   for(const key of ['Blink','Effort','Pain'])if(m[key]!=null)v[m[key]]=0;
   if(m.Fear!=null)v[m.Fear]=open;
   if(m.Relief!=null)v[m.Relief]=grin;
  };
+ return {apply,surface:skinSurface(g,drop,smile)};
 }
