@@ -1,6 +1,23 @@
 import {isRider,TYPES} from '../game/cast.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 
+// Project the paint across the shell by lateral distance. A separate
+// curved tube can sink into the corners, or lift off above the crown.
+export function helmetPaint(shell,base,accent,centres,width){
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=1;
+ const ink=canvas.getContext('2d');
+ ink.fillStyle=base;ink.fillRect(0,0,512,1);
+ ink.fillStyle=accent;
+ for(const x of centres)ink.fillRect(256+2000*(x-width/2),0,width*2000,1);
+ const paint=new T.CanvasTexture(canvas);paint.colorSpace=T.SRGBColorSpace;
+ paint.name='Helmet paint';
+ const {position,uv}=shell.geometry.attributes;
+ for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/.256,.5);
+ // The ear pads can share the original solid material.
+ shell.material=shell.material.clone();
+ shell.material.color.set(0xffffff);shell.material.map=paint;
+}
+
 // All pieces are in head space. Keep the lower lip and eyes free to move.
 export function styleHead(id,look,{put,bulb,cord,lock,eyewear,strap},route){
  const [cloth,pants,cap,trim]=look;
@@ -73,14 +90,18 @@ export function styleHead(id,look,{put,bulb,cord,lock,eyewear,strap},route){
   crown([[.107,.077],[.109,.09],[.104,.107],[.078,.16],[0,.17]],cap,1.23);
   bulb(cap,-.02,.141,-.019,.143,.071,.16).rotation.z=.18;
   bulb(cap,-.033,.207,-.025,.009,.016,.009);
-  bulb(trim,.068,.126,.101,.015,.015,.007,.32).rotation.y=.55;
+  const pin=bulb(trim,.065,.126,.093,.015,.015,.008,.32);
+  pin.name='Beret pin';pin.rotation.y=.66;
  }else if(id==='ranger'){
   const brim=crown([[.151,.076],[.155,.08],[.15,.083],[.112,.092],[.111,.116],[.099,.182],[.093,.19],[0,.196]],cap,1.18);
   const p=brim.geometry.attributes.position;
   for(let i=0;i<p.count;i++)if(p.getY(i)<.09)p.setY(i,p.getY(i)+.008*Math.sin(3*Math.atan2(p.getX(i),p.getZ(i))));
   brim.geometry.computeVertexNormals();
   crown([[.113,.092],[.11,.118]],pants,1.19);
-  for(const k of sides)for(const y of [.106,.149])bulb(trim,k*(y>.12?.106:.113),y,.015,.004,.006,.006,.43);
+  for(const k of sides)for(const y of [.106,.149]){
+   const stud=bulb(trim,k*(y>.12?.104:.110),y,.015,.004,.006,.006,.43);
+   stud.name='Hat stud';
+  }
  }else if(id==='wrap'){
   const hair='#25191b';
   bulb(hair,0,.108,-.02,.104,.094,.127);
@@ -116,26 +137,30 @@ export function styleHead(id,look,{put,bulb,cord,lock,eyewear,strap},route){
  }else if(id==='courier'||id==='rally'){
   const full=id==='rally';
   const profile=[[.116,.078],[.125,.085],[.126,.108],[.112,.149],[.082,.185],[.052,.2],[0,.208]];
-  crown(profile,cap,1.24,.31);
-  // Lay the stripes on the same section radii as the helmet. A chord
-  // between the temples would disappear under the shell at the crown.
-  const stripe=profile.slice(1,-1).map(([r,y])=>[.043,y,1.24*Math.sqrt(r*r-.043**2)]);
-  const glass='#162a39',shield=full?eyewear():null;
+  const shell=crown(profile,cap,1.24,.31);
+  shell.name='Crown';
+  helmetPaint(shell,cap,full?cloth:trim,[-.043,.043],.009);
+  const glass='#162a39';
   for(const k of sides){
    bulb(cap,k*.105,.02,-.022,.028,.084,.086,.32);
    bulb(trim,k*.132,.053,.003,.006,.022,.022,.35);
-   const line=[...stripe,[.043,.203,0],...stripe.slice().reverse().map(([x,y,z])=>[x,y,-z])];
-   cord(line.map(([x,y,z])=>[k*x,y,z-.007]),.005,full?cloth:trim);
-   if(full){
-    shield.cord([[k*.111,.005,-.011],[k*.096,-.031,.073],[k*.061,-.046,.126],[0,-.044,.14]],.027,cap);
-   }else{
-    braid(k);
-   }
+   if(!full)braid(k);
   }
   if(full){
-   const visor=shield.bulb(glass,0,.028,.063,.126,.068,.095,.13);visor.rotation.x=-.12;
-   shield.cord([[-.103,.047,.118],[-.055,.057,.149],[.028,.058,.155],[.086,.049,.133]],.0024,'#7da1b3');
-   for(const x of [-.019,0,.019])shield.bulb(glass,x,-.05,.166,.005,.01,.003);
+   const shield=eyewear();
+   // Sweep one continuous guard from ear to ear. Joining two open
+   // half-tubes left a view through the front when the head turned.
+   const side=[[.111,.005,-.011],[.096,-.031,.073],[.061,-.046,.126]];
+   const path=[...side,[0,-.044,.140],...side.slice().reverse().map(([x,y,z])=>[-x,y,z])];
+   const curve=new T.CatmullRomCurve3(path.map(p=>new T.Vector3(...p)));
+   const guard=shield.put(new T.TubeGeometry(curve,32,.027,12,false),cap,0,0,0,1,1,1,.52);
+   guard.name='Chin guard';
+   const visor=shield.bulb(glass,0,.028,.063,.126,.072,.095,.13);
+   visor.rotation.x=-.12;visor.name='Visor';
+   for(const x of [-.019,0,.019]){
+    const vent=shield.bulb(glass,x,-.046,.166-3*x*x,.005,.010,.003);
+    vent.rotation.y=x*6;vent.name='Guard vent';
+   }
   }else{
    strap(pants);
    bulb(trim,0,.099,.119,.118,.009,.083).rotation.x=-.06;

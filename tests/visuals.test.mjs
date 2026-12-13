@@ -640,3 +640,85 @@ test('a simultaneous blink, shout and smile does not catch the recessed eye or m
   rig.dispose();
  }
 });
+
+test('the full-face guard is solid across the chin and its vents touch the shell',()=>{
+ const rig=dress(src,'rally'),gear=rig.face.getObjectByName('Eyewear');
+ const guard=gear.getObjectByName('Chin guard');
+ const vents=gear.getObjectsByProperty('name','Guard vent');
+ assert.equal(vents.length,3);
+ rig.root.updateMatrixWorld(true);
+ const direction=new T.Vector3(0,0,-1).applyQuaternion(gear.getWorldQuaternion(new T.Quaternion()));
+ const surface=(x,y)=>{
+  const origin=gear.localToWorld(new T.Vector3(x,y,.20));
+  const hit=new T.Raycaster(origin,direction).intersectObject(guard)[0];
+  assert.ok(hit,'guard opening at '+x);
+  return gear.worldToLocal(hit.point).z;
+ };
+ for(let i=-60;i<=60;i++)assert.ok(surface(i*.001,-.044)>.14);
+ for(const vent of vents){
+  const {x,y,z}=vent.position;
+  assert.ok(Math.abs(z-surface(x,y))<vent.scale.z);
+ }
+ rig.dispose();
+});
+
+test('helmet paint stays on the shell through the pole and is released on an outfit change',()=>{
+ for(const id of ['cruiser','motorbike','scooter','courier','rally']){
+  for(let k=0;k<4;k++){
+   const rig=dress(src,id,k),shell=rig.face.getObjectByName('Crown');
+   const paint=shell.material.map;
+   assert.equal(paint.name,'Helmet paint');
+   const {position,uv}=shell.geometry.attributes;
+   for(let i=0;i<position.count;i++){
+    assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1);
+    assert.ok(Math.abs((uv.getX(i)-.5)*.256-position.getX(i))<1e-6);
+   }
+   let released=0;
+   paint.addEventListener('dispose',()=>released++);
+   rig.dispose();assert.equal(released,1);
+  }
+ }
+});
+
+test('hair stays under the knitted fold and the label rests on the tips of the ribs',()=>{
+ for(const id of ['cautious','sprinter']){
+  const rig=dress(src,id),gear=rig.face.getObjectByName('Headwear');
+  const fold=gear.getObjectByName('Knit cuff'),patch=gear.getObjectByName('Knit label');
+  rig.root.updateMatrixWorld(true);
+  const radius=(mesh,check)=>{
+   const p=mesh.geometry.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const v=fold.worldToLocal(mesh.localToWorld(new T.Vector3().fromBufferAttribute(p,i)));
+    check(Math.hypot(v.x,v.z),v.y);
+   }
+  };
+  radius(patch,(r,y)=>assert.ok(r>.1091&&r<.110&&Math.abs(y)<.0225));
+  if(id==='cautious'){
+   const hair=gear.children.filter(o=>o.name==='Bob'||o.geometry?.type==='TubeGeometry');
+   assert.ok(hair.length>1);
+   for(const mesh of hair)radius(mesh,(r,y)=>{
+    if(Math.abs(y)<.0225)assert.ok(r<.105,'hair through folded edge');
+   });
+  }
+  rig.dispose();
+ }
+});
+
+test('the beret pin and four studs on the brimmed hat are seated in the fabric',()=>{
+ for(const [id,name,count] of [['beret','Beret pin',1],['ranger','Hat stud',4]]){
+  const rig=dress(src,id),gear=rig.face.getObjectByName('Headwear');
+  rig.root.updateMatrixWorld(true);
+  const fittings=gear.getObjectsByProperty('name',name);
+  assert.equal(fittings.length,count);
+  const fabric=gear.children.filter(o=>o.geometry?.type==='LatheGeometry'||(o.isMesh&&o.scale.x>.12));
+  for(const piece of fittings){
+   const pin=id==='beret';
+   const d=pin?new T.Vector3(0,0,-1).applyQuaternion(piece.quaternion):new T.Vector3(-Math.sign(piece.position.x),0,0);
+   d.applyQuaternion(gear.getWorldQuaternion(new T.Quaternion()));
+   const origin=piece.getWorldPosition(new T.Vector3()).addScaledVector(d,-.03);
+   const hit=new T.Raycaster(origin,d).intersectObjects(fabric)[0];
+   assert.ok(hit&&Math.abs(hit.distance-.03)<(pin?piece.scale.z:piece.scale.x),name);
+  }
+  rig.dispose();
+ }
+});

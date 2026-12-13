@@ -9,7 +9,7 @@ import {createElevatorRig} from './elevator-rig.mjs';
 import {noise} from './realism.mjs';
 
 import {outfit} from './outfits.mjs';
-import {styleHead,styleFabric} from './styles.mjs';
+import {helmetPaint,styleHead,styleFabric} from './styles.mjs';
 import {quilt,collar,fitBack,fitWaist} from './jacket.mjs';
 export {looks} from './outfits.mjs';
 
@@ -136,11 +136,20 @@ function headwear(parent,id,look,route){
  if(id==='cautious'){
   // A tucked bob leaves clearance for the collar even on a shoulder check.
   const brown='#693723';
-  bulb(brown,0,.034,-.061,.097,.119,.087);
+  // Taper the upper bob under the folded edge of the knit cap.
+  const bob=put(new T.SphereGeometry(1,32,24),brown,0,.034,-.061,.097,.119,.087);
+  bob.name='Bob';
+  const hair=bob.geometry.attributes.position;
+  for(let i=0;i<hair.count;i++){
+   const tuck=T.MathUtils.smoothstep(hair.getY(i),.12,.42);
+   hair.setX(i,hair.getX(i)*(1-.18*tuck));
+   hair.setZ(i,hair.getZ(i)*(1-.17*tuck)+.12*tuck);
+  }
+  bob.geometry.computeVertexNormals();
   for(const k of [-1,1]){
    for(let j=0;j<6;j++){
     const u=j/5,z=.047-.123*u;
-    lock([[k*.067,.083,z*.69],[k*.081,.047,z],[k*.086,.006,z-.012],
+    lock([[k*.063,.083,z*.64],[k*(.081-.006*u),.047,z],[k*.086,.006,z-.012],
      [k*(.064-.024*u),-.059+.019*u+.008*Math.sin(j*1.5),z-.021]],.017+.003*u,j%3?brown:'#723f2b');
    }
    for(let j=0;j<5;j++){
@@ -238,8 +247,14 @@ function headwear(parent,id,look,route){
   const cuff=new T.CylinderGeometry(.105,.105,.045,144,1,true);
   const p=cuff.attributes.position;
   for(let i=0;i<p.count;i++)if(i%145%2===0){p.setX(i,p.getX(i)*1.039);p.setZ(i,p.getZ(i)*1.039)}
-  cuff.computeVertexNormals();put(cuff,'#'+col(cap).multiplyScalar(id==='cautious'?.77:1.5).getHexString(),0,.096,-.017,.962,1,1.24).rotation.x=-.105;
-  const label=box(trim,.038,.10,.111,.026,.022,.004);label.rotation.y=.40;
+  cuff.computeVertexNormals();
+  const fold=put(cuff,'#'+col(cap).multiplyScalar(id==='cautious'?.77:1.5).getHexString(),0,.096,-.017,.962,1,1.24);
+  fold.name='Knit cuff';fold.rotation.x=-.105;
+  // Follow the outer tips of the ribs with a label sewn onto the fold.
+  const patch=new T.LatheGeometry([new T.Vector2(.1096,-.011),new T.Vector2(.1096,.011)],6,Math.PI/12,Math.PI/12);
+  const label=put(patch,trim,0,0,0,1,1,1);
+  label.name='Knit label';label.position.copy(fold.position);
+  label.scale.copy(fold.scale);label.rotation.copy(fold.rotation);
  }else if(helmet){
   if(id==='patrol'){
    for(const k of [-1,1]){
@@ -253,15 +268,7 @@ function headwear(parent,id,look,route){
    const badge=bulb(trim,0,.126,.131,.022,.027,.009);
    badge.name='Patrol badge';badge.rotation.x=-.09;
   }
-  // Follow the actual curve of the helmet so the stripe never sinks
-  // into the crown and reappears as disconnected dots.
-  if(id!=='patrol')for(const k of [-1,0,1]){
-   const x=k*.041;
-   const line=levels.slice(1,-1).map(([r,y])=>[x,y,1.24*Math.sqrt(r*r-x*x)]);
-   const path=[...line,[x,.193,0],...line.slice().reverse().map(([x,y,z])=>[x,y,-z])];
-   const stripe=cord(path,.004,trim);
-   stripe.rotation.x=-.105;stripe.position.set(0,.012,-.005);stripe.scale.y=.985;
-  }
+  else helmetPaint(shell,cap,trim,[-.041,0,.041],.008);
   chinStrap(parent,id,cap);
  }else{
   const brim=bulb(cap,id==='duo'?-.053:0,.085,.109,.10,.008,.085);brim.rotation.x=.10;
@@ -593,7 +600,7 @@ export function dress(source,id,color=0,route=id){
    if(!o.isMesh)return;
    if(!shared.has(o.geometry))owned.add(o.geometry);
    if(o.isSkinnedMesh)owned.add(o.skeleton);
-   if(o.material.map&&(/Skin/.test(o.material.name)||o.name==='Eye opening'))owned.add(o.material.map);
+   if(o.material.map&&(/Skin/.test(o.material.name)||o.name==='Eye opening'||o.material.map.name==='Helmet paint'))owned.add(o.material.map);
    owned.add(o.material);
   });
   for(const item of owned)item.dispose();
