@@ -258,6 +258,10 @@ export function closeup(ui,a,plan,time,zoom,reduced){
   const allowed=Math.min(limit-Math.max(...xs),Math.max(-limit-Math.min(...xs),dx));
   dx=allowed;
  }
+ // Reduced motion disables optical zoom. The alternative framing for
+ // special scenes and the speaker clamps must not snap into place at
+ // the trigger, or snap back when an ordinary reaction finishes.
+ if(reduced)dx=lerp(follow,dx,slope);
  let dy=clamp((targetY-.5)*height*factor-size*(f.y-.5)*pivot,Math.max(0,(size*scale-height)*.5));
  if(together){
   const point=(friend.y-.5)*size*scale;

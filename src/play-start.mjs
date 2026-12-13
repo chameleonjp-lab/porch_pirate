@@ -81,12 +81,12 @@ export function makeStartCounter(env, load, backup = makeBackup(env)) {
     saving.set(row.id,save);
     return save;
   }
-  function handoff(row) {
+  function offer(row) {
     try {
       if (sender && sender(slug,row) === true) {
         // The Lab has acknowledged local ownership, not necessarily a server count.
         pending.delete(row.id);
-        return;
+        return true;
       }
     } catch { sender = null; }
     // Leave a standard receipt if the tab closes before the shared module loads.
@@ -97,9 +97,13 @@ export function makeStartCounter(env, load, backup = makeBackup(env)) {
       if (env.localStorage.getItem(key) === raw) {
         pending.set(row.id,row);
         connect(); planRetry();
-        return;
+        return true;
       }
     } catch { /* Restoring this start must not depend on LocalStorage. */ }
+    return false;
+  }
+  function handoff(row) {
+    if (offer(row)) return;
     if (!volatile.has(row.id)) volatile.set(row.id,row);
     pending.delete(row.id);
     void saveBackup(row).then(recoverBackup);
@@ -108,10 +112,22 @@ export function makeStartCounter(env, load, backup = makeBackup(env)) {
   function recoverBackup() {
     if (draining) { rescan = true; return draining; }
     draining = (async () => {
-      await Promise.all([...volatile.values()].map(saveBackup));
+      // Starts that made it to IndexedDB must go through the durable path.
+      // A live tab may still have memory-only starts when both stores failed.
+      // Retry the same identity without recursively scheduling another save.
+      const unsaved = [...volatile.values()];
+      await Promise.all(unsaved.map(saveBackup));
+      for (const row of unsaved) {
+        if (volatile.get(row.id) === row && offer(row)) volatile.delete(row.id);
+      }
       let rows;
       try { rows = await backup.list(); backupReadBroke = false; }
-      catch { if (env.indexedDB) backupReadBroke = true; return; }
+      catch {
+        // The indexedDB getter itself can throw in restricted contexts.
+        // A visibility or online event still attempts a fresh recovery.
+        try { backupReadBroke = !!env.indexedDB; } catch { backupReadBroke = false; }
+        return;
+      }
       const candidates = rows.filter(valid);
       backupPending = candidates.length > 0;
       if (typeof sender?.durable !== 'function') {

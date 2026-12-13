@@ -1,3 +1,4 @@
+import {hauntedDrive} from './haunted-drive.mjs';
 import {exitSpot} from './pit-sequence.mjs';
 import {PATROL,SQUAD,GHOST,timeFor,squadTime} from '../game/patrol.mjs';
 import {TYPES} from '../game/cast.mjs';
@@ -112,9 +113,13 @@ function chase(p,a,plan,t,reduced,peer){
  // that frame back to seconds since the burst can add a fraction of a tick.
  // Keep the prone source pose until the scene clock has really advanced.
  const stoodUp=ghost?t-cue.wake>1e-8:t>cue.wake+.25*(plan.exit?.climb??0);
- if(end&&stoodUp){
+ // In a shared pit the witness climbed out before the carrier woke.
+ // Start that witness's escort from the rim, facing the waiting officers,
+ // never from the submerged wake pose of the other person.
+ const witnessReady=peer&&!ghost&&t>cue.wake;
+ if(end&&(stoodUp||witnessReady)){
   const board=q.board;
-  q=travelPose(x,z,Math.PI,0,true);
+  q=travelPose(x,z,witnessReady?.91:Math.PI,0,true);
   q.board=board;q.parcel.visible=false;q.steer=0;
  }
  q.parcel.visible=!peer&&t<cue.burst;q.sitting=0;q.seated=false;
@@ -142,7 +147,9 @@ function chase(p,a,plan,t,reduced,peer){
   q.handGrips[i]*=1-reach;q.gestures[i]=reach;
  }
  q.expression.open=(ghost?.58:.89)*reach;
- if(t>cue.run-.22){
+ // The driving endings have their own approach and chase paths. A second
+ // generic sprint here would turn the rider twice in the same frame.
+ if(t>cue.run-.22&&!hauntedDrive(plan)){
   const u=Math.max(0,t-cue.run+.22),dir=ghost&&plan.direction?plan.direction:x< -3?1:-1;
   const r=arrestRoute(peer&&plan.partnerDispatch||spot);
   const stageX=r.x+(r.pair?(peer?1.15:-1.15):0);
