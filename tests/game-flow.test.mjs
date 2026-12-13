@@ -531,11 +531,13 @@ test('a report follows other tabs without repeating a payout or changing the sco
  raw=JSON.stringify({v:3,day:2,load:2,cash:0,sound:false});
  window.dispatchEvent(new Event('storage'));
  assert.equal(garage.className,'');
+ checkEarnings('+0 pt','0 pt');
  assert.equal(garage.attr['aria-description'],'');
  raw=JSON.stringify({v:3,day:2,load:2,cash:1300,sound:false});
  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
  assert.equal(garage.className,'canLevelUp');
  assert.equal(garage.attr['aria-description'],'通信 Lv 2');
+ checkEarnings('+0 pt','1,300 pt');
  assert.equal(writes.length,before);
  assert.equal(get('dialogEyebrow').textContent,label);
  modalButton('次の日の準備へ').click();
@@ -857,4 +859,29 @@ test('return from browser history refreshes balance, available purchases and inv
  assert.match(get('dialogBody').children[0].textContent,/520/);
  assert.equal(starts,before);
  modalButton('閉じる').click();
+});
+
+test('the score and controls stay still between transitions, while the meter matches every frame',async()=>{
+ await auditHome({day:1,owned:[0],cash:7400});
+ const ids=['cash','score','trigger','visit','day','phaseBadge','hint'];
+ let writes=0;
+ for(const id of ids){
+  const el=get(id);let text=el.textContent;
+  Object.defineProperty(el,'textContent',{configurable:true,get:()=>text,set:value=>{writes++;text=value}});
+ }
+ try{
+  get('begin').click();
+  step(7,()=>{
+   if(!currentActor)return false;
+   assert.equal(get('signal').value,currentActor.signal);
+   assert.equal(get('trigger').disabled,!currentActor.active);
+   return false;
+  });
+  assert.ok(writes<=100,'stable HUD writes in 420 frames: '+writes);
+ }finally{
+  for(const id of ids){
+   const el=get(id),v=el.textContent;
+   delete el.textContent;el.textContent=v;
+  }
+ }
 });

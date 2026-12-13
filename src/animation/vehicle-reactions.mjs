@@ -189,7 +189,9 @@ export function releaseBox(q,start,a,plan,t){
  box.visible=local<release;
  for(let i=0;i<2;i++){
   const grip=offset(box.center,box.yaw,(i*2-1)*.197,-.018,0);
-  q.hands[i]=mix(grip,q.hands[i],i?after:smooth((local-.04)/.23));
+  // A hand may be on the handlebar or already raised after a fall.
+  // Reach back for the carton instead of snapping straight to its grip.
+  q.hands[i]=mix(q.hands[i],grip,smooth(local/.115)*(1-(i?after:smooth((local-.04)/.23))));
   q.handGrips[i]*=1-(i?after:smooth((local-.04)/.23));
  }
  return q;
@@ -233,6 +235,19 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
   const when=exitAt(a,k,peer),step=smooth((t-when-.62)/(k===PATROL?.83:.49));
   if(step<1){
    const seatedPose=leaveCar(a,plan,t,peer,reduced);
+   // Boarding may still be in progress. Enter the reaction from the
+   // exact seat/door pose displayed at the trigger, in world coordinates.
+   if(t<.245){
+    const from=peer?partnerPose(a):before;
+    if(a.inCar)movePose(from,carX(a,t)-VIEW.lane[0]);
+    blend(seatedPose,from,1-smooth(t/.245));
+   }
+   if(!peer&&!a.inCar&&(k===LOVE||k===DEVIL)&&t<.37){
+    const box=seatedPose.parcel,v=smooth(t/.37);
+    box.center=mix(held.center,box.center,v);
+    box.yaw=held.yaw+angle(held.yaw,box.yaw)*v;
+    box.roll=held.roll*(1-v);box.tilt=held.tilt*(1-v);
+   }
    const pose=blend(seatedPose,q,step);
    for(const key of ['dispatch','shock','fear','rideStart','streamerSeed','streamerOrigin','concern'])pose[key]=q[key];
    q=pose;

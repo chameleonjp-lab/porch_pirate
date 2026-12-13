@@ -112,9 +112,13 @@ function chase(p,a,plan,t,reduced,peer){
  // that frame back to seconds since the burst can add a fraction of a tick.
  // Keep the prone source pose until the scene clock has really advanced.
  const stoodUp=ghost?t-cue.wake>1e-8:t>cue.wake+.25*(plan.exit?.climb??0);
- if(end&&stoodUp){
+ // In a shared pit the witness climbed out before the carrier woke.
+ // Start that witness's escort from the rim, facing the waiting officers,
+ // never from the submerged wake pose of the other person.
+ const witnessReady=peer&&!ghost&&t>cue.wake;
+ if(end&&(stoodUp||witnessReady)){
   const board=q.board;
-  q=travelPose(x,z,Math.PI,0,true);
+  q=travelPose(x,z,witnessReady?.91:Math.PI,0,true);
   q.board=board;q.parcel.visible=false;q.steer=0;
  }
  q.parcel.visible=!peer&&t<cue.burst;q.sitting=0;q.seated=false;

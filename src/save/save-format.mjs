@@ -51,6 +51,16 @@ export function unpack(record){
   load:1+levels%loads,antenna:Math.floor(levels/loads)%signals,decoy:Math.floor(levels/(loads*signals))};
 }
 
+// Old currency converts at ten points per coin. Refund each old v1
+// purchase once, then check the converted amount before migrating a save.
+export function legacyBalance(record){
+ let coins=record.cash??0;
+ if(record.v===1&&Array.isArray(record.owned))for(const id of new Set(record.owned)){
+  if(Number.isInteger(id)&&id>=1&&id<=4)coins+=[0,350,650,900,1200][id];
+ }
+ return coins*10;
+}
+
 // A fallback for display is not evidence that it is safe to replace the
 // original record. Old object saves may omit fields added in later versions.
 export function readableSave(record){
@@ -63,6 +73,7 @@ export function readableSave(record){
   const value=record[key];
   if(!Number.isSafeInteger(value)||value<lo||value>hi)return false;
  }
+ if(record.v<3&&!Number.isSafeInteger(legacyBalance(record)))return false;
  for(const key of ['guide','zoom','sound','pit']){
   if(Object.hasOwn(record,key)&&typeof record[key]!=='boolean')return false;
  }

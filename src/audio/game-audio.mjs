@@ -147,8 +147,13 @@ export function spokenLine(sound,line,fx,id,offset=0){
  const level=line.kind==='stare'?.62:line.feeling==='angry'?.98:line.feeling==='scream'?.93:.78;
  sound.play(line.customVoice||'say-'+line.key,{...fx,rate,offset:offset*rate,level});
 }
+const customCue=name=>/^(?:order-|car-|bike-|wheel-|taunt-|cue-|scene-|dispatch$|haunt$|zap$)/.test(name);
 export function createGameAudio(){
  let ctx,mute=true,master;const buffers=new Map(),playingSources=new Set(),loading=new Map();let generation=0;
+ // Keep recent dialogue and vehicle clips separate from the permanent
+ // footsteps, effects and result music. The order is based on requests,
+ // not network completion, so a slow old take cannot evict a new one.
+ const recent=new Set();
  function stop(){
   generation++;for(const node of playingSources){try{node.stop()}catch{}}
   playingSources.clear();
@@ -158,6 +163,7 @@ export function createGameAudio(){
   const url=new URL('../../assets/sound/'+name+'.wav',import.meta.url);
   const task=fetch(url).then(r=>{if(!r.ok)throw new Error('audio missing');return r.arrayBuffer()})
    .then(b=>ctx.decodeAudioData(b)).then(buffer=>{
+    if(customCue(name)&&!recent.has(name))return;
     if(name.startsWith('say-')){
      // Keep only the current line for pause/resume. An earlier request may
      // finish after a new scene has begun.
@@ -170,8 +176,12 @@ export function createGameAudio(){
  }
  function prepareCue(name){
   if(!ctx||mute)return;
-  if(buffers.size>52){
-   for(const k of buffers.keys())if((k.startsWith('cue-')||k.startsWith('taunt-'))&&k!==name)buffers.delete(k);
+  if(customCue(name)){
+   recent.delete(name);recent.add(name);
+   if(recent.size>16){
+    const oldest=recent.values().next().value;
+    recent.delete(oldest);buffers.delete(oldest);
+   }
   }
   load(name);
  }
@@ -202,8 +212,8 @@ export function createGameAudio(){
  function play(name,{inside=false,depth=4,delay=0,rate=1,level=1,pan=0,offset=0,until=Infinity}={}){
   if(!ctx||mute||document.hidden)return false;
   if(name.startsWith('say-'))prepareLine(name.slice(4));
-  const custom= /^(order-|car-|bike-|wheel-)/.test(name)||name.startsWith('taunt-')||name.startsWith('cue-')||name.startsWith('scene-')||['dispatch','haunt','zap'].includes(name);
-  if(custom&&!buffers.has(name))prepareCue(name);
+  const custom=customCue(name);
+  if(custom)prepareCue(name);
   const vocal=custom||name==='patrol'||name.startsWith('terror-')||name.startsWith('reaction-')||name.startsWith('say-');
   if(!buffers.has(name)&&vocal&&loading.has(name)){
    const call=generation,when=(ctx.currentTime||0)+delay;

@@ -15,10 +15,14 @@ function coast(a,plan,src,t){
  const onset=plan.kit===LOVE?.71:.11;
  const f=smooth((t-onset)/.78),roll=1-(1-Math.min(1,Math.max(0,t-onset)/.79))**2;
  const park=plan.ghostRoute==='remount'||plan.kit===PATROL;
- const sign=Math.cos(b.yaw)>0?-1:1;
- const shift=moving*(b.motor?.49:.66)*roll;
- // Let the rider plant a boot on the porch side before the vehicle leans.
- b.x+=shift*(.79+.29*Math.sin(b.yaw));b.z+=shift*(.4*Math.cos(b.yaw)-.73);
+ // Roll along the wheel heading, including the left lane. Deflect a
+ // little away from the dismount, perpendicular to the forward roll.
+ // Loading the carrier while parked can tip the bike but cannot propel it.
+ const dx=Math.sin(b.yaw),dz=Math.cos(b.yaw);
+ const side=dz+dx,sign=side<0?1:-1;
+ const shift=smooth((a.local-6.45)/.44)*(b.motor?.49:.66)*roll;
+ const skid=.34*side*shift*f;
+ b.x+=shift*dx+skid*dz;b.z+=shift*dz-skid*dx;
  b.yaw+=sign*.21*f*moving;b.travel=(b.travel||0)+shift;
  b.lean=lerp(b.lean||0,sign*(b.motor?(park?.19:.65):park?.13:1.43),f*moving);
  b.dip=(b.motor?.048:.022)*Math.sin(Math.PI*roll);

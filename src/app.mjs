@@ -28,7 +28,7 @@ const $=id=>document.getElementById(id), ui=Object.fromEntries(['scene','visit',
 let displayLost=false;
 const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorLayer),sounds=createGameAudio();
 ui.devilLayers=scene.devilLayers;
-const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage;
+const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage,reportBalance;
 let adRequested=false;
 let acting=0,streetLead=0,pitUsed=false;
 let heckle,talk=null,foley=[],spray=null,visualClock=0;
@@ -63,7 +63,7 @@ function setModal(type,label,title,body,actions){
  ui.dialog.scrollTop=scroll;
 }
 function closeModal(){
- reportGarage=null;
+ reportGarage=reportBalance=null;
  disposeAd?.();disposeAd=undefined;
  ui.dialogTitle.className='';
  if(modalType==='share'){sharing?.dispose();sharing=null}
@@ -377,7 +377,9 @@ function summary(){
  });
  const {credit,repeated,restored,atLimit,capped}=result,grade=rank(total),next=nextGrade(total);
  const notice=restored?L.restored:atLimit?L.dayLimit:'';
- const earnings=[row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
+ const wallet=row(L.balance,n(data.cash)+' pt');
+ reportBalance=wallet.children[1];
+ const earnings=[row(L.earned,'+'+n(credit)+' pt','plus'),wallet,row(L.best,n(data.bestV2)+' pt')];
  const paymentNote=repeated?L.collected:capped?L.cap:'';
  if(grade===DEVIL_RANK||grade===GHOST_RANK){
   const stamp=specialResult(grade,L.today,n(total));
@@ -420,6 +422,8 @@ function summary(){
  showReport(body,grade);
 }
 function refreshReportGarage(save){
+ // A purchase in another tab changes the wallet, not the day's earnings.
+ reportBalance.textContent=n(save.cash)+' pt';
  // Read the same next prices as the garage. A capped level has no price.
  // Signal indices start at 0 while the displayed level starts at 1.
  const gear=save.load+1,signal=save.antenna+1;
