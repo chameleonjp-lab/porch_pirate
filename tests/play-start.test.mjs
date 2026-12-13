@@ -125,3 +125,40 @@ test('a new start during an in-flight durable handoff is not lost behind the old
   assert.deepEqual(handed,[['porch_pirate',first],['porch_pirate',second]]);
   assert.equal(journal.size,0);
 });
+
+test('a start made while both stores are blocked reaches the recovered collector with its original time and id',async()=>{
+ const env=makeEnv(origin+'/porch_pirate/'),calls=[];
+ const id='6cd33333-4709-40e0-8194-269707890ed0';
+ env.crypto={randomUUID:()=>id};
+ let now=Date.parse('2026-12-12T14:59:59Z'),online=false;
+ env.Date={now:()=>now};
+ env.localStorage={getItem(){throw Error('denied')}};
+ const backup={list:async()=>{throw Error('blocked')},save:async()=>false};
+ const start=makeStartCounter(env,async()=>{
+  if(!online)throw Error('offline');
+  return {recordPlayStart:(slug,row)=>{calls.push([slug,row]);return true}};
+ },backup);
+ const original=now;
+ start();await tick();
+ assert.equal(calls.length,0);
+ now+=2000;online=true;
+ env.dispatchEvent(new Event('online'));await tick();
+ env.dispatchEvent(new Event('pageshow'));await tick();
+ assert.deepEqual(calls,[['porch_pirate',{id,startedAt:original}]]);
+});
+
+test('denied database and local storage getters never break recovery or duplicate the start',async()=>{
+ const env=makeEnv(origin+'/porch_pirate/'),calls=[];
+ for(const name of ['localStorage','indexedDB']){
+  Object.defineProperty(env,name,{get(){throw new Error('storage access blocked')}});
+ }
+ let online=false;
+ const begin=makeStartCounter(env,async()=>{
+  if(!online)throw Error('offline');
+  return {recordPlayStart:(_,row)=>{calls.push(row);return true}};
+ });
+ begin();await tick();
+ online=true;env.dispatchEvent(new Event('online'));await tick();
+ env.dispatchEvent(new Event('pageshow'));await tick();
+ assert.equal(calls.length,1);
+});

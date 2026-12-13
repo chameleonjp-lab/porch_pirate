@@ -35,16 +35,34 @@ export function doorState(a,plan,t,normal){
  }
  return doors;
 }
-const keys=['hips','chest','shoulder','head','look','forward'];
+const keys=['hips','chest','shoulder','head'];
 const joints=['hands','elbows','shoulders','feet','knees','kneeStarts'];
-export function blend(a,b,u){
+const glance=p=>angle(p.yaw,Math.atan2(p.look[0],p.look[2]));
+const horizontal=p=>Math.hypot(p.look[0],p.look[2]);
+export function blend(a,b,u,turnVia,gaze){
  if(u===1)return b;
  for(const k of keys)a[k]=mix(a[k],b[k],u);
  for(const k of joints)a[k]=a[k].map((v,i)=>mix(v,b[k][i],u));
- for(const k of ['footYaw','footPitch'])a[k]=a[k].map((v,i)=>v+angle(v,b[k][i])*u);
+ // At a reversing door or a tight curb, the moving target can pass
+ // through the opposite bearing. Keep one turning arc for hips and boots.
+ const delta=(x,y)=>turnVia==null?angle(x,y):angle(x,turnVia)+angle(turnVia,y);
+ a.footYaw=a.footYaw.map((v,i)=>v+delta(v,b.footYaw[i])*u);
+ a.footPitch=a.footPitch.map((v,i)=>v+angle(v,b.footPitch[i])*u);
  for(const k of ['handGrips','gestures'])a[k]=a[k].map((v,i)=>lerp(v,b[k][i],u));
  for(const k of ['sitting','rest','faint','prone','grip','pelvisPitch','run','walk','hipTurn','twist','weight','crouch'])a[k]=lerp(a[k]||0,b[k]||0,u);
- a.yaw+=angle(a.yaw,b.yaw)*u;
+ const yaw=gaze==='boarding'?lerp(a.yaw,b.yaw,u):a.yaw+delta(a.yaw,b.yaw)*u;
+ if(turnVia!=null||gaze){
+  // Opposing gaze vectors can cancel midway and snap the neck.
+  // Follow the torso's turn and interpolate the gaze relative to it.
+  const bearing=yaw+lerp(glance(a),glance(b),u);
+  const r=lerp(horizontal(a),horizontal(b),u);
+  a.look=[r*Math.sin(bearing),lerp(a.look[1],b.look[1],u),r*Math.cos(bearing)];
+  a.forward=[Math.sin(yaw),0,Math.cos(yaw)];
+ }else{
+  a.look=mix(a.look,b.look,u);
+  a.forward=mix(a.forward,b.forward,u);
+ }
+ a.yaw=yaw;
  a.expression.open=lerp(a.expression.open,b.expression.open,u);
  a.expression.blink=lerp(a.expression.blink,b.expression.blink,u);
  return a;
@@ -137,11 +155,14 @@ function witness(a,plan,t,carrier,reduced){
  const side=!exit&&z>.28&&(a.route===0||a.route===2)?-1:1;
  const X=x+side*(radius*(1-Math.cos(corner))+Math.max(0,dist-kerb-radius*Math.PI/2));
  const Z=z-along-radius*Math.sin(corner);
- const turn=smooth((t-from+.08)/.43),heading=Math.PI-side*corner;
+ const turn=hauntedDrive(plan)?0:smooth((t-from+.08)/.43),heading=Math.PI-side*corner;
  const startYaw=Math.atan2(carrier.hips[0]-x,carrier.hips[2]-z);
  // Start a pit escape facing the street. Bend along the kerb without
  // recomputing a shortest turn from the tumbling companion on each frame.
- const yaw=pit?Math.PI-side*corner*turn:startYaw+angle(startYaw,heading)*turn;
+ // A witness at the door already stands on the curb. Turn directly
+ // toward the exit instead of tracking the tiny bend beneath one shoe.
+ const yaw=pit?Math.PI-side*corner*turn:
+  exit?lerp(startYaw,side*Math.PI/2,turn):startYaw+angle(startYaw,heading)*turn;
  const q=travelPose(X,Z,yaw,u+1.03);
  if(u>0)followRoute(q,{distance:dist,at:curbPath(x,z,side,kerb,radius),heading,pace:.99});
  const pace=smooth(u/.33),flinch=smooth((t-.12)/.27)*(1-turn);
@@ -189,7 +210,9 @@ export function releaseBox(q,start,a,plan,t){
  box.visible=local<release;
  for(let i=0;i<2;i++){
   const grip=offset(box.center,box.yaw,(i*2-1)*.197,-.018,0);
-  q.hands[i]=mix(grip,q.hands[i],i?after:smooth((local-.04)/.23));
+  // A hand may be on the handlebar or already raised after a fall.
+  // Reach back for the carton instead of snapping straight to its grip.
+  q.hands[i]=mix(q.hands[i],grip,smooth(local/.115)*(1-(i?after:smooth((local-.04)/.23))));
   q.handGrips[i]*=1-(i?after:smooth((local-.04)/.23));
  }
  return q;
@@ -221,7 +244,7 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
   if(pit&&time<=plan.exit.peerLead+plan.exit.peerSpan)return before;
   const other=witness(a,plan,t,carrier,reduced);
   const f=smooth(t/.31);
-  q=blend(before,other,f);
+  q=blend(before,other,f,null,'witness');
   if(k===SQUAD&&t>5.32){
    const action=raw(onFoot,outside,stage,time,reduced,true);
    q=blend(q,action,smooth((t-5.32)/.72));
@@ -233,7 +256,21 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
   const when=exitAt(a,k,peer),step=smooth((t-when-.62)/(k===PATROL?.83:.49));
   if(step<1){
    const seatedPose=leaveCar(a,plan,t,peer,reduced);
-   const pose=blend(seatedPose,q,step);
+   // Boarding may still be in progress. Enter the reaction from the
+   // exact seat/door pose displayed at the trigger, in world coordinates.
+   if(t<.245){
+    const from=peer?partnerPose(a):before;
+    if(a.inCar)movePose(from,carX(a,t)-VIEW.lane[0]);
+    // leaveCar already expresses the turn relative to this boarding pose.
+    blend(seatedPose,from,1-smooth(t/.245),null,'boarding');
+   }
+   if(!peer&&!a.inCar&&(k===LOVE||k===DEVIL)&&t<.37){
+    const box=seatedPose.parcel,v=smooth(t/.37);
+    box.center=mix(held.center,box.center,v);
+    box.yaw=held.yaw+angle(held.yaw,box.yaw)*v;
+    box.roll=held.roll*(1-v);box.tilt=held.tilt*(1-v);
+   }
+   const pose=blend(seatedPose,q,step,k===GHOST&&!peer&&a.inCar&&!haunt?-Math.PI/2:null);
    for(const key of ['dispatch','shock','fear','rideStart','streamerSeed','streamerOrigin','concern'])pose[key]=q[key];
    q=pose;
   }

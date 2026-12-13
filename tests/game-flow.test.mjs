@@ -531,11 +531,16 @@ test('a report follows other tabs without repeating a payout or changing the sco
  raw=JSON.stringify({v:3,day:2,load:2,cash:0,sound:false});
  window.dispatchEvent(new Event('storage'));
  assert.equal(garage.className,'');
+ checkEarnings('+0 pt','0 pt');
  assert.equal(garage.attr['aria-description'],'');
- raw=JSON.stringify({v:3,day:2,load:2,cash:1300,sound:false});
+ raw=JSON.stringify({v:3,day:3,load:2,cash:1300,bestV2:6187,sound:false});
  doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
  assert.equal(garage.className,'canLevelUp');
  assert.equal(garage.attr['aria-description'],'通信 Lv 2');
+ checkEarnings('+0 pt','1,300 pt');
+ const report=get('dialogBody').children;
+ assert.equal(report.find(e=>e.children[0]?.textContent==='自己ベスト').children[1].textContent,'6,187 pt');
+ assert.equal(report[2].textContent,'次の玄関は「山あいのロッジ」です。');
  assert.equal(writes.length,before);
  assert.equal(get('dialogEyebrow').textContent,label);
  modalButton('次の日の準備へ').click();
@@ -857,6 +862,56 @@ test('return from browser history refreshes balance, available purchases and inv
  assert.match(get('dialogBody').children[0].textContent,/520/);
  assert.equal(starts,before);
  modalButton('閉じる').click();
+});
+
+test('the score and controls stay still between transitions, while the meter matches every frame',async()=>{
+ await auditHome({day:1,owned:[0],cash:7400});
+ const ids=['cash','score','trigger','visit','day','phaseBadge','hint'];
+ let writes=0;
+ for(const id of ids){
+  const el=get(id);let text=el.textContent;
+  Object.defineProperty(el,'textContent',{configurable:true,get:()=>text,set:value=>{writes++;text=value}});
+ }
+ try{
+  get('begin').click();
+  step(7,()=>{
+   if(!currentActor)return false;
+   assert.equal(get('signal').value,currentActor.signal);
+   assert.equal(get('trigger').disabled,!currentActor.active);
+   return false;
+  });
+  assert.ok(writes<=100,'stable HUD writes in 420 frames: '+writes);
+ }finally{
+  for(const id of ids){
+   const el=get(id),v=el.textContent;
+   delete el.textContent;el.textContent=v;
+  }
+ }
+});
+
+test('a successful storage retry clears the warning on the current report without a second credit',async()=>{
+ await auditHome({day:12,cash:7600,owned:[0,5]});
+ choose('kit',5);
+ const write=localStorage.setItem;
+ try{
+  localStorage.setItem=()=>{throw Error('quota')};
+  get('begin').click();
+  assert.ok(step(18,()=>!get('trigger').disabled));get('trigger').click();
+  assert.ok(step(75,()=>get('dialog').open));
+  const visibleWarning=()=>get('dialogBody').children.some(e=>!e.hidden&&e.textContent.includes('端末に保存できませんでした'));
+  assert.equal(visibleWarning(),true);
+  assert.equal(fromJSON(raw).cash,7600);
+  localStorage.setItem=write;
+  const before=writes.length;
+  for(let i=0;i<2;i++)window.dispatchEvent(new Event('pageshow'));
+  assert.equal(writes.length,before+1);
+  assert.equal(fromJSON(raw).cash,17600);
+  checkEarnings('+10,000 pt','17,600 pt');
+  assert.equal(visibleWarning(),false);
+ }finally{
+  localStorage.setItem=write;
+  modalButton('次の日の準備へ')?.click();
+ }
 });
 
 test('the report refreshes a changed balance and next porch, without paying twice or replacing today’s score',async()=>{

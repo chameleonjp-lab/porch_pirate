@@ -50,12 +50,15 @@ function board(a,plan,t,peer,from,wait,blend){
  const runFor=Math.min(end-begin,Math.max(.52,len/2.64));
  const u=Math.min(1,Math.max(0,(t-begin)/runFor));
  const f=u<.15?u*u/.255:u>.85?1-(1-u)**2/.255:(u-.075)/.85;
- const yaw=heading+angle(heading,Math.PI)*smooth((f-.8)/.2);
+ // A rider already beside the door has a short approach. Give that
+ // turn at least a half second even if the walk itself takes only .52 s.
+ const turn=Math.max(.5,runFor*.23);
+ const yaw=heading+angle(heading,Math.PI)*smooth((t-begin-runFor+turn)/turn);
  const walk=travelPose(x+dx*f,z+dz*f,yaw,t-begin,true,{u:f,length:len,heading,pace:.56});
  const pull=smooth((t-end+.45)/.41);
  walk.hands[0]=mix(walk.hands[0],offset(walk.shoulder,yaw,-.25,-.14,.45),pull);
  walk.parcel.visible=false;
- if(t<begin+.32)return blend(wait,walk,smooth((t-begin)/.32));
+ if(t<begin+.32)return blend(wait,walk,smooth((t-begin)/.32),heading);
  const v=t-end,slide=smooth((v-.12)/.86);
  const step=walk.feet.map((p,i)=>mix(p,seat.feet[i],smooth((v-i*.32)/.63)));
  const p=blend(walk,seat,slide);
@@ -88,7 +91,7 @@ export function ghostPassenger(a,plan,t,before,awake,q,blend){
    const run=travelPose(X,Z,yaw,u,false,{distance,at,pace:.98});
    run.hands[1]=offset(run.shoulder,yaw,.17,.06+.091*Math.sin(u*11),.53);
    run.gestures[1]=1;run.expression.open=.83;
-   q=blend(q,run,smooth(u/.29));q.runningAfter=true;
+   q=blend(q,run,smooth(u/.42),Math.PI);q.runningAfter=true;
   }
  }else if(a.inCar){
   q=blend(before,inSeat(a,plan,t,false),smooth((t-7.88)/.9));

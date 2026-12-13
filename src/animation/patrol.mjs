@@ -36,7 +36,10 @@ function base(p,a,plan,t,peer){
 export function surrender(p,a,plan,t,reduced,peer=false){
  const spot=base(p,a,plan,t,peer);
  const {x,z,ground,side}=spot;
- const leave=plan.pitCenter?smooth((t-.94)/.94):smooth((t-.22)/1.04),shock=smooth((t-.18)/.17)*(1-smooth((t-.43)/.7));
+ // Keep the original bearing through the climb's initial turn. Rotating
+ // toward the officer at the same time can reverse the shortest arc by
+ // half a turn in one frame. The latest handoff finishes before 1.45 s.
+ const leave=plan.pitCenter?smooth((t-1.45)/.43):smooth((t-.22)/1.04),shock=smooth((t-.18)/.17)*(1-smooth((t-.43)/.7));
  const lift=smooth((t-2.23)/.81),cover=smooth((t-3.02)/.62);
  const kneel=smooth((t-3.73)/.87),lay=smooth((t-4.48)/1.06),flat=smooth((t-4.95)/.61);
  const yaw=p.yaw+angle(p.yaw,side*.91)*leave;

@@ -3,7 +3,7 @@ import {LOVE} from './love.mjs';
 import {ribbonLitter} from './ribbons.mjs';
 import {DEVIL,DEVIL_RANK,DEVIL_SCORE,DEVIL_TITLE,devilAvailable} from './devil.mjs';
 import {COLOR_COST,colors,hasColor,tintable} from './palette.mjs';
-import {unpack,MAX_BALANCE,MAX_DAY,MAX_SCORE} from '../save/save-format.mjs';
+import {unpack,legacyBalance,MAX_BALANCE,MAX_DAY,MAX_SCORE} from '../save/save-format.mjs';
 import {samplePose} from '../animation/pickup.mjs';
 import {simulate,randomStream} from './paint-contact.mjs';
 import {TYPES,isRider} from './cast.mjs';
@@ -264,12 +264,9 @@ export function fromJSON(s){
    }
    if(Array.isArray(d.owned))x.owned=kitIds.filter(i=>!i||d.owned.includes(i)&&available(d.owned,i)&&(i!==GHOST||d.owned.includes(PATROL))&&(i!==DEVIL||devilAvailable(x.day)));
   }else{
-   // Old G rewards were one tenth of the daily score. Preserve purchasing
-   // power, earned levels and hardware. v2's freely available kits were not purchases.
-   if(d.v===1&&Array.isArray(d.owned))for(const id of new Set(d.owned)){
-    if(Number.isInteger(id)&&id>=1&&id<=4)x.cash+=[0,350,650,900,1200][id];
-   }
-   x.cash=Math.min(MAX_BALANCE,x.cash*10);x.load=Math.min(5,x.day)+x.antenna;
+   x.cash=legacyBalance({...d,cash:x.cash});
+   if(!Number.isSafeInteger(x.cash))return initial();
+   x.load=Math.min(5,x.day)+x.antenna;
   }
   return x;
  }catch{return initial()}

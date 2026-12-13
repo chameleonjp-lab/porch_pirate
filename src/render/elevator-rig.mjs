@@ -16,7 +16,9 @@ const pos=b=>b.getWorldPosition(v());
 const Xaxis=v(1),Y=v(0,1,0),Z=v(0,0,1);
 const qu=()=>new T.Quaternion();
 const unit=(q)=>q.normalize();
-const qWorld=(bone,q)=>{bone.quaternion.copy(bone.parent.getWorldQuaternion(qu()).invert().multiply(q));bone.updateWorldMatrix(false,true);};
+// World position/quaternion queries refresh the required parent chain.
+// Defer the full traversal of clothing, face and fingers until pose end.
+const qWorld=(bone,q)=>{bone.quaternion.copy(bone.parent.getWorldQuaternion(qu()).invert().multiply(q));};
 const pointTo=(bone,child,to)=>{
  const a=pos(bone), axis=unit(pos(child).sub(a)), delta=unit(to.clone().sub(a));
  if(axis.lengthSq()<.01||delta.lengthSq()<.01)return;
@@ -106,7 +108,6 @@ export function createElevatorRig(source,color){
   root.quaternion.copy(pelvis);root.position.set(...p.hips).sub(origin.clone().applyQuaternion(pelvis));
   // Seat/stand offset preserves the original rig proportions (no length changes).
   root.position.y-=p.crouch*.055;
-  root.updateMatrixWorld(true);
   const lean=v().fromArray(p.shoulder).sub(v().fromArray(p.hips)).normalize();
   const afterSpine=pos(bone.Spine).add(lean);
   pointTo(bone.Spine,bone.Ribcage,afterSpine);
@@ -154,7 +155,7 @@ export function createElevatorRig(source,color){
    const vertical=Math.sqrt(Math.max(.001,radius*radius-horizontal*horizontal));
    settle=Math.max(settle,(a.y-f.y-vertical)*support);
   }
-  if(settle>0){root.position.y-=Math.min(.185,settle)*(1-(p.prone||0));root.updateMatrixWorld(true);}
+  if(settle>0)root.position.y-=Math.min(.185,settle)*(1-(p.prone||0));
   for(let i=0;i<2;i++){
    const s=i===0?'r':'l';
    const footTarget=v().fromArray(p.feet[i]);
