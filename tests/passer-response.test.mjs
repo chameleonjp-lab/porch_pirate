@@ -11,7 +11,7 @@ import {impactContext,actorsAt,passerAt} from '../src/game/play-rules.mjs';
 import {incident,accept,freeze,remaining,updateWindow,credit} from '../src/game/passer-response.mjs';
 import {performanceFor,burstInPit} from '../src/animation/performance.mjs';
 import {windowStart} from '../src/render/excavation.mjs';
-import {beginResponse,responseFrame} from '../src/animation/passer-response.mjs';
+import {beginResponse,responseFrame,responseStep} from '../src/animation/passer-response.mjs';
 import {languages,setLanguage} from '../src/i18n/index.mjs';
 import {passerLabel} from '../src/i18n/passer.mjs';
 
@@ -109,9 +109,19 @@ test('both meshes: contact stays on the head, both hands cover it, then one stay
     assert.ok(pan.root.position.distanceTo(passer.bone.Hand_r.getWorldPosition(new Vector3()))<.099);
     if(args[4]==='duck'&&late<1)assert.ok(w.hips[1]<.72);
     const fist=pan.root.getObjectByName('Closed right hand');
-    for(const dt of [-.51,-.25,0,.20,.4,.85]){
+    for(const dt of [-.8,-.77,-.75,-.73,-.7,-.51,-.25,0,.20,.4,.46,.51,.55,.6,.68,.85]){
      const f=at(b.hit+dt);
      actor.pose(f.thief);pan.aim(f.walker,actor);passer.pose(f.walker);pan.update(passer,f.walker);
+     // Distance to a cylinder enclosing the bowl, measured from the
+     // centre of each head. Exclude only the deliberate contact interval.
+     const clearance=rig=>{
+      const center=rig.bone.Head.getWorldPosition(new Vector3());
+      center.y+=.055;
+      const v=pan.root.worldToLocal(center);
+      return Math.hypot(Math.max(0,Math.hypot(v.x,v.z-.359)-.18),Math.max(0,Math.abs(v.y-.01)-.043));
+     };
+     assert.ok(clearance(passer)>.13,'bowl must clear the temple during the lift');
+     if(dt>=.20)assert.ok(clearance(actor)>.13,'bowl cannot hit the head again');
      const wrist=pan.root.worldToLocal(passer.bone.Hand_r.getWorldPosition(new Vector3()));
      assert.ok(wrist.z<-.025,'wrist remains on the loop side of the fingers');
      if(!dt)assert.ok(wrist.y>0,'right hand stays over the handle at contact');
@@ -216,4 +226,24 @@ test('a leftward escape keeps the visible hand at the head after the far hand dr
   assert.equal(posed,1);
   assert.ok(thief.hands[1][2]>thief.head[2]);
  }
+});
+
+test('a slow refresh presents the exact impact pose once without shifting the input deadline',()=>{
+ const {a,c,plan}=visit(...cases[0]);
+ const b=c.action=beginResponse(c,a,plan,c.at+.38);
+ for(const fps of [8,12,15,24,30,60,120]){
+  let t=b.now,contacts=0;
+  while(t<b.hit+.21){
+   const step=responseStep(b,t,1/fps);
+   assert.ok(step>0&&step<=1/fps);
+   t+=step;
+   if(t===b.hit){
+    contacts++;
+    assert.equal(responseFrame(c,a,plan,t).age,0);
+   }
+  }
+  assert.equal(contacts,1);
+ }
+ assert.equal(responseStep(null,.6,.125),.125);
+ assert.equal(c.left,2000);
 });

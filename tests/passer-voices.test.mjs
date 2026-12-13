@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {nextPasser,passerVoices,preparePasser,playPasser,passerCue} from '../src/audio/passer.mjs';
+import {victimCry,nextPasser,passerVoices,preparePasser,playPasser,passerCue} from '../src/audio/passer.mjs';
 import {languages,setLanguage} from '../src/i18n/index.mjs';
 import {mouth} from '../src/audio/passer-mouth.mjs';
 import {createGameAudio} from '../src/audio/game-audio.mjs';
@@ -95,4 +95,18 @@ test('misses, muted visits and retries do not consume unplayed voice variants',(
  assert.equal(heard.shout.length,4);
  assert.equal(new Set(heard.shout).size,4);
  for(const i of [0,4])assert.equal(new Set(heard.scream.slice(i,i+4)).size,4);
+});
+
+test('restoring sound just after the clang retains the cry without replaying it over the comment',()=>{
+ for(const key of ['f1','m3']){
+  const calls=[],audio={play:(clip,args)=>calls.push({clip,...args})};
+  for(const age of [-.1,0,.035,.055,.213,1.03,2])victimCry(audio,{key},age);
+  assert.equal(calls.length,4);
+  assert.ok(calls.every(c=>c.clip==='reaction-'+key[0]+'3'));
+  assert.equal(calls[0].delay,.055);
+  assert.ok(Math.abs(calls[1].delay-.02)<1e-6);
+  assert.equal(calls[2].delay,0);
+  assert.equal(calls[2].offset,0);
+  assert.ok(Math.abs(calls[3].offset-.158)<1e-6);
+ }
 });

@@ -43,3 +43,12 @@ export function playPasser(audio,c,t,resume=false){
  const played=audio.play(cue.name,{level:cue.group==='shout'?.97:.85,pan,offset:cue.age,depth:3.5});
  if(played!==false)c.voices.find(v=>v.name===cue.name).started=true;
 }
+
+// A pause can cancel the scheduled cry in the brief gap after the clang.
+// On return, wait out the rest of that gap or continue at the voiced offset.
+export function victimCry(audio,plan,age){
+ if(!(age>=0&&age<1.03))return;
+ audio.play('reaction-'+plan.key[0]+'3',{
+  level:1.05,delay:Math.max(0,.055-age),offset:Math.max(0,age-.055)
+ });
+}

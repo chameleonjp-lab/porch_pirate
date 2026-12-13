@@ -66,6 +66,12 @@ function poseArm(arm,hand,yaw,side,grip,reach,rest=0,pan=null){
   const pole=v(-.72-.32*lift,-1+1.43*lift,-.47-.23*lift).applyQuaternion(yaw);
   pole.addScaledVector(dir,-dir.dot(pole)).normalize();
   bend.lerp(pole,Math.max(pan.raised,lift)).normalize();
+  if(pan.retract){
+   // Guide the elbow out as the wrist drops past the shoulder.
+   const back=v().fromArray(pan.axis).negate().add(v(-.42,0,0).applyQuaternion(yaw));
+   back.addScaledVector(dir,-dir.dot(back));
+   bend.lerp(back.multiplyScalar(1.5),pan.retract*.86).normalize();
+  }
  }
  const hinge=dir.clone().cross(bend).normalize();
  const x=(l1*l1-l2*l2+d*d)/(2*d);

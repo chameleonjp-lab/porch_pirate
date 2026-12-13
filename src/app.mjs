@@ -1,6 +1,6 @@
-import {nextPasser,preparePasser,playPasser} from './audio/passer.mjs';
+import {nextPasser,preparePasser,playPasser,victimCry} from './audio/passer.mjs';
 import {incident,updateWindow,remaining,freeze,accept,credit,BONUS,WINDOW_MS} from './game/passer-response.mjs';
-import {beginResponse,responseFrame} from './animation/passer-response.mjs';
+import {beginResponse,responseFrame,responseStep} from './animation/passer-response.mjs';
 import {passerLabel} from './i18n/passer.mjs';
 import {responseView} from './ui/passer-focus.mjs';
 import {preloadEnding,playEnding} from './ui/ending.mjs';
@@ -432,7 +432,7 @@ function tickCounter(){
   if(age>=0&&credit(outcomes.at(-1))){
    sounds.stop();
    sounds.clang?.();
-   sounds.play('reaction-'+talk.key[0]+'3',{level:1.05,delay:.055});
+   victimCry(sounds,talk,age);
    warn(passerLabel()+' +'+n(BONUS)+' pt');
    paintUI(actorsNow());
   }
@@ -579,8 +579,7 @@ function resume(){
   playPasser(sounds,chance,acting,true);
  }
  if(phase==='resolve'&&chance?.action){
-  const age=acting-chance.action.hit;
-  if(age>=.055&&age<1.1)sounds.play('reaction-'+talk.key[0]+'3',{offset:age-.055,level:1.05});
+  victimCry(sounds,talk,acting-chance.action.hit);
   return;
  }
  if(phase==='resolve'&&talk)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0),true);
@@ -663,7 +662,8 @@ function frame(ms){
  frameId=null;
  if(paused||phase==='home'||phase==='summary')return;
  let sampled;
- const dt=Math.min(phase==='resolve'?.125:.08,Math.max(0,(ms-frameTime)/1000));frameTime=ms;
+ const delta=Math.min(phase==='resolve'?.125:.08,Math.max(0,(ms-frameTime)/1000));frameTime=ms;
+ const dt=phase==='resolve'?responseStep(chance?.action,acting,delta):delta;
  if(!paused&&!document.hidden){
   visualClock+=dt*1000;
   if(phase==='play'){
@@ -804,6 +804,7 @@ ui.sound.addEventListener('click',()=>{
  if(sound&&!paused&&phase==='resolve'&&chance){
   preparePasser(sounds,chance.voices);
   playPasser(sounds,chance,acting,true);
+  if(chance.action)victimCry(sounds,talk,acting-chance.action.hit);
  }
  if(sound&&selected===DEVIL&&phase!=='home')sounds.prepareTerror();
 });

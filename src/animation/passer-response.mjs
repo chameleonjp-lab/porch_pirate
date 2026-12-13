@@ -157,8 +157,10 @@ function attacker(c,b,t,subject,reduced){
  }
  const draw=ease(t-b.now,0,.26);
  const ready=offset(p.shoulder,p.yaw,-.325,-.34+.055*p.beats,.22);
+ // Lift clear of the temple before turning the bowl in toward the ear.
+ const outside=Math.sin(pi*wind);
  const high=offset(p.shoulder,p.yaw,-.516,.181,-.078);
- p.hands[0]=mix(p.hands[0],mix(ready,high,wind),draw);
+ p.hands[0]=mix(p.hands[0],offset(mix(ready,high,wind),p.yaw,-.177*outside,0,.068*outside),draw);
  const balance=offset(p.shoulder,p.yaw,.29+.054*action,-.38+.18*set+.077*action,.17+.24*set+.15*swing*action);
  p.hands[1]=mix(p.hands[1],balance,anger);
  // At contact the renderer adjusts this target against the dressed rig.
@@ -168,13 +170,19 @@ function attacker(c,b,t,subject,reduced){
  const pitch=lerp(lerp(-.56,.98,wind),.63*lift,swing)+.36*Math.sin(pi*swing)-.56*reset;
  // The underside faces forward. The same orientation is retained when
  // viewed edge-on from either side. Only the camera changes in a turntable.
- const across=1.45*set;
+ // After the bounce, lead the pan to the side before lowering it.
+ // In particular a dismounted rider can step toward the passer here.
+ const retract=ease(age,.08,.33)*(1-ease(age,.64+.26*b.low,.43));
+ const crouched=b.low*(1-ease(age,.56,.2));
+ const across=1.45*ease(wind,.43,.57)*(1-swing)-lerp(1.18,.83,crouched)*retract;
  const roll=-Math.atan2(Math.sin(across)*Math.sin(pitch),Math.cos(across));
  const aim=ease(age,-sweep,sweep)*(1-ease(age,.06,.24));
  const axis=face(p.yaw+across,pitch);
  const rest=offset(p.shoulder,p.yaw,-.20,.41-.68*lower+.065*bounce,.46-.13*lift);
- p.hands[0]=offset(mix(p.hands[0],mix(rest,ready,reset),swing),p.yaw,-.044*Math.sin(pi*swing),.278*Math.sin(pi*swing),.072*Math.sin(pi*swing));
- p.pan={axis,aim,swing:swing*action,raised:set,low:lower,pitch,yaw:p.yaw+across,roll,bounce,draw,age};
+ const arc=Math.sin(pi*swing);
+ p.hands[0]=offset(mix(p.hands[0],mix(rest,ready,reset),swing),p.yaw,
+  -.044*arc-.211*retract,.278*arc,.072*arc-lerp(.15,.094,crouched)*retract);
+ p.pan={axis,aim,retract,swing:swing*action,raised:set,low:lower,pitch,yaw:p.yaw+across,roll,bounce,draw,age};
  return p;
 }
 
@@ -258,6 +266,13 @@ function victim(a,plan,b,t,reduced){
  q.parcel.visible=false;
  if(age>=0)guardHead(q,age,b.low,reduced,b.side);
  return q;
+}
+
+// Render the instant of contact at least once, even on a slow display.
+// Do not change the wall-clock two-second input deadline.
+export function responseStep(action,now,delta){
+ if(action&&now<action.hit&&now+delta>action.hit)return action.hit-now;
+ return delta;
 }
 
 function poseFrame(c,a,plan,t,reduced,cross){
