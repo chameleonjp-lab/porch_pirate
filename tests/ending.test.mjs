@@ -1,9 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {statSync} from 'node:fs';
+import {statSync,readFileSync} from 'node:fs';
 import {initial,fromJSON,order} from '../src/game/core.mjs';
 import {GHOST,GHOST_SCORE} from '../src/game/patrol.mjs';
-import {cast,cue} from '../src/game/ending.mjs';
+import {cast,cue,formation,fps,firstTurn,sheetFrames,route,framing,onCamera} from '../src/game/ending.mjs';
+import {CAM,PORCH,VIEW,project,porchFloor} from '../src/render/doorcam.mjs';
 import {looks} from '../src/render/outfits.mjs';
 import {performer} from '../src/render/ending.mjs';
 import {settleDay,progressStore} from '../src/save/progress.mjs';
@@ -60,11 +61,10 @@ test('all 20 thieves face the camera, point, turn, and clear the shot before the
  for(const [i,name] of cast.entries()){
   assert.ok(statSync(new URL('../assets/ending/'+name+'.webp',import.meta.url)).size>8000);
   assert.equal(performer(i,cue.point-.001).frame,0);
-  for(const sec of [.2,1.3,2.9,3.99])assert.ok([3,4].includes(performer(i,cue.point+sec).frame));
-  const exit=performer(i,cue.run+.6);assert.ok(exit.frame>=6&&exit.frame<=15);
+  for(const sec of [.2,1.3,2.9,3.99])assert.ok([4,5].includes(performer(i,cue.point+sec).frame));
+  const exit=performer(i,cue.run+.6);assert.ok(exit.frame>=firstTurn&&exit.frame<sheetFrames(i));
   paths.add(Math.round(exit.feet));
-  const {x,h}=performer(i,cue.burst-.01);
-  assert.ok(x<-.4*h||x>1000+.4*h,name+' still visible');
+  assert.equal(onCamera(performer(i,cue.burst-.01)),false,name+' still visible');
  }
  assert.ok(paths.size>6);
 });
@@ -86,4 +86,67 @@ test('every locale has a shout, tap instruction and home label, with the clear d
  }
  setLanguage('ja');
  assert.equal(endingLines.ja[0],'もう置き配泥棒なんてやってられるか！');
+});
+
+
+test('all running poses use the door lens, floor and depth of the actual yard',()=>{
+ const point=project(VIEW.package,false,0);
+ for(const [i,name] of cast.entries()){
+  const start=performer(i,cue.assembled);
+  assert.ok(start.feet>457&&start.feet<649,name+' must start between road and porch');
+  assert.ok(start.feet<point.y*1000);
+  let previous=start;
+  for(let tick=0;tick<=(cue.burst-cue.run)*60;tick++){
+   const current=performer(i,cue.run+tick/60);
+   const {path,feet,unit,frame}=current;
+   const {x,z,ground}=path;
+   assert.ok(z<PORCH.stepOne&&ground===porchFloor(x,z));
+   assert.ok(Math.hypot(x-VIEW.package[0],z-VIEW.package[2])>1.25);
+   assert.equal(feet,project([x,ground,z],false,0).y*1000);
+   assert.ok(path.depth>=previous.path.depth&&feet<=previous.feet&&unit<=previous.unit);
+   assert.ok(unit>0&&Math.abs(current.top+2.06*unit-feet)<1e-6);
+   if(frame>=firstTurn){
+    const baked=framing(route(i,(frame-firstTurn)/fps));
+    assert.equal(baked.left,current.left);
+    assert.equal(baked.feet,current.feet);
+    if(onCamera(current))assert.ok(frame<sheetFrames(i));
+   }
+   previous=current;
+  }
+ }
+ const rows=[0,8,15].map(i=>performer(i,cue.assembled));
+ assert.ok(rows[0].unit<rows[1].unit&&rows[1].unit<rows[2].unit);
+ assert.ok(rows[0].feet<rows[1].feet&&rows[1].feet<rows[2].feet);
+ assert.equal(formation.length,20);
+ assert.ok(CAM.from[2]>VIEW.package[2]);
+});
+
+test('the escape paths never cross a neighbour or turn towards the parcel',()=>{
+ for(let tick=0;tick<=(cue.burst-cue.run)*60;tick++){
+  const castAt=cast.map((_,i)=>performer(i,cue.run+tick/60).path);
+  for(const [i,a] of castAt.entries())for(const b of castAt.slice(i+1))
+   assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>.65);
+ }
+});
+
+test('every packed pose fits its own sheet with room for filtering and no overlap',()=>{
+ const atlas=JSON.parse(readFileSync(new URL('../assets/ending/frames.json',import.meta.url)));
+ assert.deepEqual(Object.keys(atlas),cast);
+ let pixels=0;
+ for(const [i,id] of cast.entries()){
+  const {w,h,width,height,rects}=atlas[id];
+  pixels+=width*height;
+  assert.equal(rects.length,sheetFrames(i));
+  const file=readFileSync(new URL('../assets/ending/'+id+'.webp',import.meta.url));
+  assert.equal(file.toString('ascii',12,16),'VP8X');
+  assert.equal(file.readUIntLE(24,3)+1,width);
+  assert.equal(file.readUIntLE(27,3)+1,height);
+  for(const [f,[x,y,a,b,dx,dy]] of rects.entries()){
+   assert.ok(x>0&&y>0&&a>0&&b>0&&x+a<width&&y+b<height);
+   assert.ok(dx>=0&&dy>=0&&dx+a<=w&&dy+b<=h);
+   for(const [u,v,c,d] of rects.slice(0,f))
+    assert.ok(x+a+1<u||u+c+1<x||y+b+1<v||v+d+1<y);
+  }
+ }
+ assert.ok(pixels*4<48*1024*1024);
 });

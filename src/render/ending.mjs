@@ -1,4 +1,6 @@
-import {lineup,cast,clamp,smooth,exitAngle,cue} from '../game/ending.mjs';
+import {drawPorchPlate} from './location.mjs';
+export {performer} from '../game/ending.mjs';
+import {cast,clamp,smooth,performer,sheetFrames,onCamera,cue} from '../game/ending.mjs';
 import {VIEW,project,lensOffsets} from './doorcam.mjs';
 import {randomStream} from '../game/paint-contact.mjs';
 
@@ -15,11 +17,21 @@ export async function endingArt(site){
   });
  }
  await Promise.all([
+  fetch(new URL('../../assets/ending/frames.json',import.meta.url)).then(async response=>{
+   if(!response.ok)throw Error('Missing frame layout');
+   map.frames=await response.json();
+  }),
   load('yard','art/'+locations[site]+'.webp'),
   load('cover','art/'+(site?'cover-'+site:'camera-frame')+'.webp'),
   load('title','art/wordmark.svg?v=2'),
-  ...[...cast,'box'].map(key=>load(key,'ending/'+key+'.webp'))
+  ...[...cast,'box'].map(key=>load(key,'ending/'+key+'.webp?v=2'))
  ]);
+ for(const [i,name] of cast.entries()){
+  const {width,height,rects}=map.frames[name];
+  if(map[name].naturalWidth!==width||map[name].naturalHeight!==height||rects.length!==sheetFrames(i)){
+   throw Error('Inconsistent artwork: '+name);
+  }
+ }
  return map;
 }
 function surface(width,height=width){
@@ -52,43 +64,48 @@ function letterDrops(){
  return {targets,layer:layer.canvas};
 }
 
-// In each row the outside runners go first. They accelerate outwards
-// along progressively diverging paths, leaving the parcel untouched.
-export function performer(i,time){
- const row=i<8?0:i<15?1:2,col=i-[0,8,15][row],count=lineup[row].length;
- const angle=exitAngle(i);
- const position=col-(count-1)/2;
- const elapsed=time-cue.run-.056*(count/2-Math.abs(position));
- const run=Math.max(0,elapsed-.08),travel=run*run/(run+.18);
- const dx=Math.sin(angle)*travel*(560+Math.abs(position)*62);
- const dz=Math.cos(angle)*travel;
- const x=500+position*[106,129,182][row]+dx;
- const feet=[484,617,770][row]+(dz<0?dz*75/(1-dz):dz*352);
- const h=[351,388,448][row]*(dz<0?1/(1-dz*.6):1+dz*.53)*(1+.026*Math.sin(i*5));
- let frame=0;
- if(elapsed>=.08)frame=6+(Math.floor(run*19+i)%10);
- else if(elapsed>=0)frame=5;
- else if(time>=cue.point){
-  const t=time-cue.point;
-  frame=t<.085?1:t<.172?2:(Math.sin(t*29+i*.71)>.04?3:4);
+// The same calibrated yard, curb and pillar outlines as normal gameplay.
+// Actors never run through the front posts or out onto the wooden deck.
+function yardLayers(image,site){
+ const yard=surface(1000),posts=surface(1000);
+ const edges=drawPorchPlate(yard,image,site,1000);
+ posts.beginPath();
+ for(const [start,...points] of edges){
+  posts.moveTo(...start);
+  for(const p of points)posts.lineTo(...p);
+  posts.closePath();
  }
- return {x,feet,h,frame};
+ posts.clip();posts.drawImage(yard.canvas,0,0);
+ return {yard:yard.canvas,posts:posts.canvas};
 }
 function drawCast(g,art,t){
+ // Painter's order is stable across rows. Within a row, the person who
+ // has run farther towards the road can pass behind their neighbour.
+ const visible=[];
  for(const [i,name] of cast.entries()){
-  const {x,feet,h,frame}=performer(i,t);
-  if(h<=0||x<-.4*h||x>1000+.4*h)continue;
-  ellipse(g,x+h*.03,feet-h*.066,h*.19,h*.032,'#041b2b60');
-  ellipse(g,x,feet-h*.063,h*.14,h*.017,'#17191d80');
-  g.drawImage(art[name],frame%4*160,(frame>>2)*200,160,200,x-.4*h,feet-h,h*.8,h);
+  const rect=performer(i,t);
+  if(onCamera(rect)&&rect.frame<art.frames[name].rects.length)visible.push({...rect,name});
+ }
+ visible.sort((a,b)=>b.path.depth-a.path.depth);
+ for(const {x,feet,unit} of visible){
+  g.save();g.translate(x,feet);g.scale(.44*unit,.091*unit);
+  const shade=g.createRadialGradient(0,0,0,0,0,1);
+  shade.addColorStop(0,'#0a07106e');shade.addColorStop(1,'#0a071000');
+  g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore();
+ }
+ for(const {name,frame,left,top,w,h} of visible){
+  const sheet=art.frames[name],sx=w/sheet.w,sy=h/sheet.h;
+  const [u,v,width,height,dx,dy]=sheet.rects[frame];
+  g.drawImage(art[name],u,v,width,height,left+dx*sx,top+dy*sy,width*sx,height*sy);
  }
 }
 export function endingRenderer(canvas,art,site,reduced){
  const g=canvas.getContext('2d');
+ const {yard,posts}=yardLayers(art.yard,site);
  const {x,y}=project(VIEW.package,false,lensOffsets[site]);
  const bx=1000*x,by=1000*y;
  const random=randomStream(8843),{targets,layer}=letterDrops();
- const magnification=reduced?1:1.24;
+ const magnification=reduced?1.24:1.46;
  const ox=500+(bx-500)*magnification,oy=500+(by-500)*magnification;
  // Group nearby splashes into irregular pools and short gravity streaks.
  const pools=Array.from({length:113},()=>({
@@ -155,13 +172,14 @@ export function endingRenderer(canvas,art,site,reduced){
   g.fillStyle='#000';g.fillRect(0,0,1000,1000);
   if(time<cue.light)return;
   const light=smooth((time-cue.light)/(cue.assembled-cue.light));
-  const zoom=reduced?1:1+.24*smooth((time-cue.run-1.5)/1.2);
+  const zoom=reduced?magnification:1.24+.22*smooth((time-cue.run-1.65)/1.2);
   g.save();g.translate(500,500);g.scale(zoom,zoom);g.translate(-500,-500);
-  g.drawImage(art.yard,0,0,1000,1000);
+  g.drawImage(yard,0,0);
   if(time<cue.burst){
    drawCast(g,art,time);
-   ellipse(g,bx+6,by+52,95,21,'#23180fa1');
-   g.drawImage(art.box,bx-88,by-88,176,176);
+   g.drawImage(posts,0,0);
+   ellipse(g,bx,by+48,59,8,'#21130552');
+   g.drawImage(art.box,bx-86,by-86,172,172);
   }
   g.restore();
   const dark=smooth((time-cue.gather)/2);
