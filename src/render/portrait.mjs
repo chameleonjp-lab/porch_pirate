@@ -69,6 +69,10 @@ function complexion(f){
   wash(k*31,37,22,8,f.mature?'#59332732':'#58344119');
   wash(k*9.5,-4.4,4.8,2.1,'#30090ccb');
   wash(k*15,0,4.7,6,'#8443334d');
+  wash(k*11,16,8,20,'#72362728');
+  wash(k*34,58,25,8,'#642e2330');
+  wash(k*60,-8,17,30,'#8b46331e');
+  wash(k*20,-14,6,13,f.mature?'#743a302b':'#81342713');
   wash(k*57,46,9,11,f.mature?'#613b322a':'#753f3314');
   if(f.mature)for(let line=0;line<3;line++){
    g.lineWidth=.44;g.strokeStyle='#552d2526';g.beginPath();g.moveTo(k*52,44-line*1.2);
@@ -127,28 +131,35 @@ export function shapeSkin(o,id,skin){
   const cheek=bell((abs-46)/24)*bell((y0-18)/22)*front;
   const cheekHollow=bell((abs-56)/20)*bell((y0+12)/21)*front;
   const chin=bell((y0+61)/18)*bell(x0/29)*front;
+  const angle=bell((y0+47)/26)*smooth((abs-30)/33)*smooth((z0+6)/48);
   const jaw=bell((y0+41)/36)*smooth((z0+17)/56)*smooth((abs-17)/27);
   const neck=smooth((-y0-52)/35)*(1-smooth((-y0-104)/51));
   // Keep the original mouth seam inside the narrowest moving lip span.
   // Its old corners otherwise show through the cheeks during a shout.
   const seam=smooth((z0-55)/20)*bell((y0+31)/8)*(1-smooth((abs-21)/17));
-  const x=x0*(1-.39*seam+(f.width-1)*bell((y0-29)/83)+(f.jaw-1)*.68*jaw+
+  const x=x0*(1-.39*seam+(f.width-1)*bell((y0-29)/83)+(f.jaw-1)*.58*jaw-.037*angle+
     (f.heavy?.054:0)*bell((y0+5)/56)-neck*(f.woman?.21:.11)-.085*bell((y0+123)/19));
   const u=Math.abs(x),y=y0+chin*f.chin*800;
   const orbital=bell((u-32)/24)*bell((y-47)/15)*front;
-  const nose=bell(x/13)*bell((y-7)/20)*front;
+  const nose=bell(x/(f.heavy?14.8:f.woman?11.2:13))*bell((y-7)/20)*front;
+  const bridge=bell(x/9.4)*bell((y-25)/22)*front;
+  const tip=bell(x/8.4)*bell((y-4.8)/6)*front;
   const wing=bell((u-12)/6)*bell(y/7)*front;
   const nostril=bell((u-9)/4.4)*bell((y+4.7)/2.5)*front;
   const philtrum=bell(x/3.5)*bell((y+13)/6)*front;
   // Soften the protruding dental arch, bring out the cheek planes and
   // keep the bridge and nasal wings distinct under a profile light.
   let z=z0+(.53*f.volume*1000+1)*cheek-(f.heavy?1.7:3.6)*cheekHollow+
-   (f.bridge*640+3.1)*nose+3.1*wing-2.7*nostril-1.6*philtrum+3*chin;
+   (f.bridge*525+2.7)*nose+2.2*tip+(3.7+f.bridge*230)*bridge+
+   (f.heavy?3.3:2.7)*wing-2.1*nostril-1.2*philtrum+3.7*chin;
   const mask=smooth((u-6)/8)*(1-smooth((u-53)/14))*smooth((y-20)/15)*
    (1-smooth((y-74)/13))*smooth((z0-27)/28);
   z=blend(z,orbitalDepth(u,y),mask);
   const zone=(1-smooth((u-27)/13))*smooth((y+65)/17)*(1-smooth((y+17)/11))*smooth((z0-32)/28);
   z=blend(z,lipDepth(x),zone);
+  // Roll the chin into the lower lip. Keep the centre of the moving
+  // mouth unobstructed when the jaw drops.
+  z+=front*(1.38*bell((y+61)/8)-1.28*bell((y+48)/6))*bell(u/21);
   const lower=smooth((-y-23)/24)*smooth((z0-6)/60);
   const corner=bell((u-26)/17)*bell((y+30)/17)*front;
   if(drop)drop.setXYZ(i,0,-.0135*lower,-.0038*lower);
@@ -170,14 +181,16 @@ export function shapeSkin(o,id,skin){
   const grain=noise(i,13)-.5;
   // Diffuse shadow where the jaw turns underneath the chin.
   const underChin=bell((y+72)/14)*smooth((z0-24)/32);
-  const ao=(1-.23*orbital)*(1-.56*nostril)*(1-.072*philtrum)*
+  const ear=smooth((u-75)/12)*bell((y-23)/19)*bell((z0-6)/15);
+  const temple=bell((u-69)/15)*bell((y-54)/26)*front;
+  const ao=(1-.30*ear)*(1-.13*temple)*(1-.23*orbital)*(1-.56*nostril)*(1-.072*philtrum)*
    (1-.13*bell((y+48)/4.8)*bell(u/24)*front)*(1-.08*cheekHollow)*(1-.18*underChin);
-  const warmth=cheek*.074+wing*.055+nose*.052;
-  const jawline=-48+.026*(Math.min(u,55)-10)**2+(f.bearded?9:0);
+  const warmth=cheek*.074+wing*.055+nose*.052+ear*.11;
+  const jawline=-48+.021*(Math.min(u,59)-10)**2+(f.bearded?9:0);
   const hairline=smooth((jawline-y)/(f.bearded?12:21))*smooth((-y+4)/19);
   const philtrumHair=bell((y+16+.007*u*u)/6)*bell((u-6)/20);
-  const beard=f.stubble?smooth((z0+9)/47)*smooth((y+82)/14)*
-   Math.max(hairline,(f.bearded||f.silver?1:.63)*philtrumHair)*((f.bearded?.94:.60)+grain*.105):0;
+  const beard=f.stubble?smooth((z0+12)/59)*smooth((y+82)/14)*
+   Math.max(hairline,(f.bearded||f.silver?1:.63)*philtrumHair)*((f.bearded?.88:.46)+grain*.12):0;
   const colorScale=(v,b)=>blend(1,v/b,.36)*ao*(1+grain*.026);
   c.setXYZ(i,
    blend(tint.r*colorScale(c.getX(i),base.r)*(1+warmth),hair.r,beard),

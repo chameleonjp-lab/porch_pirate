@@ -3,7 +3,7 @@ import {leanWithVehicle} from './rider-fit.mjs';
 import {TYPES} from '../game/cast.mjs';
 import {fluorescent} from '../game/palette.mjs';
 import {foldedHood} from './hood.mjs';
-import {shapeSkin,isWoman,isFull} from './portrait.mjs';
+import {shapeSkin,isWoman,isFull,faceProfile} from './portrait.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 import {createElevatorRig} from './elevator-rig.mjs';
 import {noise} from './realism.mjs';
@@ -60,8 +60,32 @@ function accessory(parent){
  }
  return {put,bulb,box,cord,lock,eyewear};
 }
+// One continuous strap. Fit the sides to the jaw width, then carry the
+// bottom with the jaw morph. The two attachments stay inside the shell.
+function chinStrap(parent,id,color){
+ const f=faceProfile(id);
+ const width=(f.jaw-1)*30+(f.heavy?3:0)+(f.width-1)*42;
+ const cheek=(f.width-1)*66+(f.heavy?4.4:0);
+ const drop=f.chin*420;
+ const side=[
+  [99,68,5],[80+cheek,30,20],[74+cheek+width*.2,6,31],[67+width,-22,42],
+  [54+width*.86,-43,52],[36+width*.43,-61+drop*.4,61],[20+width*.2,-72+drop,65]
+ ];
+ const points=[...side,[0,-79+drop,66],...side.slice().reverse().map(([x,y,z])=>[-x,y,z])];
+ const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p).multiplyScalar(.001)));
+ const geometry=new T.TubeGeometry(curve,44,.0046,8,false);
+ const p=geometry.attributes.position,delta=new T.BufferAttribute(new Float32Array(p.count*3),3);
+ for(let i=0;i<p.count;i++){
+  const weight=T.MathUtils.smoothstep(-p.getY(i),.014,.076);
+  delta.setXYZ(i,0,-.0135*weight,-.0038*weight);
+ }
+ geometry.morphTargetsRelative=true;
+ geometry.morphAttributes.position=[delta];
+ const m=new T.Mesh(geometry,new T.MeshStandardMaterial({color,roughness:.84}));
+ m.name='Chin strap';parent.add(m);
+}
 function headwear(parent,id,look,route){
- if(styleHead(id,look,accessory(parent),route))return;
+ if(styleHead(id,look,{...accessory(parent),strap:color=>chinStrap(parent,id,color)},route))return;
  const [, ,cap,trim,hat]=look,{put,bulb,box,cord,lock}=accessory(parent);
  const helmet=hat==='helmet';
  if(id==='runner'){
@@ -204,15 +228,7 @@ function headwear(parent,id,look,route){
    const stripe=cord(path,.004,trim);
    stripe.rotation.x=-.105;stripe.position.set(0,.012,-.005);stripe.scale.y=.985;
   }
-  for(const k of [-1,1]){
-   const strap=[[k*.099,.067,-.024],[k*.075,-.039,.023],[k*.035,-.071,.052]];
-   if(id!=='patrol'){
-    strap[1]=[k*.068,-.03,.023];
-    strap[2]=[k*.029,-.066,.056];
-    strap.push([0,-.075,.061]);
-   }
-   cord(strap,.006,cap);
-  }
+  chinStrap(parent,id,cap);
  }else{
   const brim=bulb(cap,id==='duo'?-.053:0,.085,.109,.10,.008,.085);brim.rotation.x=.10;
   if(id==='duo'){
@@ -490,6 +506,7 @@ export function dress(source,id,color=0,route=id){
  rig.face=head;
  const gear=new T.Group();gear.name='Headwear';head.add(gear);
  headwear(gear,id,look,route);
+ const strap=gear.getObjectByName('Chin strap');
  const pony=head.getObjectByName('Ponytail');
  const jacket=mount(bone.Chest);
  outerwear(jacket,id,look,bag);
@@ -517,6 +534,7 @@ export function dress(source,id,color=0,route=id){
   if(hood)hood.scale.z=1-(id==='cautious'?.11:.15)*pressure;
   if(bag)jacket.scale.z=1-.25*pressure;
   move(p,id!=='patrol');emote(p);
+  if(strap)strap.morphTargetInfluences[0]=T.MathUtils.clamp(p.expression?.open||0,0,1);
   if(id!=='patrol')leanWithVehicle(root,p.board,p.steer);
  };
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});

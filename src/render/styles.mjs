@@ -2,7 +2,7 @@ import {isRider,TYPES} from '../game/cast.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 
 // All pieces are in head space. Keep the lower lip and eyes free to move.
-export function styleHead(id,look,{put,bulb,cord,lock,eyewear},route){
+export function styleHead(id,look,{put,bulb,cord,lock,eyewear,strap},route){
  const [cloth,pants,cap,trim]=look;
  const sides=[-1,1],tau=Math.PI*2;
  function crown(profile,color,depth,gloss=.85){
@@ -20,8 +20,8 @@ export function styleHead(id,look,{put,bulb,cord,lock,eyewear},route){
   for(const k of sides){
    bulb(cap,k*.102,.033,-.027,.024,.054,.074,.34);
    bulb(trim,k*.124,.037,-.007,.006,.016,.016,.32);
-   cord([[k*.104,.016,-.013],[k*.083,-.037,.024],[k*.054,-.071,.062],[0,-.079,.074]],.007,pants);
   }
+  strap(pants);
   if(id==='retro')glasses();
   return true;
  }
@@ -129,7 +129,6 @@ export function styleHead(id,look,{put,bulb,cord,lock,eyewear},route){
    if(full){
     shield.cord([[k*.111,.005,-.011],[k*.096,-.031,.073],[k*.061,-.046,.126],[0,-.044,.14]],.027,cap);
    }else{
-    cord([[k*.099,.01,.006],[k*.078,-.046,.043],[k*.038,-.074,.079],[0,-.078,.083]],.007,pants);
     braid(k);
    }
   }
@@ -137,7 +136,10 @@ export function styleHead(id,look,{put,bulb,cord,lock,eyewear},route){
    const visor=shield.bulb(glass,0,.028,.063,.126,.068,.095,.13);visor.rotation.x=-.12;
    shield.cord([[-.103,.047,.118],[-.055,.057,.149],[.028,.058,.155],[.086,.049,.133]],.0024,'#7da1b3');
    for(const x of [-.019,0,.019])shield.bulb(glass,x,-.05,.166,.005,.01,.003);
-  }else bulb(trim,0,.099,.119,.118,.009,.083).rotation.x=-.06;
+  }else{
+   strap(pants);
+   bulb(trim,0,.099,.119,.118,.009,.083).rotation.x=-.06;
+  }
  }else return false;
  return true;
 }
