@@ -374,32 +374,31 @@ function summary(){
  data=progress.update(prev=>{
   result=settleDay(prev,day.n,total,data);return result.data;
  });
- const {credit,repeated,restored,atLimit}=result,grade=rank(total),next=nextGrade(total);
+ const {credit,repeated,restored,atLimit,capped}=result,grade=rank(total),next=nextGrade(total);
  const notice=restored?L.restored:atLimit?L.dayLimit:'';
+ const earnings=[row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
+ const paymentNote=repeated?L.collected:capped?L.cap:'';
  if(grade===DEVIL_RANK||grade===GHOST_RANK){
   const stamp=specialResult(grade,L.today,n(total));
   const body=[stamp];
   sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
   if(sharing)body.push(sharing.area);
   if(grade===DEVIL_RANK)body.push(paragraph(L.fixedNote));
-  body.push(row(L.change,n(credit)+' pt','loss'),row(L.balance,n(data.cash)+' pt'),
-   row(L.best,n(data.bestV2)+' pt'));
+  body.push(...earnings);
   if(notice)body.push(paragraph(notice));
-  else if(repeated)body.push(paragraph(L.settled));
-  else if(credit>total)body.push(paragraph(L.floor));
+  else if(paymentNote)body.push(paragraph(paymentNote));
   if(progress.warning)body.push(paragraph(progress.warning));
   showReport(body,grade);return;
  }
  const debut={4:L.vehicles[0],7:L.vehicles[1],10:L.vehicles[2],12:L.vehicles[3],15:L.vehicles[4],20:L.vehicles[5]}[data.day];
- const body=[row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),row(L.earned,'+'+n(credit)+' pt','plus'),row(L.balance,n(data.cash)+' pt'),row(L.best,n(data.bestV2)+' pt')];
+ const body=[row(L.today,n(total)+' pt'),row(next?fmt(L.nextRank,{rank:next.rank,n:n(next.min-total)}):L.topRank,grade,'plus'),...earnings];
  if(!notice)body.unshift(paragraph(fmt(L.next,{place:L.locations[daySpec(data.day).location]})+(debut?' '+fmt(L.debut,{vehicle:debut}):'')));
  sharing=shareReport(ui,photo.take(),day.n,n(total),grade);
  body.unshift(ui.dialogActions);
  if(sharing)body.unshift(sharing.area);
  if(!repeated&&day.n===DEVIL_DAY-1&&data.day===DEVIL_DAY)body.unshift(paragraph(L.cleared));
  if(notice)body.unshift(paragraph(notice));
- else if(repeated)body.push(paragraph(L.collected));
- else if(credit<total)body.push(paragraph(L.cap));
+ else if(paymentNote)body.push(paragraph(paymentNote));
  if(progress.warning)body.push(paragraph(progress.warning));
  for(const r of outcomes){
   const d=document.createElement('details');d.className='items';const k=document.createElement('summary');k.textContent=periodLabel(day.events[r.event].period)+'　'+resultLabel(r.title)+' ／ '+n(r.score)+'\u00a0pt';d.append(k);

@@ -29,13 +29,13 @@ test('a haunted day and another tab buying four kits retain all purchases, and s
   for(const id of path)shop.update(state=>order(state,'kit',id));
   assert.equal(sameRun(start,fromJSON(raw)),true);
   assert.equal(fromJSON(raw).cash,25000);
-  for(const expected of [-20000,0])game.update(prev=>{
+  for(const expected of [20000,0])game.update(prev=>{
    const result=settleDay(prev,20,-20000,start);
    assert.equal(result.credit,expected);
    return result.data;
   });
   const next=shop.read();
-  assert.equal(next.cash,5000);assert.equal(next.day,21);
+  assert.equal(next.cash,45000);assert.equal(next.day,21);
   assert.deepEqual(next.owned,[0,6,7,8,9]);
  }
 });
