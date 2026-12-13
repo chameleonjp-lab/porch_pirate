@@ -39,7 +39,7 @@ const keys=['hips','chest','shoulder','head'];
 const joints=['hands','elbows','shoulders','feet','knees','kneeStarts'];
 const glance=p=>angle(p.yaw,Math.atan2(p.look[0],p.look[2]));
 const horizontal=p=>Math.hypot(p.look[0],p.look[2]);
-export function blend(a,b,u,turnVia,unwrapped=false){
+export function blend(a,b,u,turnVia,gaze){
  if(u===1)return b;
  for(const k of keys)a[k]=mix(a[k],b[k],u);
  for(const k of joints)a[k]=a[k].map((v,i)=>mix(v,b[k][i],u));
@@ -50,8 +50,8 @@ export function blend(a,b,u,turnVia,unwrapped=false){
  a.footPitch=a.footPitch.map((v,i)=>v+angle(v,b.footPitch[i])*u);
  for(const k of ['handGrips','gestures'])a[k]=a[k].map((v,i)=>lerp(v,b[k][i],u));
  for(const k of ['sitting','rest','faint','prone','grip','pelvisPitch','run','walk','hipTurn','twist','weight','crouch'])a[k]=lerp(a[k]||0,b[k]||0,u);
- const yaw=unwrapped?lerp(a.yaw,b.yaw,u):a.yaw+delta(a.yaw,b.yaw)*u;
- if(turnVia!=null||unwrapped){
+ const yaw=gaze==='boarding'?lerp(a.yaw,b.yaw,u):a.yaw+delta(a.yaw,b.yaw)*u;
+ if(turnVia!=null||gaze){
   // Opposing gaze vectors can cancel midway and snap the neck.
   // Follow the torso's turn and interpolate the gaze relative to it.
   const bearing=yaw+lerp(glance(a),glance(b),u);
@@ -244,7 +244,7 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
   if(pit&&time<=plan.exit.peerLead+plan.exit.peerSpan)return before;
   const other=witness(a,plan,t,carrier,reduced);
   const f=smooth(t/.31);
-  q=blend(before,other,f);
+  q=blend(before,other,f,null,'witness');
   if(k===SQUAD&&t>5.32){
    const action=raw(onFoot,outside,stage,time,reduced,true);
    q=blend(q,action,smooth((t-5.32)/.72));
@@ -262,7 +262,7 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
     const from=peer?partnerPose(a):before;
     if(a.inCar)movePose(from,carX(a,t)-VIEW.lane[0]);
     // leaveCar already expresses the turn relative to this boarding pose.
-    blend(seatedPose,from,1-smooth(t/.245),null,true);
+    blend(seatedPose,from,1-smooth(t/.245),null,'boarding');
    }
    if(!peer&&!a.inCar&&(k===LOVE||k===DEVIL)&&t<.37){
     const box=seatedPose.parcel,v=smooth(t/.37);

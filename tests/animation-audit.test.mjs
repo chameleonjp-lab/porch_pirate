@@ -139,3 +139,22 @@ test('the passenger keeps looking along the turn while getting out or chasing th
   }
  }
 });
+
+test('a witness on foot can turn to the carrier without losing the direction of the face',()=>{
+ for(const id of cars)for(const route of [0,1,2,3,4]){
+  for(const sec of [.75,1.34]){
+   const a=actorAt(id,TYPES[id].grab+sec,4,0,route,9);
+   for(const kit of [5,6,8,9]){
+    const b=performanceFor(a,{kit,ghostRoute:'chase'});
+    let last;
+    for(let i=0;i<20;i++){
+     const p=peer(a,b,i/60),yaw=Math.atan2(p.look[0],p.look[2]);
+     const key=[id,route,sec,kit,i];
+     if(i)assert.ok(Math.abs(angle(last,yaw))<.48,key);
+     assert.ok(Math.hypot(p.look[0],p.look[2])>.8,key);
+     last=yaw;
+    }
+   }
+  }
+ }
+});
