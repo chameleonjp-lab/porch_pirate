@@ -1,5 +1,5 @@
 import {CAM,project} from '../render/doorcam.mjs';
-import {lerp,smooth} from '../animation/stride.mjs';
+import {lerp,mix,smooth} from '../animation/stride.mjs';
 import {sensorSize} from './viewport.mjs';
 
 // The whole scene, including wet ground, vehicles and particles, follows
@@ -7,14 +7,21 @@ import {sensorSize} from './viewport.mjs';
 function framing(ui,frame,view,zoom,reduced){
  if(!frame?.thief)return view;
  ui.reaction.hidden=true;
- const {walker,thief,elapsed,runAge}=frame;
+ const {walker,thief,elapsed,runAge,marks,age}=frame;
  const width=ui.scene.clientWidth,height=ui.scene.clientHeight;
  if(!(width&&height))return view;
  const lens=view?.lensZoom??zoom,size=sensorSize(width,height,zoom);
- const hero=walker.head,depart=Math.min(1,Math.max(0,(runAge-.73)/1.31));
- const head=thief.head.map((x,i)=>lerp(x,hero[i],smooth(depart)));
- const pts=[hero,head,[hero[0],hero[1]+.81,hero[2]],...walker.feet,
-  ...thief.feet.map(pt=>pt.map((x,i)=>lerp(x,walker.feet[0][i],smooth(depart))))].map(p=>project(p,lens)).filter(Boolean);
+ // Ease onto a fixed two-person shot before the swing. Reframe when
+ // the thief gets up, keeping the same scene transform for all layers.
+ const hold=marks?smooth((age+.75)/.34)*(1-smooth((age-.23)/.42)):0;
+ const hero=hold?mix(walker.head,marks.walker,hold):walker.head;
+ const other=hold?mix(thief.head,marks.thief,hold):thief.head;
+ const depart=smooth((runAge-.73)/1.31);
+ const head=mix(other,hero,depart);
+ const raised=hold?mix(hero,marks.raised,hold):hero;
+ const rebound=hold&&marks.rebound?mix(head,marks.rebound,hold):head;
+ const pts=[hero,head,raised,rebound,[hero[0],hero[1]+.81,hero[2]],...walker.feet,
+  ...thief.feet.map(pt=>mix(pt,walker.feet[0],depart))].map(p=>project(p,lens)).filter(Boolean);
  if(!pts.length)return view;
  const bounds=k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))];
  const [x0,x1]=bounds('x'),[y0,y1]=bounds('y');

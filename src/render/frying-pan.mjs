@@ -51,7 +51,10 @@ export function makePan(){
   const pan=walker.pan;
   if(!pan.aim){target.set(0,0,0);return}
   target.copy(crown(thiefRig));
-  target.y+=.024+.19*pan.bounce;
+  // Keep the remaining arc above the posed head as the grip lines up.
+  target.y+=.024+pan.clearance;
+  target.x-=Math.sin(walker.yaw)*pan.retreat;
+  target.z-=Math.cos(walker.yaw)*pan.retreat;
   axis.fromArray(pan.axis);
   target.addScaledVector(axis,-reach);
   walker.hands[0]=mix(walker.hands[0],target.toArray(),pan.aim);

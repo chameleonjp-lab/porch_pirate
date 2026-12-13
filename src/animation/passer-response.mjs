@@ -6,7 +6,7 @@ import {act} from './performance.mjs';
 import {samplePose,bystanderPose,movePose} from './pickup.mjs';
 import {TYPES,isRider} from '../game/cast.mjs';
 import {carTravel} from '../game/core.mjs';
-import {OWN_CAR,VIEW} from '../render/doorcam.mjs';
+import {OWN_CAR,VIEW,porchFloor} from '../render/doorcam.mjs';
 import {insidePit} from '../render/excavation.mjs';
 
 const pi=Math.PI;
@@ -88,9 +88,13 @@ export function beginResponse(c,a,plan,now,reduced=false){
  // A rider who stepped off beside a wheel must clear it before turning
  // across the lane. This path also defines each foot placement.
  const detour=obstacle?curbPath(x,z,side,p.board.motor?1.23:.77,.82):null;
- // Leave the bicycle where it stopped. The person and the dropped carton
- // now have independent world transforms.
- return {now,hold,step,hit,run,goal,yaw,side,length,heading,approach,low,x,z,lane,away,
+ const sweep=lerp(.165,.215,low);
+ // Frame the two marks once. The camera should not counteract the flinch.
+ const walker=[goal[0],porchFloor(goal[0],goal[2])+1.65-.16*low,goal[2]];
+ // Leave room on both sides for the wind-up and the immediate rebound.
+ const marks={walker,thief:settled.head,raised:offset(walker,yaw,-.34,.32,-.47),
+  rebound:offset(settled.head,yaw,0,.26,.19)};
+ return {now,hold,step,hit,run,goal,yaw,side,length,heading,approach,low,x,z,lane,away,sweep,marks,
   start:hit-.83-approach,finish:run+2.39+(detour ? .52 : 0),board:p.board,detour,target};
 }
 
@@ -128,23 +132,30 @@ function attacker(c,b,t,subject,reduced){
  const next=travelPose(tip[0],tip[2],yaw,t,b.length<1.1,{length:b.length,u:f,heading:b.heading,finish:b.yaw,at,pace:.50});
  const p=blend(wait,next,turn,undefined,true);
  const anger=ease(t-b.now,0,.17);
- const plant=ease(age,-.99,.40),lower=b.low*ease(age,-.56,.56)*(1-ease(age,.18,.56));
- const wind=ease(age,-1.06,.43),sweep=b.low>.43 ? .51 : .35;
- const swing=ease(age,-sweep,sweep);
+ // The feet settle first. Lead the hand with the hips, then the chest.
+ // Keep a non-zero slope right up to contact. Easing to rest at the
+ // dressed head used to put the prop there several frames before the cue.
+ const plant=ease(age,-.99,.40),lower=b.low*ease(age,-.38,.38)*(1-ease(age,.18,.56));
+ const wind=ease(age,-.91,.44),power=reduced?.36:1;
+ const phase=sat(1+age/b.sweep),swing=phase*phase*(1.55-.55*phase);
+ const drive=ease(age,-b.sweep-.075,b.sweep+.075);
+ const coil=ease(age,-.48,.23)*(1-drive)*power;
+ const follow=ease(age,0,.067)*(1-ease(age,.067,.195))*power*(1-.88*b.low);
  const set=wind*(1-swing);
- const bounce=Math.sin(pi*sat(age/.32))*(reduced?.28:1);
+ const bounce=Math.sin(pi*.5*sat(age/.092))*(1-ease(age,.092,.22));
  const reset=ease(age,.31,.56);
  const action=wind*(1-reset);
- const tilt=.035+.73*lower+.058*action-.104*set;
- const twist=(-.16+.25*swing)*action;
- p.hips[1]-=.426*lower+.046*set;
- p.hips=offset(p.hips,p.yaw,-.043*set,0,-.082*set+.052*action*swing);
+ const tilt=.035+.73*lower+(.058-.104*(1-drive))*action-.11*coil+.092*follow;
+ const twist=(-.16+.25*drive)*action-.20*coil+.13*follow;
+ p.hipTurn+=-.095*coil+.07*follow;
+ p.hips[1]-=.426*lower+.046*set+.026*coil+.032*follow;
+ p.hips=offset(p.hips,p.yaw,-.043*set,0,action*lerp(-.082,.052,drive)-.036*coil+.028*follow);
  p.shoulder=mix(p.shoulder,offset(p.hips,p.yaw,0,.49*Math.cos(tilt),.49*Math.sin(tilt)),plant);
  p.chest=mix(p.hips,p.shoulder,.68);
  p.head=mix(p.head,offset(p.shoulder,p.yaw,0,.209,.105*lower),plant);
  p.twist+=twist;
  p.look=face(p.yaw+sat(turn)*Math.max(-.88,Math.min(.88,angle(p.yaw,facing(p.head,subject.head)))),-.10-.57*lower);
- p.expression={...p.expression,anger,brow:-.012*anger,open:anger*(.28+.49*action),blink:.44*bounce};
+ p.expression={...p.expression,anger,brow:-.012*anger,open:anger*(.28+.49*action),blink:.44*bounce*power};
  p.fist=anger;
  p.shoulders=[-1,1].map(k=>offset(p.shoulder,p.yaw+p.twist,k*.205,0,0));
  for(let i=0;i<2;i++){
@@ -156,15 +167,16 @@ function attacker(c,b,t,subject,reduced){
   p.gestures[i]=Math.max(p.gestures[i],anger);
  }
  const draw=ease(t-b.now,0,.26);
- const ready=offset(p.shoulder,p.yaw,-.325,-.34+.055*p.beats,.22);
+ const ready=offset(p.shoulder,p.yaw,-.325,-.34+.055*p.beats,.018);
  // Lift clear of the temple before turning the bowl in toward the ear.
  const outside=Math.sin(pi*wind);
- const high=offset(p.shoulder,p.yaw,-.516,.181,-.078);
- p.hands[0]=mix(p.hands[0],offset(mix(ready,high,wind),p.yaw,-.177*outside,0,.068*outside),draw);
- const balance=offset(p.shoulder,p.yaw,.29+.054*action,-.38+.18*set+.077*action,.17+.24*set+.15*swing*action);
+ const high=offset(p.shoulder,p.yaw,-.516,.181+.047*coil,-.078-.086*coil);
+ p.hands[0]=mix(p.hands[0],offset(mix(ready,high,wind),p.yaw,-.206*outside,0,-.127*outside),draw);
+ const balance=offset(p.shoulder,p.yaw,.29+.054*action,-.38+.18*set+.077*action+.05*coil,
+  .17+.24*set+.15*swing*action+.09*coil-.21*drive*action*power-.08*follow);
  p.hands[1]=mix(p.hands[1],balance,anger);
  // At contact the renderer adjusts this target against the dressed rig.
- const lift=ease(age,.055,.19)*(1-ease(age,.31,.44));
+ const lift=ease(age,.012,.136+.09*b.low)*(1-ease(age,.31,.44));
  // The bowl is vertical beside the head in the ready pose. Sweep it
  // over the raised wrist before levelling it at the contact frame.
  const pitch=lerp(lerp(-.56,.98,wind),.63*lift,swing)+.36*Math.sin(pi*swing)-.56*reset;
@@ -174,37 +186,50 @@ function attacker(c,b,t,subject,reduced){
  // In particular a dismounted rider can step toward the passer here.
  const retract=ease(age,.08,.33)*(1-ease(age,.64+.26*b.low,.43));
  const crouched=b.low*(1-ease(age,.56,.2));
- const across=1.45*ease(wind,.43,.57)*(1-swing)-lerp(1.18,.83,crouched)*retract;
+ const outward=.69*(1-ease(wind,.155,.42));
+ const across=(1.45*ease(wind,.43,.57)-outward)*(1-swing)-lerp(1.18,.83,crouched)*retract;
  const roll=-Math.atan2(Math.sin(across)*Math.sin(pitch),Math.cos(across));
- const aim=ease(age,-sweep,sweep)*(1-ease(age,.06,.24));
+ const aim=smooth(swing)*(1-ease(age,.076,.20));
+ // Let the prop disengage as a standing character staggers away.
+ const retreat=.093*(1-b.low)*subject.recoil*sat(age/.024);
+ const clearance=(.49+.25*b.low)*(1-swing)+(.16+.10*power)*bounce;
  const axis=face(p.yaw+across,pitch);
  const rest=offset(p.shoulder,p.yaw,-.20,.41-.68*lower+.065*bounce,.46-.13*lift);
  const arc=Math.sin(pi*swing);
  p.hands[0]=offset(mix(p.hands[0],mix(rest,ready,reset),swing),p.yaw,
   -.044*arc-.211*retract,.278*arc,.072*arc-lerp(.15,.094,crouched)*retract);
- p.pan={axis,aim,retract,swing:swing*action,raised:set,low:lower,pitch,yaw:p.yaw+across,roll,bounce,draw,age};
+ p.pan={axis,aim,clearance,retreat,retract,swing:swing*action,raised:set,low:lower,pitch,yaw:p.yaw+across,roll,bounce,draw,age};
  return p;
 }
 
-function guardHead(p,age,low,reduced,side){
- const shock=Math.sin(pi*sat(age/.34))*(reduced?.26:1);
- const guard=ease(age,.035,.23);
+function guardHead(p,age,b,reduced){
+ const {low,side,yaw}=b;
+ // The blink leads the shoulders. Knees give a moment later, with the
+ // feet still planted. A folded visitor recoils sideways above the floor.
+ const power=reduced?.33:1;
+ const blink=ease(age,0,.028)*(1-ease(age,.098,.104));
+ const shock=ease(age,0,.063)*(1-ease(age,.077,.22))*power;
+ const sink=ease(age,.019,.084)*(1-ease(age,.116,.232))*power*(1-low);
+ const guard=ease(age,.049,.19);
  const running=ease(age,.73+.76*low,.35);
  // Both palms land before the turn. Pick the camera-side hand once,
  // so the thief cannot switch hands mid-stride while going around a bike.
  const keep=side>0?0:1;
- const duck=shock*(1-low);
- p.shoulder=offset(p.shoulder,p.yaw,0,-.073*duck,.117*duck);
- p.head=offset(p.head,p.yaw,0,-.103*duck,.144*duck);
+ const away=shock*lerp(.15,.13,low),dip=.142*sink+.029*shock;
+ p.hips=offset(p.hips,yaw,0,-.132*sink,.036*sink+.026*low*shock);
+ p.shoulder=offset(p.shoulder,yaw,0,-dip,away);
+ p.head=offset(p.head,yaw,0,-dip-.037*shock,away*1.21);
+ p.twist+=side*.18*shock;
  p.chest=mix(p.hips,p.shoulder,.68);
- const nod=ease(age,0,.17);
- p.look=mix(p.look,face(p.yaw,-.27-.33*shock),nod);
- p.expression={...p.expression,open:lerp(p.expression.open,(.79+.19*Math.sin(age*29))*(1-.74*ease(age,.93,.52)),nod),blink:Math.max(p.expression.blink,shock),brow:.012*nod,anger:0};
+ const nod=ease(age,0,.066);
+ p.look=mix(p.look,face(p.yaw+side*.24*shock,-.27-.48*shock),nod*lerp(1,ease(age,.12,.32),low));
+ p.expression={...p.expression,open:lerp(p.expression.open,(.79+.19*Math.sin(age*29))*(1-.74*ease(age,.93,.52)),nod),blink:Math.max(p.expression.blink,blink),brow:.012*nod,anger:0};
  p.recoil=shock;p.fist=0;p.point=0;
  for(let i=0;i<2;i++){
   const k=i*2-1,w=guard*(i===keep?1:1-running);
   const aim=offset(p.head,p.yaw,k*.128,.062+.021*i,.077);
-  p.hands[i]=offset(mix(p.hands[i],aim,w),p.yaw,k*.11*Math.sin(pi*w),0,.079*Math.sin(pi*w));
+  const startle=shock*(1-guard);
+  p.hands[i]=offset(mix(p.hands[i],aim,w),p.yaw,k*(.11*Math.sin(pi*w)+.094*startle),.078*startle,.079*Math.sin(pi*w));
   p.handGrips[i]*=1-w;
   p.gestures[i]=lerp(p.gestures[i],1,w);
  }
@@ -264,15 +289,18 @@ function victim(a,plan,b,t,reduced){
  }
  if(b.board)q.board=b.board;
  q.parcel.visible=false;
- if(age>=0)guardHead(q,age,b.low,reduced,b.side);
+ if(age>=0)guardHead(q,age,b,reduced);
  return q;
 }
 
 // Render the instant of contact at least once, even on a slow display.
 // Do not change the wall-clock two-second input deadline.
 export function responseStep(action,now,delta){
- if(action&&now<action.hit&&now+delta>action.hit)return action.hit-now;
- return delta;
+ if(!action||now>=action.hit)return delta;
+ const left=action.hit-now;
+ // Even at 8 fps, show at least one intermediate pose on the arc.
+ if(left>action.sweep*.64&&left-delta<action.sweep*.22)return left-action.sweep*.42;
+ return Math.min(left,delta);
 }
 
 function poseFrame(c,a,plan,t,reduced,cross){
@@ -288,12 +316,11 @@ function poseFrame(c,a,plan,t,reduced,cross){
   const aim=c.target??plan.pitCenter??basePose(a,plan,t,reduced).head;
   return {walker:startled(c,t-c.at,aim,reduced)};
  }
- // Hold the contact pose through a slow display frame, then ease back
- // onto the same timeline. Scoring and sound still use the crossing time.
+ // responseStep already presents the contact frame, even on slow screens.
+ // Let the two characters separate on the very next frame.
  const elapsed=t-b.hit;
- if(elapsed>0&&elapsed<.32)t-=Math.min(.041,elapsed)*(1-ease(elapsed,.06,.26));
  const thief=victim(a,plan,b,t,reduced);
- return {walker:attacker(c,b,t,thief,reduced),thief,age:elapsed,elapsed:t-b.now,
+ return {walker:attacker(c,b,t,thief,reduced),thief,marks:b.marks,age:elapsed,elapsed:t-b.now,
   runAge:t-b.run,door:a.inCar?ease(t,b.hold-.22,.33)*(1-ease(t,b.hold+.84,.40)):0};
 }
 
