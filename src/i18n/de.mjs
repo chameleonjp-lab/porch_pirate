@@ -182,7 +182,7 @@ export default {
   "deducted": "Bereits abgezogen. Pro Besuch bekommst du mindestens null Punkte.",
   "cleared": "Tag 11 geschafft! Den Teufel gibt es jetzt in der Garage für 100.000 Punkte.",
   "collected": "Die Punkte hast du bereits in einem anderen Tab erhalten.",
-  "cap": "Dein Guthaben ist auf eine Milliarde Punkte begrenzt. Dein Ergebnis und dein Rekord bleiben erhalten.",
+  "cap": "Dein Guthaben hat den höchsten exakt speicherbaren Wert erreicht. Ergebnis und Rekord bleiben erhalten.",
   "miss": "Der Dieb war schon außer Reichweite, bevor du das Paket ausgelöst hast.",
   "prepare": "Nächster Tag",
   "goGarage": "In der Garage aufrüsten",

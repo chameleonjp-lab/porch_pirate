@@ -136,6 +136,7 @@ function detect(flight,field,rnd){
    }
    if(car){
     const [u,h,v]=carCoords(car,[x,y,z]);
+    if(car.softTop)mark.carX=u;
     mark.side=v<0?-1:1;mark.along=u/car.length+.5;mark.height=h/car.height;
    }
    return mark;

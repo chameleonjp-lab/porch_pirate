@@ -3,8 +3,14 @@ import {GLTFLoader} from '../../vendor/three/GLTFLoader.js';
 import {clone} from '../../vendor/three/SkeletonUtils.js';
 const modelUrl=new URL('../../assets/models/porch-subject.glb',import.meta.url);
 const lowUrl=new URL('../../assets/models/elevator-subject-low.glb',import.meta.url);
-export const loadElevatorBody=()=>new GLTFLoader().loadAsync(modelUrl.href)
- .catch(()=>new GLTFLoader().loadAsync(lowUrl.href)).then(g=>g.scene);
+export async function loadElevatorBody(software=false){
+ // Both assets have the same skeleton. CPU rendering transforms every
+ // vertex in JavaScript, so start with the compact mesh in that mode.
+ const [primary,backup]=software?[lowUrl,modelUrl]:[modelUrl,lowUrl];
+ const model=await new GLTFLoader().loadAsync(primary.href)
+  .catch(()=>new GLTFLoader().loadAsync(backup.href));
+ return model.scene;
+}
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const pos=b=>b.getWorldPosition(v());
 const Xaxis=v(1),Y=v(0,1,0),Z=v(0,0,1);

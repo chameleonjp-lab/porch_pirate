@@ -182,7 +182,7 @@ export default {
   "deducted": "Puanından düşüldü. Her ziyaret için en az sıfır puan alırsın.",
   "cleared": "11. gün tamamlandı! Şeytan artık garajda, fiyatı 100.000 puan.",
   "collected": "Puanlar diğer sekmede alındı.",
-  "cap": "Bakiyen bir milyar puan sınırına ulaştı. Puanın ve kişisel rekorun değişmedi.",
+  "cap": "Bakiye, tam olarak kaydedilebilen en yüksek değere ulaştı. Puanın ve kişisel rekorun korundu.",
   "miss": "Kutuyu patlatamadan hırsız menzilden çıktı.",
   "prepare": "Sonraki gün",
   "goGarage": "Garajda seviye atla",

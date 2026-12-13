@@ -688,17 +688,18 @@ test('a pit and ghost with a low balance preserve best score and enable the next
  assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
 });
 
-test('special reports show only the points that fit, while the score stays negative',async()=>{
+test('special reports keep the negative score and pay in full across the old one-billion boundary',async()=>{
  for(const [kit,score] of [[5,'-10,000 pt'],[9,'-20,000 pt']]){
   await auditHome({cash:999999999,bestV2:333,owned:[0,5,7,8,9]});
   choose('kit',kit);get('begin').click();
   assert.ok(step(18,()=>!get('trigger').disabled));get('trigger').click();
   assert.ok(step(80,()=>get('dialog').open));
   assert.equal(get('dialogBody').children[0].children[2].textContent,score);
-  checkEarnings('+1 pt','1,000,000,000 pt');
-  assert.ok(get('dialogBody').children.some(e=>e.textContent.includes('所持上限')));
+  const reward=kit===5?10000:20000;
+  checkEarnings(kit===5?'+10,000 pt':'+20,000 pt',kit===5?'1,000,009,999 pt':'1,000,019,999 pt');
+  assert.ok(get('dialogBody').children.every(e=>!e.textContent.includes('所持上限')));
   const saved=fromJSON(raw);
-  assert.equal(saved.cash,1e9);assert.equal(saved.bestV2,333);
+  assert.equal(saved.cash,999999999+reward);assert.equal(saved.bestV2,333);
  }
  modalButton('次の日の準備へ').click();
 });
@@ -828,4 +829,84 @@ test('price-sorted rows still buy the right item once and keep their position as
  }
  assert.equal(balance,0);
  modalButton('閉じる').click();
+});
+
+test('no radio or false 1% while approaching, then show the exact pickup frame even at double speed',async()=>{
+ await auditHome({day:4,owned:[0],antenna:0});
+ get('begin').click();get('speed').click();
+ assert.ok(step(3,()=>currentActor&&currentActor.distance>currentActor.limit));
+ assert.ok(get('trigger').disabled);
+ assert.equal(get('target').hidden,true);
+ assert.equal(get('signal').value,0);
+ assert.equal(get('signalText').textContent,'—');
+ assert.ok(step(6,()=>!get('trigger').disabled));
+ assert.equal(get('target').hidden,false);
+ assert.equal(get('signal').value,currentActor.signal);
+ assert.ok(get('signal').value>0);
+ get('controls').click();modalButton('ホームへ').click();
+});
+
+test('return from browser history refreshes balance, available purchases and inventory without starting another play',async()=>{
+ await auditHome({day:1,owned:[0],cash:4000});
+ get('openShop').click();
+ const before=starts;
+ raw='[4,2,520,0,65]';
+ window.dispatchEvent(new Event('pageshow'));await Promise.resolve();
+ assert.equal(get('cash').textContent,'520 pt');
+ assert.equal(get('kit').children.length,2);
+ assert.match(get('dialogBody').children[0].textContent,/520/);
+ assert.equal(starts,before);
+ modalButton('閉じる').click();
+});
+
+test('the report refreshes a changed balance and next porch, without paying twice or replacing today’s score',async()=>{
+ await auditHome({day:1,cash:9000,owned:[0]});
+ get('begin').click();
+ assert.ok(step(75,()=>get('dialog').open));
+ const before=writes.length,heading=get('dialogEyebrow').textContent;
+ raw='[4,3,6800,1234,64]';
+ window.dispatchEvent(new Event('pageshow'));
+ checkEarnings('+0 pt','6,800 pt');
+ assert.equal(get('dialogBody').children[2].textContent,'次の玄関は「山あいのロッジ」です。');
+ assert.equal(get('dialogEyebrow').textContent,heading);
+ assert.equal(writes.length,before);
+ modalButton('次の日の準備へ').click();
+});
+
+test('background recovery removes the failed write notice with exactly one successful commit',async t=>{
+ await auditHome({day:1,cash:9000,owned:[0]});
+ const original=localStorage.setItem;
+ let blocked=true;
+ t.mock.method(localStorage,'setItem',(key,value)=>{
+  if(blocked)throw Error('no space');
+  original(key,value);
+ });
+ get('begin').click();
+ const before=writes.length;
+ assert.ok(step(75,()=>get('dialog').open));
+ const notice=get('dialogBody').children.find(e=>e.textContent.includes('端末に保存できませんでした'));
+ assert.ok(notice);assert.equal(writes.length,before);
+ blocked=false;
+ window.dispatchEvent(new Event('pagehide'));
+ window.dispatchEvent(new Event('pageshow'));
+ doc.dispatchEvent(new Event('visibilitychange'));
+ assert.equal(writes.length,before+1);
+ assert.equal(notice.hidden,true);
+ assert.equal(fromJSON(raw).day,2);
+ modalButton('次の日の準備へ').click();
+});
+
+test('hidden pages ignore queued starts, restart and resumption until visible',async()=>{
+ await auditHome({day:4,owned:[0]});
+ const before=starts;
+ doc.hidden=true;get('begin').click();
+ assert.equal(starts,before);
+ doc.hidden=false;get('begin').click();step(1);
+ doc.hidden=true;doc.dispatchEvent(new Event('visibilitychange'));
+ modalButton('監視に戻る').click();
+ modalButton('この日を最初から').click();
+ assert.equal(frames.size,0);assert.equal(starts,before+1);
+ doc.hidden=false;doc.dispatchEvent(new Event('visibilitychange'));
+ modalButton('監視に戻る').click();assert.equal(frames.size,1);
+ get('controls').click();modalButton('ホームへ').click();
 });

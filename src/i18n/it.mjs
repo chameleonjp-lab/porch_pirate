@@ -182,7 +182,7 @@ export default {
   "deducted": "Costi già detratti. Il punteggio di ogni visita non scende sotto zero.",
   "cleared": "Giorno 11 completato! Nel garage ora trovi Diavolo a 100.000 pt.",
   "collected": "Punti già riscossi in un’altra scheda.",
-  "cap": "Il saldo ha raggiunto il limite di un miliardo. Punteggio e record restano invariati.",
+  "cap": "Il saldo ha raggiunto il massimo salvabile senza arrotondamenti. Il punteggio e il record sono conservati.",
   "miss": "Il ladro è uscito dal raggio del segnale prima dell’attivazione.",
   "prepare": "Giorno seguente",
   "goGarage": "Potenzia nel garage",

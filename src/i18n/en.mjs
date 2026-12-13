@@ -182,7 +182,7 @@ export default {
   "deducted": "Already deducted. Each visit scores at least zero.",
   "cleared": "Day 11 complete! Devil is now in the garage for 100,000 pt.",
   "collected": "Points already claimed in another tab.",
-  "cap": "Balance capped at one billion. Your score and personal best are unchanged.",
+  "cap": "The balance reached the largest value that can be saved exactly. Your score and personal best are preserved.",
   "miss": "They left the signal range before you triggered the box.",
   "prepare": "Next day",
   "goGarage": "Level up in the garage",

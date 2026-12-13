@@ -39,6 +39,19 @@ export function vehicleState(a){
  const travel=carTravel(a);
  return {opening:open(entry),front:open(entry-.6),driver,rearSeat,travel:rearSeat&&driver?travel:0};
 }
+// Retain only roles that can appear in the next visit. Reuse the same
+// police uniforms within a day, and drop their rigs after changing kits.
+export function releaseVisitors(avatars,info){
+ const keep=new Set(info.actors);
+ if(info.bystander)keep.add('passer');
+ if(info.crew)keep.add(keep.has('duo')?'dj':'partner');
+ if(info.kit===PATROL)keep.add('patrol');
+ if(info.kit===SQUAD)for(let i=0;i<4;i++)keep.add('officer'+i);
+ for(const [role,rig] of avatars){
+  if(keep.has(role))continue;
+  rig.dispose();avatars.delete(role);
+ }
+}
 const empty={ready:Promise.resolve(false),setup(){},frame(){},splash(){},resize(){}};
 const sat=x=>Math.min(1,Math.max(0,x));
 export function makeScene(root,onDisplayChange){
@@ -77,7 +90,7 @@ export function makeScene(root,onDisplayChange){
   if(!costumes.has(id))costumes.set(id,appearanceFor(id,day));
   return costumes.get(id);
  }
- const bodyReady=loadElevatorBody().then(model=>{source=model;redraw=true;return true}).catch(e=>{
+ const bodyReady=loadElevatorBody(!gpu).then(model=>{source=model;redraw=true;return true}).catch(e=>{
   console.warn('Character asset unavailable',e.message);return false;
  });
  const garageReady=loadGarage().then(()=>true,()=>false).then(detailed=>{
@@ -110,6 +123,7 @@ export function makeScene(root,onDisplayChange){
    const fittings=entrance(site);world.add(fittings);entries.set(site,fittings);
   }
   for(const [index,m] of entries)m.visible=site===index;
+  subject=null;releaseVisitors(avatars,info);
   costumes.clear();day=info;marks=[];pit.hole.visible=false;redraw=true;
   ready=Promise.all([bodyReady,stage.setup(day),garageReady]).then(([body,plate])=>body&&plate,()=>false);
   const night=day.weather==='night',rain=day.weather==='rain',sunset=day.weather==='evening';
@@ -252,7 +266,7 @@ export function makeScene(root,onDisplayChange){
     const shock=(a.inCar||groups.outside?.[0]?.hitMs<=elapsed)&&age>0&&age<.8?Math.sin(age*Math.PI/.8):0;
     const knock=params.plan?.kind==='cabin'&&age>.62&&age<2.72?Math.sin((age-.62)*Math.PI/2.1)*(.66-.34*Math.cos(age*14)):0;
     car.rotation.z=params.reduced?0:shock*.024+knock*.018;
-    paint({inside:groups.inside&&shade,outside:groups.outside&&shade,hits:duo?[...groups.inside||[],...groups.outside||[]].sort((a,b)=>a.hitMs-b.hitMs):groups.inside||groups.outside,seed:spray?.seed,ms:elapsed,...carState,shock,knock,level:params.level||1,night});
+    paint({inside:groups.inside&&shade,outside:groups.outside&&shade,hits:duo?mark?.carHits:groups.inside||groups.outside,seed:spray?.seed,ms:elapsed,...carState,shock,knock,level:params.level||1,night});
     stage.car(car.position.toArray(),false);
     if(!carState.driver||duo||arrest){
      const paired=arrest&&params.plan.kit===SQUAD;
@@ -357,7 +371,10 @@ export function makeScene(root,onDisplayChange){
  }
  function splash(t,color,i,result,at,{inside=false,level=1,visual=performance.now()}={}){
   const spray=result?.spray;if(!spray)return;
-  marks[i]={color,spray,carrier:spray.contacts.filter(h=>h.key==='face'||h.key==='body')};
+  // Contacts are already chronological. The convertible has 36 visible
+  // stain meshes. Do not re-sort the whole spray on every animation frame.
+  const carHits=spray.contacts.filter(h=>h.key==='inside'||h.key==='outside').slice(0,36);
+  marks[i]={color,spray,carHits,carrier:spray.contacts.filter(h=>h.key==='face'||h.key==='body')};
   if(spray.floor.length)stage.splash(color,spray.floor,visual);
   redraw=true;
  }

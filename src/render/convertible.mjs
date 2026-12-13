@@ -94,7 +94,8 @@ export function convertible(){
    if(!m.visible)continue;
    const x=T.MathUtils.clamp(((hit.along??.5)-.5)*4.35,-2.15,2.15);
    if(hit.key==='inside'||hit.y>.77&&Math.abs(hit.z-VIEW.lane[2])<.81){
-    m.position.set(hit.x-car.position.x,hit.y+.016,hit.z-VIEW.lane[2]);
+    // Keep the position at contact in the moving car's coordinates.
+    m.position.set(hit.carX??hit.x-VIEW.lane[0],hit.y+.016,hit.z-VIEW.lane[2]);
     m.scale.set(.066,.017,.063);
    }else{
     m.position.set(x,Math.min(.81,Math.max(.38,hit.y)),(hit.side??1)*(Math.abs(x)<1?.934:.912));
