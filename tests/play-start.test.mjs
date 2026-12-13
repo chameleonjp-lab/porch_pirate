@@ -146,3 +146,19 @@ test('a start made while both stores are blocked reaches the recovered collector
  env.dispatchEvent(new Event('pageshow'));await tick();
  assert.deepEqual(calls,[['porch_pirate',{id,startedAt:original}]]);
 });
+
+test('denied database and local storage getters never break recovery or duplicate the start',async()=>{
+ const env=makeEnv(origin+'/porch_pirate/'),calls=[];
+ for(const name of ['localStorage','indexedDB']){
+  Object.defineProperty(env,name,{get(){throw new Error('storage access blocked')}});
+ }
+ let online=false;
+ const begin=makeStartCounter(env,async()=>{
+  if(!online)throw Error('offline');
+  return {recordPlayStart:(_,row)=>{calls.push(row);return true}};
+ });
+ begin();await tick();
+ online=true;env.dispatchEvent(new Event('online'));await tick();
+ env.dispatchEvent(new Event('pageshow'));await tick();
+ assert.equal(calls.length,1);
+});

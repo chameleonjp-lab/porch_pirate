@@ -37,14 +37,18 @@ export function doorState(a,plan,t,normal){
 }
 const keys=['hips','chest','shoulder','head','look','forward'];
 const joints=['hands','elbows','shoulders','feet','knees','kneeStarts'];
-export function blend(a,b,u){
+export function blend(a,b,u,turnVia){
  if(u===1)return b;
  for(const k of keys)a[k]=mix(a[k],b[k],u);
  for(const k of joints)a[k]=a[k].map((v,i)=>mix(v,b[k][i],u));
- for(const k of ['footYaw','footPitch'])a[k]=a[k].map((v,i)=>v+angle(v,b[k][i])*u);
+ // At a reversing door or a tight curb, the moving target can pass
+ // through the opposite bearing. Keep one turning arc for hips and boots.
+ const delta=(x,y)=>turnVia==null?angle(x,y):angle(x,turnVia)+angle(turnVia,y);
+ a.footYaw=a.footYaw.map((v,i)=>v+delta(v,b.footYaw[i])*u);
+ a.footPitch=a.footPitch.map((v,i)=>v+angle(v,b.footPitch[i])*u);
  for(const k of ['handGrips','gestures'])a[k]=a[k].map((v,i)=>lerp(v,b[k][i],u));
  for(const k of ['sitting','rest','faint','prone','grip','pelvisPitch','run','walk','hipTurn','twist','weight','crouch'])a[k]=lerp(a[k]||0,b[k]||0,u);
- a.yaw+=angle(a.yaw,b.yaw)*u;
+ a.yaw+=delta(a.yaw,b.yaw)*u;
  a.expression.open=lerp(a.expression.open,b.expression.open,u);
  a.expression.blink=lerp(a.expression.blink,b.expression.blink,u);
  return a;
@@ -137,11 +141,14 @@ function witness(a,plan,t,carrier,reduced){
  const side=!exit&&z>.28&&(a.route===0||a.route===2)?-1:1;
  const X=x+side*(radius*(1-Math.cos(corner))+Math.max(0,dist-kerb-radius*Math.PI/2));
  const Z=z-along-radius*Math.sin(corner);
- const turn=smooth((t-from+.08)/.43),heading=Math.PI-side*corner;
+ const turn=hauntedDrive(plan)?0:smooth((t-from+.08)/.43),heading=Math.PI-side*corner;
  const startYaw=Math.atan2(carrier.hips[0]-x,carrier.hips[2]-z);
  // Start a pit escape facing the street. Bend along the kerb without
  // recomputing a shortest turn from the tumbling companion on each frame.
- const yaw=pit?Math.PI-side*corner*turn:startYaw+angle(startYaw,heading)*turn;
+ // A witness at the door already stands on the curb. Turn directly
+ // toward the exit instead of tracking the tiny bend beneath one shoe.
+ const yaw=pit?Math.PI-side*corner*turn:
+  exit?lerp(startYaw,side*Math.PI/2,turn):startYaw+angle(startYaw,heading)*turn;
  const q=travelPose(X,Z,yaw,u+1.03);
  if(u>0)followRoute(q,{distance:dist,at:curbPath(x,z,side,kerb,radius),heading,pace:.99});
  const pace=smooth(u/.33),flinch=smooth((t-.12)/.27)*(1-turn);
@@ -240,7 +247,16 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
    if(t<.245){
     const from=peer?partnerPose(a):before;
     if(a.inCar)movePose(from,carX(a,t)-VIEW.lane[0]);
-    blend(seatedPose,from,1-smooth(t/.245));
+    // Opposing gaze vectors can cancel midway, snapping the neck.
+    // Use the same turning arc as the torso and blend the relative gaze.
+    const u=smooth(t/.245),yaw=lerp(from.yaw,seatedPose.yaw,u);
+    const glance=p=>angle(p.yaw,Math.atan2(p.look[0],p.look[2]));
+    const bearing=yaw+lerp(glance(from),glance(seatedPose),u);
+    const radius=lerp(Math.hypot(from.look[0],from.look[2]),1,u);
+    blend(seatedPose,from,1-u);
+    seatedPose.yaw=yaw;
+    seatedPose.forward=[Math.sin(yaw),0,Math.cos(yaw)];
+    seatedPose.look=[radius*Math.sin(bearing),seatedPose.look[1],radius*Math.cos(bearing)];
    }
    if(!peer&&!a.inCar&&(k===LOVE||k===DEVIL)&&t<.37){
     const box=seatedPose.parcel,v=smooth(t/.37);
@@ -248,7 +264,7 @@ export function directPair(p,a,plan,time,reduced,peer,raw){
     box.yaw=held.yaw+angle(held.yaw,box.yaw)*v;
     box.roll=held.roll*(1-v);box.tilt=held.tilt*(1-v);
    }
-   const pose=blend(seatedPose,q,step);
+   const pose=blend(seatedPose,q,step,k===GHOST&&!peer&&a.inCar&&!haunt?-Math.PI/2:null);
    for(const key of ['dispatch','shock','fear','rideStart','streamerSeed','streamerOrigin','concern'])pose[key]=q[key];
    q=pose;
   }

@@ -122,7 +122,12 @@ export function makeStartCounter(env, load, backup = makeBackup(env)) {
       }
       let rows;
       try { rows = await backup.list(); backupReadBroke = false; }
-      catch { if (env.indexedDB) backupReadBroke = true; return; }
+      catch {
+        // The indexedDB getter itself can throw in restricted contexts.
+        // A visibility or online event still attempts a fresh recovery.
+        try { backupReadBroke = !!env.indexedDB; } catch { backupReadBroke = false; }
+        return;
+      }
       const candidates = rows.filter(valid);
       backupPending = candidates.length > 0;
       if (typeof sender?.durable !== 'function') {

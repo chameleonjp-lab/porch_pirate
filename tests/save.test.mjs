@@ -174,3 +174,28 @@ test('pending progress retries only against the saved record it originally read'
   assert.equal(!!store.warning,conflict);
  }
 });
+
+test('the first offline day can recover to an empty store, never across another observed record',()=>{
+ for(const prior of [undefined,null,'bad','[4,12,999,31,0]','{"v":999}']){
+  let blocked=true,raw=null,writes=0;
+  const store=progressStore(()=>({
+   getItem(){if(blocked)throw Error('blocked');return raw},
+   setItem(_,s){writes++;raw=s}
+  }));
+  store.update(d=>settleDay(d,1,1450).data);
+  assert.ok(store.warning);
+  blocked=false;
+  if(prior!==undefined){
+   raw=prior;store.retry();
+   if(prior!==null){assert.equal(raw,prior);assert.equal(writes,0);raw=null}
+  }
+  store.retry();store.retry();
+  assert.equal(store.read().cash,1450);
+  if(prior==null){
+   assert.equal(fromJSON(raw).cash,1450);
+   assert.equal(fromJSON(raw).day,2);assert.equal(writes,1);assert.equal(store.warning,'');
+  }else{
+   assert.equal(writes,0);assert.equal(raw,null);assert.ok(store.warning);
+  }
+ }
+});

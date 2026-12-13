@@ -1,3 +1,4 @@
+import {hauntedDrive} from './haunted-drive.mjs';
 import {exitSpot} from './pit-sequence.mjs';
 import {PATROL,SQUAD,GHOST,timeFor,squadTime} from '../game/patrol.mjs';
 import {TYPES} from '../game/cast.mjs';
@@ -146,7 +147,9 @@ function chase(p,a,plan,t,reduced,peer){
   q.handGrips[i]*=1-reach;q.gestures[i]=reach;
  }
  q.expression.open=(ghost?.58:.89)*reach;
- if(t>cue.run-.22){
+ // The driving endings have their own approach and chase paths. A second
+ // generic sprint here would turn the rider twice in the same frame.
+ if(t>cue.run-.22&&!hauntedDrive(plan)){
   const u=Math.max(0,t-cue.run+.22),dir=ghost&&plan.direction?plan.direction:x< -3?1:-1;
   const r=arrestRoute(peer&&plan.partnerDispatch||spot);
   const stageX=r.x+(r.pair?(peer?1.15:-1.15):0);

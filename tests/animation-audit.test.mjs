@@ -89,3 +89,37 @@ test('the initial patrol climb keeps a consistent turning arc and continuous wri
   }
  }
 });
+test('turning past the open door never flips the torso when the getaway heads round the curb',()=>{
+ const id='duo',dur=TYPES[id].dur;
+ for(const [kit,route,beforeEnd,from,to,who] of [
+  [5,'',1.92,.83,1.07,peer],[9,'foot',1.13,1.55,1.91,peer],
+  [9,'foot',-.18,8.73,9.1,lead],[9,'chase',1.92,8.65,9.1,lead],
+  [9,'ride',1.92,1.25,1.94,peer],[9,'backseat',1.92,8.64,9.37,lead]
+ ])for(const direction of [-1,1]){
+  const a=actorAt(id,dur-beforeEnd,4,0,1,9);
+  const b=performanceFor(a,{kit,ghostRoute:route,direction});
+  assert.ok(a.active);
+  let last=who(a,b,from);
+  for(let t=from+1/60;t<to;t+=1/60){
+   const p=who(a,b,t);
+   assert.ok(Math.abs(angle(last.yaw,p.yaw))<.45,[kit,route,direction,t]);
+   last=p;
+  }
+ }
+});
+test('a driver partway into the front seat turns the head continuously, even across opposite bearings',()=>{
+ for(const [id,route] of [['boss',4],['car_team',0],['duo',0]]){
+  const a=actorAt(id,TYPES[id].dur-1.938,4,0,route,9);
+  for(const kit of [5,8]){
+   const b=performanceFor(a,{kit});
+   let last;
+   for(let i=0;i<=15;i++){
+    const p=peer(a,b,i/60);
+    const yaw=Math.atan2(p.look[0],p.look[2]);
+    if(i)assert.ok(Math.abs(angle(last,yaw))<.5,[id,kit,i]);
+    assert.ok(Math.hypot(p.look[0],p.look[2])>.85,[id,kit,i]);
+    last=yaw;
+   }
+  }
+ }
+});

@@ -90,7 +90,7 @@ export function makeScene(root,onDisplayChange){
   if(!costumes.has(id))costumes.set(id,appearanceFor(id,day));
   return costumes.get(id);
  }
- const bodyReady=loadElevatorBody().then(model=>{source=model;redraw=true;return true}).catch(e=>{
+ const bodyReady=loadElevatorBody(!gpu).then(model=>{source=model;redraw=true;return true}).catch(e=>{
   console.warn('Character asset unavailable',e.message);return false;
  });
  const garageReady=loadGarage().then(()=>true,()=>false).then(detailed=>{

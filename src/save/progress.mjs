@@ -12,11 +12,15 @@ const key='porch-paint-trap:v1';
 // left open on yesterday's porch must not undo a later purchase or replay
 // the same day's reward. Keep an unsaved session usable on a full device.
 export function progressStore(getStorage=()=>localStorage){
- let current=initial(),last,dirty=false,writable=false,warning='';
+ let current=initial(),last,sawRecord=false,dirty=false,writable=false,warning='';
  function read(){
   writable=false;
   try{
    const raw=getStorage().getItem(key);
+   // Access may have been denied on the very first launch. Only establish
+   // an empty baseline if no record (even unreadable) was ever observed.
+   if(raw!==null)sawRecord=true;
+   if(dirty&&last===undefined&&raw===null&&!sawRecord)last=null;
    if(raw!==last){
     if(raw!==null){
      let parsed;
