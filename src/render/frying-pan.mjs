@@ -13,9 +13,9 @@ function crown(rig){
 // Read the posed bones after foot support, torso bend and steering have
 // been applied. Both the contact point and the covering palms use them.
 export function coverHead(rig,p){
- if(!p.cover?.[0])return;
+ if(!p.cover?.some(Boolean))return;
  const head=rig.bone.Head.getWorldPosition(v()).toArray();
- p.hands=p.hands.map((hand,i)=>mix(hand,offset(head,p.yaw,i?.132:-.132,.067+.023*i,.022),p.cover[i]));
+ p.hands=p.hands.map((hand,i)=>mix(hand,offset(head,p.yaw,i?.132:-.132,.098+.009*i,.022),p.cover[i]));
  rig.pose(p);
 }
 export function makePan(){

@@ -178,10 +178,13 @@ function attacker(c,b,t,subject,reduced){
  return p;
 }
 
-function guardHead(p,age,low,reduced){
+function guardHead(p,age,low,reduced,side){
  const shock=Math.sin(pi*sat(age/.34))*(reduced?.26:1);
  const guard=ease(age,.035,.23);
  const running=ease(age,.73+.76*low,.35);
+ // Both palms land before the turn. Pick the camera-side hand once,
+ // so the thief cannot switch hands mid-stride while going around a bike.
+ const keep=side>0?0:1;
  const duck=shock*(1-low);
  p.shoulder=offset(p.shoulder,p.yaw,0,-.073*duck,.117*duck);
  p.head=offset(p.head,p.yaw,0,-.103*duck,.144*duck);
@@ -191,13 +194,13 @@ function guardHead(p,age,low,reduced){
  p.expression={...p.expression,open:lerp(p.expression.open,(.79+.19*Math.sin(age*29))*(1-.74*ease(age,.93,.52)),nod),blink:Math.max(p.expression.blink,shock),brow:.012*nod,anger:0};
  p.recoil=shock;p.fist=0;p.point=0;
  for(let i=0;i<2;i++){
-  const k=i*2-1,w=guard*(i===0?1:1-running);
+  const k=i*2-1,w=guard*(i===keep?1:1-running);
   const aim=offset(p.head,p.yaw,k*.128,.062+.021*i,.077);
   p.hands[i]=offset(mix(p.hands[i],aim,w),p.yaw,k*.11*Math.sin(pi*w),0,.079*Math.sin(pi*w));
   p.handGrips[i]*=1-w;
   p.gestures[i]=lerp(p.gestures[i],1,w);
  }
- p.cover=[guard,guard*(1-running)];
+ p.cover=keep?[guard*(1-running),guard]:[guard,guard*(1-running)];
  return p;
 }
 function victim(a,plan,b,t,reduced){
@@ -247,10 +250,13 @@ function victim(a,plan,b,t,reduced){
   q.look=mix(q.look,toward,watching);
   q.expression.brow=lerp(q.expression.brow,.009,watching);
   q.expression.open=lerp(q.expression.open,.29+.055*Math.sin(t*16),watching);
+  // Release a raised protest gesture before the incoming pan crosses
+  // the face. Let both hands rise again with the post-contact reflex.
+  for(const hand of q.hands)hand[1]-=Math.max(0,hand[1]-q.head[1]+.17)*watching;
  }
  if(b.board)q.board=b.board;
  q.parcel.visible=false;
- if(age>=0)guardHead(q,age,b.low,reduced);
+ if(age>=0)guardHead(q,age,b.low,reduced,b.side);
  return q;
 }
 

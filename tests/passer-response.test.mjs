@@ -122,7 +122,11 @@ test('both meshes: contact stays on the head, both hands cover it, then one stay
     assert.deepEqual(held.cover,[1,1]);assert.ok(held.expression.open>.5);
     const run=at(b.run+.55).thief;
     actor.pose(run);coverHead(actor,run);
-    assert.equal(run.cover[0],1);assert.equal(run.cover[1],0);
+    const near=b.side>0?0:1;
+    assert.equal(run.cover[near],1);assert.equal(run.cover[1-near],0);
+    const crown=actor.bone.Head.getWorldPosition(new Vector3());
+    const palm=actor.bone[near?'Hand_l':'Hand_r'].getWorldPosition(new Vector3());
+    assert.ok(palm.distanceTo(crown)<.245);
     assert.ok(run.run>.9);assert.equal(run.parcel.visible,false);
     assert.ok(Math.abs(at(b.finish).thief.hips[0]-p.hips[0])>6);
    }
@@ -197,4 +201,19 @@ test('the same strike and covering hand stay inside portrait and landscape frame
   }
  }
  selectLens(0);
+});
+
+test('a leftward escape keeps the visible hand at the head after the far hand drops',()=>{
+ const {a,c,plan}=visit(...cases[6]);
+ const b=c.action=beginResponse(c,a,plan,c.at+.41);
+ assert.equal(b.side,-1);
+ for(const dt of [.56,.8,1.1,1.54]){
+  const {thief}=responseFrame(c,a,plan,b.run+dt);
+  assert.deepEqual(thief.cover,[0,1]);
+  let posed=0;
+  const hand={bone:{Head:{getWorldPosition:v=>v.fromArray(thief.head)}},pose:()=>posed++};
+  coverHead(hand,thief);
+  assert.equal(posed,1);
+  assert.ok(thief.hands[1][2]>thief.head[2]);
+ }
 });
