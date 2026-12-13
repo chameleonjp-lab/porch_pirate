@@ -4,13 +4,14 @@ import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../vendor/three/GLTFLoader.js';
 import {Vector3} from '../vendor/three/three.module.min.js';
 import {createElevatorRig} from '../src/render/elevator-rig.mjs';
+import {gripVariant} from '../src/render/passer-hand.mjs';
 import {makePan,coverHead} from '../src/render/frying-pan.mjs';
 import {daySpec,outcome} from '../src/game/core.mjs';
 import {impactContext,actorsAt,passerAt} from '../src/game/play-rules.mjs';
 import {incident,accept,freeze,remaining,updateWindow,credit} from '../src/game/passer-response.mjs';
 import {performanceFor,burstInPit} from '../src/animation/performance.mjs';
 import {windowStart} from '../src/render/excavation.mjs';
-import {beginResponse,responseFrame} from '../src/animation/passer-response.mjs';
+import {beginResponse,responseFrame,responseStep} from '../src/animation/passer-response.mjs';
 import {languages,setLanguage} from '../src/i18n/index.mjs';
 import {passerLabel} from '../src/i18n/passer.mjs';
 
@@ -81,6 +82,16 @@ test('both meshes: contact stays on the head, both hands cover it, then one stay
   const data=await readFile(new URL('../assets/models/'+file+'.glb',import.meta.url));
   const src=(await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')).scene;
   const passer=createElevatorRig(src,0x113456),actor=createElevatorRig(src,0x221939),pan=makePan();
+  const grip=gripVariant(passer.root);
+  let hands;
+  passer.root.traverse(o=>{if(o.isSkinnedMesh&&o.material.name==='Hands')hands=o});
+  const open=hands.geometry;
+  grip.use(true);
+  assert.notEqual(hands.geometry,open);
+  assert.ok(hands.geometry.index.count>0&&hands.geometry.index.count<open.index.count);
+  assert.ok(hands.geometry.index.array.every(i=>hands.geometry.attributes.position.getX(i)>0));
+  grip.use(false);assert.equal(hands.geometry,open);
+  grip.use(true);grip.dispose();assert.equal(hands.geometry,open);
   for(const args of cases){
    const {a,c,plan}=visit(...args);
    actor.model=a.model;
@@ -97,11 +108,35 @@ test('both meshes: contact stays on the head, both hands cover it, then one stay
     assert.ok(base.y-head.y>.15&&base.y-head.y<.24);
     assert.ok(pan.root.position.distanceTo(passer.bone.Hand_r.getWorldPosition(new Vector3()))<.099);
     if(args[4]==='duck'&&late<1)assert.ok(w.hips[1]<.72);
+    const fist=pan.root.getObjectByName('Closed right hand');
+    for(const dt of [-.8,-.77,-.75,-.73,-.7,-.51,-.25,0,.20,.4,.46,.51,.55,.6,.68,.85]){
+     const f=at(b.hit+dt);
+     actor.pose(f.thief);pan.aim(f.walker,actor);passer.pose(f.walker);pan.update(passer,f.walker);
+     // Distance to a cylinder enclosing the bowl, measured from the
+     // centre of each head. Exclude only the deliberate contact interval.
+     const clearance=rig=>{
+      const center=rig.bone.Head.getWorldPosition(new Vector3());
+      center.y+=.055;
+      const v=pan.root.worldToLocal(center);
+      return Math.hypot(Math.max(0,Math.hypot(v.x,v.z-.359)-.18),Math.max(0,Math.abs(v.y-.01)-.043));
+     };
+     assert.ok(clearance(passer)>.13,'bowl must clear the temple during the lift');
+     if(dt>=.20)assert.ok(clearance(actor)>.13,'bowl cannot hit the head again');
+     const wrist=pan.root.worldToLocal(passer.bone.Hand_r.getWorldPosition(new Vector3()));
+     assert.ok(wrist.z<-.025,'wrist remains on the loop side of the fingers');
+     if(!dt)assert.ok(wrist.y>0,'right hand stays over the handle at contact');
+     fist.updateWorldMatrix(true,false);
+     assert.ok(fist.visible&&fist.matrixWorld.elements.every(Number.isFinite));
+    }
     const held=at(b.hit+.38).thief;
     assert.deepEqual(held.cover,[1,1]);assert.ok(held.expression.open>.5);
     const run=at(b.run+.55).thief;
     actor.pose(run);coverHead(actor,run);
-    assert.equal(run.cover[0],1);assert.equal(run.cover[1],0);
+    const near=b.side>0?0:1;
+    assert.equal(run.cover[near],1);assert.equal(run.cover[1-near],0);
+    const crown=actor.bone.Head.getWorldPosition(new Vector3());
+    const palm=actor.bone[near?'Hand_l':'Hand_r'].getWorldPosition(new Vector3());
+    assert.ok(palm.distanceTo(crown)<.245);
     assert.ok(run.run>.9);assert.equal(run.parcel.visible,false);
     assert.ok(Math.abs(at(b.finish).thief.hips[0]-p.hips[0])>6);
    }
@@ -112,7 +147,7 @@ test('both meshes: contact stays on the head, both hands cover it, then one stay
 test('the underside faces forward at rest, even when inspected from the right and left',()=>{
  const {a,plan,c}=visit(...cases[0]);
  const b=c.action=beginResponse(c,a,plan,c.at+.41);
- const w=responseFrame(c,a,plan,b.hit-.31).walker;
+ const w=responseFrame(c,a,plan,b.hit-.51).walker;
  const pan=makePan(),palm={getWorldPosition:pos=>pos.set(0,1.5,0)};
  pan.update({bone:{Hand_r:palm,Finger3_1_r:palm}},w);
  const bottom=new Vector3(0,-1,0).applyQuaternion(pan.root.quaternion);
@@ -160,7 +195,7 @@ test('the same strike and covering hand stay inside portrait and landscape frame
  for(const args of cases){
   const {a,c,plan}=visit(...args);
   const b=c.action=beginResponse(c,a,plan,c.at+.39);
-  for(const time of [b.hit-.31,b.hit,b.hit+.36,b.run+.36]){
+  for(const time of [b.hit-.51,b.hit,b.hit+.36,b.run+.36]){
    const f=responseFrame(c,a,plan,time);
    for(const [clientWidth,clientHeight] of [[320,568],[390,844],[402,874],[430,932],[844,390],[1366,768]])for(const zoom of [true,false]){
     selectLens(daySpec(args[0]).location);
@@ -176,4 +211,39 @@ test('the same strike and covering hand stay inside portrait and landscape frame
   }
  }
  selectLens(0);
+});
+
+test('a leftward escape keeps the visible hand at the head after the far hand drops',()=>{
+ const {a,c,plan}=visit(...cases[6]);
+ const b=c.action=beginResponse(c,a,plan,c.at+.41);
+ assert.equal(b.side,-1);
+ for(const dt of [.56,.8,1.1,1.54]){
+  const {thief}=responseFrame(c,a,plan,b.run+dt);
+  assert.deepEqual(thief.cover,[0,1]);
+  let posed=0;
+  const hand={bone:{Head:{getWorldPosition:v=>v.fromArray(thief.head)}},pose:()=>posed++};
+  coverHead(hand,thief);
+  assert.equal(posed,1);
+  assert.ok(thief.hands[1][2]>thief.head[2]);
+ }
+});
+
+test('a slow refresh presents the exact impact pose once without shifting the input deadline',()=>{
+ const {a,c,plan}=visit(...cases[0]);
+ const b=c.action=beginResponse(c,a,plan,c.at+.38);
+ for(const fps of [8,12,15,24,30,60,120]){
+  let t=b.now,contacts=0;
+  while(t<b.hit+.21){
+   const step=responseStep(b,t,1/fps);
+   assert.ok(step>0&&step<=1/fps);
+   t+=step;
+   if(t===b.hit){
+    contacts++;
+    assert.equal(responseFrame(c,a,plan,t).age,0);
+   }
+  }
+  assert.equal(contacts,1);
+ }
+ assert.equal(responseStep(null,.6,.125),.125);
+ assert.equal(c.left,2000);
 });
