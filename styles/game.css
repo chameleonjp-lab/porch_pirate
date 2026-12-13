@@ -838,3 +838,6 @@ dialog.finale{
 @container game (width >= 555px) and (aspect-ratio >= 13/10){
  .respond .console{width:clamp(234px,32cqw,380px)}
 }
+
+.reaction[data-tone="passer"]{color:#371016;background:#fff0f1;border:2px solid #b33952;max-width:min(255px,76cqw);text-wrap:balance;line-break:strict}
+.reaction[data-tone="passer"]::after{border-top-color:#b33952}

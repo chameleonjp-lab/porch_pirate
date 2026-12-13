@@ -1,3 +1,4 @@
+import {closedHand} from './passer-hand.mjs';
 import * as T from '../../vendor/three/three.module.min.js';
 import {mix,offset,smooth} from '../animation/stride.mjs';
 
@@ -40,16 +41,17 @@ export function makePan(){
  piece(new T.TorusGeometry(.173,.005,6,36),steel,0,.048,reach).rotation.x=Math.PI/2;
  piece(new T.BoxGeometry(.044,.021,.117),steel,0,.009,.163);
  piece(new T.CapsuleGeometry(.025,.176,4,10),grip,0,.006,.025).rotation.x=Math.PI/2;
- const eye=piece(new T.TorusGeometry(.018,.009,7,20),grip,0,.006,-.102);
+ const eye=piece(new T.TorusGeometry(.018,.009,7,20),grip,0,.006,-.095);
  eye.rotation.x=Math.PI/2;
  piece(new T.CylinderGeometry(.026,.026,.017,12),steel,0,.006,.128).rotation.x=Math.PI/2;
  for(const z of [-.043,.077])piece(new T.CylinderGeometry(.007,.007,.006,8),steel,0,.03,z);
+ const fist=closedHand();root.add(fist);
  const palm=v(),tip=v(),axis=v(),target=v();
  function aim(walker,thiefRig){
   const pan=walker.pan;
   if(!pan.aim){target.set(0,0,0);return}
   target.copy(crown(thiefRig));
-  target.y+=.024+.117*pan.bounce;
+  target.y+=.024+.19*pan.bounce;
   axis.fromArray(pan.axis);
   target.addScaledVector(axis,-reach);
   walker.hands[0]=mix(walker.hands[0],target.toArray(),pan.aim);
@@ -65,10 +67,19 @@ export function makePan(){
   if(p.grip)root.position.lerp(axis.fromArray(p.grip),p.draw);
   // The fingers are offset from the wrist. Close the remaining small
   // gap by rotating around the actual grip, never stretching the arm.
-  const pitch=Math.asin(T.MathUtils.clamp((target.y-root.position.y)/reach,-.97,.97));
-  root.rotation.set(-T.MathUtils.lerp(p.pitch,pitch,p.aim),p.yaw,p.roll,'YXZ');
+  const height=target.y+Math.sin(p.pitch)*reach;
+  const pitch=Math.asin(T.MathUtils.clamp((height-root.position.y)/reach,-.97,.97));
+  root.rotation.set(-T.MathUtils.lerp(p.pitch,pitch,smooth((p.aim-.67)/.33)),p.yaw,p.roll,'YXZ');
   // Reveal the prop as the hand comes out from the walker's side.
   body.scale.setScalar(p.draw);
+  fist.visible=p.draw>=.58;
+  if(fist.visible){
+   tip.copy(palm).sub(root.position).applyQuaternion(root.quaternion.clone().invert());
+   fist.rotation.z=Math.atan2(tip.x,-tip.y);
+   // Keep the centre of the winding fingers on the handle while the
+   // wrist changes angle, including the low reaction and the backswing.
+   fist.scale.z=T.MathUtils.clamp(-tip.z/.064,.86,1.16);
+  }
  }
  return {root,aim,update};
 }

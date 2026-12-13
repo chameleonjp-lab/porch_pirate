@@ -113,7 +113,7 @@ export function reactionSound(sound,line,fx,id=fx.actorId){
  const start=catchBreath?1:panic||line.pit?3:2;
  const rate=(character[id]||1)*(.955+.016*((tag*5)%7));
  // Direct cry at the cut, a separate intake before an angry retort.
- sound.play(voice+start,{...fx,delay:.052+.013*(tag%4),level:catchBreath?.62:panic?1.11:.98,rate});
+ sound.play(voice+start,{...fx,delay:.052+.013*(tag%4),level:fx.nearPasser?.24:catchBreath?.62:panic?1.11:.98,rate});
  if(line.feeling==='angry'&&!line.pit&&line.kit!==3){
   sound.play(voice+'1',{...fx,delay:line.delay-.47,offset:.29,level:.35,rate:rate*1.1});
  }
@@ -148,7 +148,7 @@ export function spokenLine(sound,line,fx,id,offset=0){
  const level=line.kind==='stare'?.62:line.feeling==='angry'?.98:line.feeling==='scream'?.93:.78;
  sound.play(line.customVoice||'say-'+line.key,{...fx,rate,offset:offset*rate,level});
 }
-const customCue=name=>/^(?:order-|car-|bike-|wheel-|taunt-|cue-|scene-|dispatch$|haunt$|zap$)/.test(name);
+const customCue=name=>/^(?:passer-|order-|car-|bike-|wheel-|taunt-|cue-|scene-|dispatch$|haunt$|zap$)/.test(name);
 export function createGameAudio(){
  let ctx,mute=true,master;const buffers=new Map(),playingSources=new Set(),loading=new Map();let generation=0;
  // Keep recent dialogue and vehicle clips separate from the permanent

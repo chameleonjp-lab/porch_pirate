@@ -1,3 +1,4 @@
+import {passerVoices,preparePasser,playPasser} from './audio/passer.mjs';
 import {incident,updateWindow,remaining,freeze,accept,credit,BONUS,WINDOW_MS} from './game/passer-response.mjs';
 import {beginResponse,responseFrame} from './animation/passer-response.mjs';
 import {passerLabel} from './i18n/passer.mjs';
@@ -35,7 +36,19 @@ const scene=makeScene(ui.scene,displayChanged),colorPop=createColorPop(ui.colorL
 ui.devilLayers=scene.devilLayers;
 const photo=dayPhoto();let sharing=null,disposeAd,mountResultAd,reportGarage,reportFields;
 let adRequested=false;
-let chance=null;
+let chance=null,passerSet;
+function prepareWalk(){
+ const ev=day.events[eventIdx];
+ passerSet=ev?.bystander&&selected<=3?passerVoices(selected):null;
+ preparePasser(sounds,passerSet);
+}
+function noticePasser(ev,street){
+ chance=incident(ev,street,talk,spray);
+ if(!chance)return;
+ chance.voices=passerSet??passerVoices(spray.kit);
+ preparePasser(sounds,chance.voices);
+ talk.fx.nearPasser=chance.at-(talk.burstAt??0)<.54;
+}
 let acting=0,streetLead=0,pitUsed=false;
 let heckle,talk=null,foley=[],spray=null,visualClock=0;
 const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -315,7 +328,7 @@ function start(){
   setupHome();warn(L.refreshed);return;
  }
  if(phase==='home'&&enterEnding())return;
- photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;chance=null;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx],kit:selected});frameTime=performance.now();
+ photo.clear();closeModal();sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;chance=null;closeup(ui);sounds.enable(data.sound);phase='play';paused=false;speed=false;ui.start.hidden=true;day=daySpec(data.day);eventIdx=0;t=0;active=0;spent=[];outcomes=[];pitUsed=false;talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;scene.setup({...day,...day.events[eventIdx],kit:selected});prepareWalk();frameTime=performance.now();
  if(selected===DEVIL)sounds.prepareTerror();
  if(isScene({kit:selected}))for(const sex of ['m','f'])sounds.prepareCue?.('scene-'+selected+'-'+sex);
  warn(L.started);paintUI([]);ui.scene.focus();scheduleFrame();
@@ -329,7 +342,7 @@ function start(){
 }
 function nextEvent(){
  sounds.stop();colorPop.clear();spray=null;visualClock=0;acting=streetLead=0;chance=null;closeup(ui);
- if(eventIdx>=day.events.length-1){summary();return}eventIdx++;t=0;active=0;spent=[];talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;phase='play';scene.setup({...day,...day.events[eventIdx],kit:selected});
+ if(eventIdx>=day.events.length-1){summary();return}eventIdx++;t=0;active=0;spent=[];talk=null;foley=[];heckle=null;ui.reaction.hidden=true;fx=0;phase='play';scene.setup({...day,...day.events[eventIdx],kit:selected});prepareWalk();
 }
 function cleanup(reports){
  const byPlace=new Map();
@@ -367,7 +380,7 @@ function finishOne(r,slot,a,kit=selected,line=null){
   const audio={inside:a.inCar,depth,pan:Math.max(-.6,Math.min(.6,(project(at)?.x-.5)*2||0)),actorId:a.id,crew:!!TYPES[a.id].car};
   const liftLeft=Math.max(0,TYPES[a.id].grab+.42-a.local);
   acting=0;talk={...line,color,slot,fx:audio,said:false,liftLeft,radio:{active:true,signal:a.signal,distance:a.distance,limit:a.limit}};
-  chance=incident(day.events[eventIdx],t,talk,spray);
+  noticePasser(day.events[eventIdx],t);
   photo.start(talk);warn(isKnockout(line)?L.kits[LOVE]:line.cry);reactionSound(sounds,line,audio,a.id);
  }
  phase='resolve';fx=talk?.duration??.28;
@@ -379,7 +392,7 @@ function followUp(){
  const context=impactContext(a,active,ev,t+streetLead,day,selected,talk,motionPreference.matches);
  const box=outcome(a,selected,context,day);
  outcomes[outcomes.length-1]=pitCombo(outcomes.at(-1),box);
- spray=box.spray;chance=incident(ev,t+streetLead,talk,spray);fx=talk.duration-acting;
+ spray=box.spray;noticePasser(ev,t+streetLead);fx=talk.duration-acting;
  scene.splash(t,talk.color,active,box,spray.at,{visual:visualClock});
  if(selected===LOVE||isScene({kit:selected}))sounds.stop();
  if(selected===DEVIL){
@@ -411,7 +424,7 @@ function tickCounter(){
  }else if(chance.expired){
   // Resume the interrupted walk at the place where the passer stopped.
   streetLead-=acting-chance.at;
-  fx=Math.max(.40,fx);
+  fx=Math.max(1.53,fx);
  }else if(chance.action){
   const age=acting-chance.action.hit;
   if(age>=0&&credit(outcomes.at(-1))){
@@ -559,7 +572,11 @@ function resume(){
  paused=false;
  if(chance&&chance.since==null&&!chance.used&&!chance.expired&&acting>=chance.at)updateWindow(chance,acting,performance.now());
  paintUI(actorsNow());ui.scene.focus();scheduleFrame();
- if(chance?.action){
+ if(phase==='resolve'&&chance){
+  preparePasser(sounds,chance.voices);
+  playPasser(sounds,chance,acting,true);
+ }
+ if(phase==='resolve'&&chance?.action){
   const age=acting-chance.action.hit;
   if(age>=.055&&age<1.1)sounds.play('reaction-'+talk.key[0]+'3',{offset:age-.055,level:1.05});
   return;
@@ -661,6 +678,7 @@ function frame(ms){
    if(lift){t+=lift;talk.liftLeft-=lift}
    acting+=dt;streetLead+=dt-lift;fx-=dt;
    tickCounter();
+   if(chance)playPasser(sounds,chance,acting);
    if(talk&&!chance?.action)playStory(sounds,talk,talk.fx,acting-(talk.burstAt??0));
    if(talk&&acting>=talk.release)landingSound(sounds,actorsNow()[active],talk,acting,motionPreference.matches);
    if(talk?.kit===3&&!talk.second&&acting-(talk.burstAt??0)>=SECOND_BURST){
@@ -780,6 +798,7 @@ ui.sound.addEventListener('click',()=>{
   data=saved;if(refreshed)setupHome();storageNotice();
  }else data={...data,sound};
  setSound();sounds.enable(sound&&!paused&&phase!=='home');
+ if(sound&&!paused&&phase==='play')preparePasser(sounds,passerSet);
  if(sound&&selected===DEVIL&&phase!=='home')sounds.prepareTerror();
 });
 ui.dialog.addEventListener('cancel',e=>{e.preventDefault();if(modalType==='pause')togglePause();else if(modalType==='rules'){closeModal();paused=false;scheduleFrame()}else if(modalType==='shop')closeShop();else if(modalType==='colors'||modalType==='share'||modalType==='language')closeModal()});

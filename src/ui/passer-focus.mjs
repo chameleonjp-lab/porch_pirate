@@ -1,10 +1,10 @@
-import {project} from '../render/doorcam.mjs';
+import {CAM,project} from '../render/doorcam.mjs';
 import {lerp,smooth} from '../animation/stride.mjs';
 import {sensorSize} from './viewport.mjs';
 
 // The whole scene, including wet ground, vehicles and particles, follows
 // one view. Fit both people and leave room above the raised pan.
-export function responseView(ui,frame,view,zoom,reduced){
+function framing(ui,frame,view,zoom,reduced){
  if(!frame?.thief)return view;
  ui.reaction.hidden=true;
  const {walker,thief,elapsed,runAge}=frame;
@@ -27,4 +27,29 @@ export function responseView(ui,frame,view,zoom,reduced){
  const bound=Math.max(0,(s-height/size)*.5);
  const dy=lerp(view?.dy??0,Math.max(-bound,Math.min(bound,(.5-(y0+y1)/2)*s)),f);
  return {...view,scale,dx,dy,clearDriveway:lerp(view?.clearDriveway??0,1,f),street:lerp(view?.street??0,1,f)};
+}
+
+export function responseView(ui,frame,view,zoom,reduced){
+ const focus=framing(ui,frame,view,zoom,reduced);
+ if(!frame?.speech)return focus;
+ const label=ui.reaction,lens=focus?.lensZoom??zoom;
+ const head=project(frame.walker.head,lens);
+ if(!head)return focus;
+ const w=ui.scene.clientWidth,h=ui.scene.clientHeight,size=sensorSize(w,h,zoom);
+ const scale=focus?.scale??1;
+ const x=w*.5+size*((head.x-.5)*scale+(focus?.dx||0));
+ const y=h*.5+size*((head.y-.5)*scale+(focus?.dy||0));
+ if(x<0||x>w)return focus;
+ label.hidden=false;
+ label.dataset.tone='passer';label.dataset.inside='false';
+ if(label.textContent!==frame.speech.text)label.textContent=frame.speech.text;
+ const half=(label.offsetWidth||100)*.5;
+ const center=Math.max(half+6,Math.min(w-half-6,x));
+ const above=frame.speech.group==='shout'?.71:.27;
+ const lensFactor=2*Math.tan((lens?CAM.zoomFov:CAM.fov)*Math.PI/360);
+ const top=Math.max((h<500?14:56)+(label.offsetHeight||36),y-12-above*size*scale/(head.depth*lensFactor));
+ label.style.left=center+'px';
+ label.style.top=Math.min(h*.69,top)+'px';
+ label.style.setProperty?.('--tail',Math.max(12,Math.min(half*2-12,half+x-center))+'px');
+ return focus;
 }

@@ -43,3 +43,10 @@ https://github.com/TeamForbiddenLLC/warfork-free-soundpacks/tree/8005f47869cbac2
 tools/devil-reel.py renders the horror shots with the game rig. The
 soundtrack is arranged and mixed in tools/devil-audio.py, which extracts
 assets/sound/terror-m.wav and terror-f.wav from the lossless film master.
+
+Passerby voice set. The four passer-scream-* WAVs are new edits of the
+CC0 female reactions and terror track above. The four passer-shout-* and
+four passer-line-* WAVs are pre-rendered English speech, made locally with
+FFmpeg Flite (slt) and Rubber Band. The shouts also layer the above CC0
+reactions. See tools/passer-voices.py. Subtitles
+use the selected language. No microphone or voice service runs at play time.

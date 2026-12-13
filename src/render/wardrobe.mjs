@@ -1,3 +1,4 @@
+import {gripVariant} from './passer-hand.mjs';
 import {features} from './expression.mjs';
 import {leanWithVehicle} from './rider-fit.mjs';
 import {TYPES} from '../game/cast.mjs';
@@ -575,6 +576,7 @@ export function dress(source,id,color=0,route=id){
   }
  }
  const hood=jacket.getObjectByName('Folded hood');
+ const grip=id==='passer'?gripVariant(root):null;
  const move=rig.pose;
  rig.pose=p=>{
   // Compress soft material between the shoulder blades and the ground.
@@ -583,6 +585,7 @@ export function dress(source,id,color=0,route=id){
   const pressure=p.rest||0;
   if(hood)hood.scale.z=1-(id==='cautious'?.11:.15)*pressure;
   if(bag)jacket.scale.z=1-.25*pressure;
+  grip?.use(p.pan?.draw>=.58);
   move(p,id!=='patrol');emote(p);
   if(strap)strap.morphTargetInfluences[0]=T.MathUtils.clamp(p.expression?.open||0,0,1);
   if(id!=='patrol')leanWithVehicle(root,p.board,p.steer);
@@ -595,6 +598,7 @@ export function dress(source,id,color=0,route=id){
  const shared=new Set([rect,round]);
  source.traverse(o=>{if(o.isMesh)shared.add(o.geometry)});
  rig.dispose=()=>{
+  grip?.dispose();
   const owned=new Set([ink.mask,textile]);
   root.traverse(o=>{
    if(!o.isMesh)return;
