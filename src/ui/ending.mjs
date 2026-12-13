@@ -1,8 +1,8 @@
 import {L,locale,dayLabel,gameTitle} from '../i18n/index.mjs';
-import {endingLines} from '../i18n/ending.mjs';
+import {endingLines,desktopResult} from '../i18n/ending.mjs';
 import {gameURL} from './public-url.mjs';
 import {filePayload} from './share.mjs';
-import {cue,smooth} from '../game/ending.mjs';
+import {cue,smooth,filmFocus} from '../game/ending.mjs';
 import {clearCard,endingArt,endingRenderer} from '../render/ending.mjs';
 
 let loaded;
@@ -52,14 +52,19 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
  const panel=node('dialog','finale'),stage=node('div','finale-stage');
  panel.setAttribute('aria-label',gameTitle()+' · '+dayLabel(day));
  panel.addEventListener('cancel',event=>event.preventDefault());
- const canvas=node('canvas','finale-film'),subtitle=node('p','finale-caption');
+ const view=node('div','finale-view'),cues=node('div','finale-cues');
+ const canvas=node('canvas','finale-film'),subtitle=node('p','finale-caption',line);
  canvas.width=canvas.height=1000;
  subtitle.setAttribute('aria-live','polite');
- const next=node('button','finale-next',tap);
+ const next=node('button','finale-next');
+ next.append(node('span','touch-label',tap),node('span','pointer-label',desktopResult[locale]));
+ // Reserve the larger instruction in advance. The camera must not jump
+ // when a translated caption appears or the click target replaces it.
+ view.append(canvas);cues.append(subtitle,next);
  next.hidden=subtitle.hidden=true;
  const spill=node('div','finale-light');
  spill.setAttribute('aria-hidden','true');
- stage.append(canvas,subtitle,next);panel.append(spill,stage);
+ panel.append(spill,stage);
  document.body.append(panel);panel.showModal();
  let active=true,showing=false,frozen=false,ready=false,frame,draw,card;
  let age=0,stamp=0,last=-1,clockBase=0;
@@ -81,7 +86,9 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
   actions.append(share,back);
   card.setAttribute('role','img');
   card.setAttribute('aria-label',gameTitle()+' · '+dayLabel(day)+' · GAME CLEAR');
-  stage.replaceChildren(card,actions,status);stage.className='finale-result';
+  const picture=node('div','finale-picture');
+  picture.append(card);
+  stage.replaceChildren(picture,actions,status);stage.className='finale-result';
   shareButton(share,status,card,day);share.focus({preventScroll:true});
  }
  function audio(t,prev){
@@ -110,8 +117,9 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
   if(age>=cue.light&&last<cue.assembled)spill.style.opacity=.48*smooth((age-cue.light)/(cue.assembled-cue.light));
   if(age>=cue.burst&&last<cue.clear)spill.style.opacity=.48+.25*Math.sin(Math.PI*(age-cue.burst)/(cue.clear-cue.burst));
   if(last<cue.burst&&age>=cue.burst)spill.classList.add('wet');
-  if(last<cue.point&&age>=cue.point){subtitle.textContent=line;subtitle.hidden=false}
-  if(last<cue.run&&age>=cue.run){subtitle.hidden=true;subtitle.textContent=''}
+  if(last<cue.clear&&age>=cue.run)canvas.style.setProperty('--focus',filmFocus(age,reduced));
+  if(last<cue.point&&age>=cue.point)subtitle.hidden=false;
+  if(last<cue.run&&age>=cue.run)subtitle.hidden=true;
   if(last<cue.clear&&age>=cue.clear){
    next.hidden=false;next.focus({preventScroll:true});
   }
@@ -135,7 +143,7 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
   if(!showing)frame=requestAnimationFrame(tick);
  }
  async function load(){
-  stage.replaceChildren(canvas,subtitle,next);
+  stage.replaceChildren(view,cues);
   let timer;
   try{
    const art=await Promise.race([preloadEnding(site),

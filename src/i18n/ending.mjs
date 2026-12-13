@@ -15,3 +15,11 @@ export const endingLines={
  vi:['Bọn tôi hết chịu nổi cảnh đi trộm hàng rồi!','Chạm để xem kết quả','Về trang chủ'],
  th:['พอกันที ไม่ขโมยพัสดุแล้ว!','แตะเพื่อดูผล','กลับหน้าหลัก']
 };
+
+export const desktopResult={
+ ja:'クリックして結果を見る',en:'Click to see your result',es:'Haz clic para ver el resultado',
+ 'pt-BR':'Clique para ver o resultado','zh-Hans':'点击查看结果',fr:'Cliquez pour voir le résultat',
+ de:'Klicken, um das Ergebnis zu sehen',ko:'클릭하여 결과 보기',ru:'Нажмите, чтобы увидеть результат',
+ it:'Fai clic per vedere il risultato','zh-Hant':'點擊查看結果',id:'Klik untuk melihat hasil',
+ tr:'Sonucu görmek için tıkla',vi:'Nhấp để xem kết quả',th:'คลิกเพื่อดูผล'
+};

@@ -74,3 +74,11 @@ export function performer(i,time){
  const path=route(i,(frame-firstTurn)/fps);
  return {...framing(path),frame,path};
 }
+
+// Vertical center of the visible portion of the square lens. Follow the
+// carton during the push-in, then the ink as it lifts into the title.
+export function filmFocus(time,reduced=false){
+ const box=reduced?0:.067*smooth((time-cue.run-1.65)/1.2);
+ const rise=smooth((time-cue.gather)/(cue.clear-cue.gather));
+ return (.54+box)*(1-rise)+.47*rise;
+}
