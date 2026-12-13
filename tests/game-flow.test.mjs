@@ -326,7 +326,15 @@ test('display loss on the report keeps the result and never repeats the daily aw
  assert.match(get('begin').textContent,/Day\s5/);
 });
 
-test('Day 11 unlock, purchase, direct and pit releases share one negative daily report',async()=>{
+function checkEarnings(earned,balance){
+ const rows=get('dialogBody').children.filter(e=>e.className==='detail');
+ const value=label=>rows.find(r=>r.children[0].textContent===label).children[1];
+ assert.equal(value('獲得ポイント').textContent,earned);
+ assert.equal(value('獲得ポイント').className,'plus');
+ assert.equal(value('所持ポイント').textContent,balance);
+}
+
+test('Day 11 unlock, purchase, direct and pit releases share one negative score and one reward',async()=>{
  raw=JSON.stringify({v:3,day:11,owned:[0],pit:true,cash:110900,bestV2:7481,sound:false});
  window.dispatchEvent(new Event('storage'));await Promise.resolve();
  const shopDevil=()=>get('dialogBody').children.flatMap(x=>x.children)
@@ -356,15 +364,17 @@ test('Day 11 unlock, purchase, direct and pit releases share one negative daily 
  assert.match(get('dialogTitle').textContent,/具現化した悪意/);
  checkReportActions();
  assert.equal(get('dialogBody').children[0].children[0].textContent,'-SS');
- assert.equal(fromJSON(raw).cash,900);assert.equal(fromJSON(raw).bestV2,7481);
- assert.equal(modalButton('ガレージでLvアップ').className,'','use the balance after the penalty');
+ assert.equal(get('dialogBody').children[0].children[2].textContent,'-10,000 pt');
+ assert.equal(fromJSON(raw).cash,20900);assert.equal(fromJSON(raw).bestV2,7481);
+ checkEarnings('+10,000 pt','20,900 pt');
+ assert.equal(modalButton('ガレージでLvアップ').className,'canLevelUp','use the balance after the reward');
  assert.equal(fromJSON(raw).day,13);
  assert.equal(writes.length,before+1);
  modalButton('次の日の準備へ').click();await Promise.resolve();
  assert.equal(get('kit').value,'5');get('begin').click();
  assert.ok(step(75,()=>get('dialog').open));
  assert.equal(get('dialogTitle').textContent,'監視レポート');
- assert.equal(fromJSON(raw).cash,900);
+ assert.equal(fromJSON(raw).cash,20900);
 });
 
 test('a different day restored while paused cancels restart without counting another play',async()=>{
@@ -390,7 +400,7 @@ async function auditHome(record){
  assert.equal(get('begin').disabled,false);
 }
 
-test('a same-day restore cannot be charged for a Devil the restored player never owned',async()=>{
+test('a same-day restore cannot earn a reward for a Devil the restored player never owned',async()=>{
  await auditHome();
  choose('kit',5);get('begin').click();
  assert.ok(step(18,()=>!get('trigger').disabled));
@@ -613,7 +623,7 @@ test('Love Tap shop, equip, pause and double dispatch preserve a single charge a
  assert.equal(get('kit').value,'6');
 });
 
-test('garage reveals only the next special and a haunted day is debited exactly once',async()=>{
+test('garage reveals only the next special and a haunted day is credited exactly once',async()=>{
  await prepareRecoveryTest();
  raw=JSON.stringify({v:3,day:1,owned:[0],pit:true,cash:430000,sound:false});
  window.dispatchEvent(new Event('storage'));await Promise.resolve();
@@ -643,10 +653,11 @@ test('garage reveals only the next special and a haunted day is debited exactly 
  assert.equal(fold.tag,'details');assert.ok(!fold.open);
  assert.equal(fold.children[0].textContent,'シェア画像を見る');
  assert.equal(fold.children[1].tag,'img');
- assert.equal(fromJSON(raw).cash,10000);assert.equal(fromJSON(raw).day,2);
+ assert.equal(fromJSON(raw).cash,50000);assert.equal(fromJSON(raw).day,2);
+ checkEarnings('+20,000 pt','50,000 pt');
 });
 
-test('a ghost after a pit announces the score without rules and charges once even on double tap',async()=>{
+test('a ghost after a pit announces the score without rules and pays once even on double tap',async()=>{
  await prepareRecoveryTest();
  raw=JSON.stringify({v:3,day:1,owned:[0,7,8,9],pit:true,cash:23000,sound:false});
  window.dispatchEvent(new Event('storage'));await Promise.resolve();
@@ -656,10 +667,10 @@ test('a ghost after a pit announces the score without rules and charges once eve
  assert.match(get('announce').textContent,/20,000/);
  assert.doesNotMatch(get('announce').textContent,/450|固定/);
  assert.ok(step(80,()=>get('dialog').open));
- assert.equal(fromJSON(raw).cash,3000);assert.equal(fromJSON(raw).day,2);
+ assert.equal(fromJSON(raw).cash,43000);assert.equal(fromJSON(raw).day,2);
 });
 
-test('a pit and ghost with insufficient funds preserve best score and enable the next day',async()=>{
+test('a pit and ghost with a low balance preserve best score and enable the next day',async()=>{
  await prepareRecoveryTest();
  raw=JSON.stringify({v:3,day:1,cash:13000,owned:[0,7,8,9],pit:true,sound:false,bestV2:9777});
  window.dispatchEvent(new Event('storage'));await Promise.resolve();
@@ -670,11 +681,26 @@ test('a pit and ghost with insufficient funds preserve best score and enable the
  assert.equal(get('score').textContent,'-20,000');
  assert.ok(step(80,()=>get('dialog').open));
  const final=fromJSON(raw);
- assert.equal(final.cash,0);assert.equal(final.bestV2,9777);assert.equal(final.day,2);
+ assert.equal(final.cash,33000);assert.equal(final.bestV2,9777);assert.equal(final.day,2);
  assert.equal(get('dialogBody').children[0].dataset.ghost,'true');
  modalButton('次の日の準備へ').click();await Promise.resolve();
  assert.equal(get('begin').disabled,false);
  assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
+});
+
+test('special reports show only the points that fit, while the score stays negative',async()=>{
+ for(const [kit,score] of [[5,'-10,000 pt'],[9,'-20,000 pt']]){
+  await auditHome({cash:999999999,bestV2:333,owned:[0,5,7,8,9]});
+  choose('kit',kit);get('begin').click();
+  assert.ok(step(18,()=>!get('trigger').disabled));get('trigger').click();
+  assert.ok(step(80,()=>get('dialog').open));
+  assert.equal(get('dialogBody').children[0].children[2].textContent,score);
+  checkEarnings('+1 pt','1,000,000,000 pt');
+  assert.ok(get('dialogBody').children.some(e=>e.textContent.includes('所持上限')));
+  const saved=fromJSON(raw);
+  assert.equal(saved.cash,1e9);assert.equal(saved.bestV2,333);
+ }
+ modalButton('次の日の準備へ').click();
 });
 
 test('rules open with three readable actions, with equipment details folded away',async()=>{

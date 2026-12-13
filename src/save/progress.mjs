@@ -1,6 +1,8 @@
 import {colors,hasColor} from '../game/palette.mjs';
 import {L} from '../i18n/index.mjs';
 import {fromJSON,initial,order} from '../game/core.mjs';
+import {DEVIL_SCORE} from '../game/devil.mjs';
+import {GHOST_SCORE} from '../game/patrol.mjs';
 import {pack,readableSave,FORMAT,MAX_BALANCE,MAX_DAY} from './save-format.mjs';
 
 const key='porch-paint-trap:v1';
@@ -93,10 +95,13 @@ export function settleDay(prev,day,score,start){
  const replaced=start&&(prev.day===day?!sameRun(start,prev):!keepsProgress(start,prev));
  if(prev.day<day||replaced)return {data:prev,credit:0,restored:true};
  const repeated=prev.day>day,atLimit=day===MAX_DAY;
+ // Only these two endings pay the magnitude of the negative daily score.
+ // The report, rank and personal best still use the signed score.
+ const reward=score===DEVIL_SCORE||score===GHOST_SCORE?-score:score;
  // The compact format cannot advance past MAX_DAY. Keep this final
  // challenge replayable for personal bests without repeated payouts.
- const credit=repeated||atLimit?0:Math.max(-prev.cash,Math.min(score,MAX_BALANCE-prev.cash));
+ const credit=repeated||atLimit?0:Math.max(-prev.cash,Math.min(reward,MAX_BALANCE-prev.cash));
  const data={...prev,cash:prev.cash+credit,bestV2:Math.max(prev.bestV2,score),
   day:Math.min(MAX_DAY,Math.max(prev.day,day+1))};
- return {data,credit,repeated,atLimit};
+ return {data,credit,repeated,atLimit,capped:!repeated&&!atLimit&&credit<reward};
 }

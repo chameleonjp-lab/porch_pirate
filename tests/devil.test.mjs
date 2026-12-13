@@ -52,8 +52,8 @@ test('daily score is fixed once, even after a pit, a miss and multiple activatio
  assert.equal(dailyScore([pit,miss]),993);
  for(const cash of [0,6000,10000,100000]){
   const {data,credit}=settleDay({...initial(),day:12,cash,bestV2:321},12,DEVIL_SCORE);
-  assert.equal(data.cash,Math.max(0,cash-10000));assert.equal(data.bestV2,321);
-  assert.equal(credit,-Math.min(cash,10000));
+  assert.equal(data.cash,cash+10000);assert.equal(data.bestV2,321);
+  assert.equal(credit,10000);
   assert.deepEqual(fromJSON(pack(data)),data);
   assert.equal(settleDay(data,12,DEVIL_SCORE).data.cash,data.cash);
  }
