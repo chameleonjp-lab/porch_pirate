@@ -735,3 +735,7 @@ dialog.finale{
  .finale-result canvas{width:min(94%,calc((var(--usable-h) - 98px)*1.5))}
  .finale-caption,.finale-next{top:auto;bottom:4px}
 }
+.finale-light{position:absolute;inset:-6%;background:50% 50%/cover;opacity:0;filter:blur(28px) saturate(1.2);pointer-events:none}
+.finale-light.wet{background-color:#03a6de;background-blend-mode:color}
+.finale-film{mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent)}
+@media(orientation:landscape){.finale-film{mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}}

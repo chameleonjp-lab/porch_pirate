@@ -109,9 +109,9 @@ function enterEnding(){
  cancelFrame();clearTimeout(loadTimer);photo.clear();sharing?.dispose();sharing=null;
  phase='ending';ui.start.hidden=true;paintUI([]);
  show=ending.play({site:daySpec(dayNumber).location,day:dayNumber,sounds,sound:receipt.sound,
-  reduced:motionPreference.matches,finish:complete=>{
+  reduced:motionPreference.matches,finish:()=>{
    if(phase!=='ending')return;
-   if(complete)progress.update(prev=>prev.clearDay===-dayNumber&&sameRun(receipt,prev)?
+   progress.update(prev=>prev.clearDay===-dayNumber&&sameRun(receipt,prev)?
     {...prev,clearDay:dayNumber}:prev);
    show=null;setupHome();ui.begin.focus();
   }});

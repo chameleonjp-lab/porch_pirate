@@ -56,7 +56,7 @@ function letterDrops(){
 // along progressively diverging paths, leaving the parcel untouched.
 export function performer(i,time){
  const row=i<8?0:i<15?1:2,col=i-[0,8,15][row],count=lineup[row].length;
- const angle=exitAngle(i),side=Math.sign(angle);
+ const angle=exitAngle(i);
  const position=col-(count-1)/2;
  const elapsed=time-cue.run-.056*(count/2-Math.abs(position));
  const run=Math.max(0,elapsed-.08),travel=run*run/(run+.18);
@@ -72,7 +72,7 @@ export function performer(i,time){
   const t=time-cue.point;
   frame=t<.085?1:t<.172?2:(Math.sin(t*29+i*.71)>.04?3:4);
  }
- return {x,feet,h,frame,side};
+ return {x,feet,h,frame};
 }
 function drawCast(g,art,t){
  for(const [i,name] of cast.entries()){
@@ -90,16 +90,24 @@ export function endingRenderer(canvas,art,site,reduced){
  const random=randomStream(8843),{targets,layer}=letterDrops();
  const magnification=reduced?1:1.24;
  const ox=500+(bx-500)*magnification,oy=500+(by-500)*magnification;
+ // Group nearby splashes into irregular pools and short gravity streaks.
+ const pools=Array.from({length:113},()=>({
+  x:random()*1000,y:random()*1020,size:17+random()*65,
+  shade:Math.floor(random()*4)
+ }));
  const drops=targets.map(([tx,ty],i)=>{
-  const a=random()*2*Math.PI,r=Math.sqrt(random());
-  const x=bx+r*780*Math.sin(a),y=by+r*640*Math.cos(a)-145;
-  return {tx,ty,x,y,size:6+random()**3*34,arc:120+random()*250,
-   delay:random()*.13,duration:.34+random()*.59,angle:a,shade:i%4};
+  const pool=pools[i%pools.length],a=random()*2*Math.PI,r=random()**1.34;
+  const ground=pool.y>632;
+  const x=pool.x+r*pool.size*Math.sin(a)*1.95;
+  const y=pool.y+r*pool.size*Math.cos(a)*(ground?.79:1.13);
+  return {tx,ty,x,y,size:(1-r)*pool.size*.66+5,arc:125+random()*235,
+   delay:random()*.13,duration:.34+random()*.59,angle:a,shade:pool.shade};
  });
  const colors=['#48e4fe','#0abdfa','#22d3fc','#7aecff'];
  // All droplets take off from the same carton, land, then converge from
  // their own stain. Cache the wet ground during the hold.
  let still;
+ let lastPaint=-1;
  function splash(t){
   const age=t-cue.burst,collect=t-cue.gather;
   if(t>=cue.clear)return;
@@ -116,10 +124,15 @@ export function endingRenderer(canvas,art,site,reduced){
    const x=sx+(d.tx-sx)*u+wave*(500-sx)*.48;
    const y=sy+(d.ty-sy)*u-wave*d.arc*.68;
    const land=fly===1;
-   const size=(land?d.size:Math.min(13,d.size))*(1-u)+7.6*u;
-   const thick=(land?.67:.29)+u*(land?.33:.71);
+   const size=(land?d.size:Math.min(13,d.size))*(1-u)**1.8+7.6*u;
+   const ratio=d.y>632?.52:.88;
+   const thick=land?ratio+u*(1-ratio):.29;
+   if(land&&d.y<632&&size>31&&d.delay<.04){
+    const tail=size*clamp((age-d.duration)*2)*(1-u);
+    ellipse(dest,x,y+tail,size*.12,tail*1.4,colors[d.shade]);
+   }
    ellipse(dest,x,y,size,size*thick,colors[d.shade],land?d.angle*.095:1.57-d.angle);
-   if(size>17)ellipse(dest,x-size*.18,y-size*.29,size*.35,size*.074,'#ebffffaf',-.1);
+   if(size>36&&d.delay<.025)ellipse(dest,x-size*.18,y-size*.29,size*.35,size*.074,'#ebffffaf',-.1);
   }
   dest.globalAlpha=1;
   if(dest!==g)g.drawImage(still,0,0);
@@ -134,6 +147,11 @@ export function endingRenderer(canvas,art,site,reduced){
   }
  }
  return time=>{
+  // The assembled cast stands still for two seconds. Do not redraw the
+  // yard on each display refresh while the player is reading the title.
+  if(time>=cue.assembled&&time<cue.point&&lastPaint>=cue.assembled)return;
+  if(time>=cue.clear&&time-lastPaint<1/24&&lastPaint>=cue.clear)return;
+  lastPaint=time;
   g.fillStyle='#000';g.fillRect(0,0,1000,1000);
   if(time<cue.light)return;
   const light=smooth((time-cue.light)/(cue.assembled-cue.light));

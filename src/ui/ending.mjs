@@ -2,7 +2,7 @@ import {L,locale,dayLabel,gameTitle} from '../i18n/index.mjs';
 import {endingLines} from '../i18n/ending.mjs';
 import {gameURL} from './public-url.mjs';
 import {filePayload} from './share.mjs';
-import {cue} from '../game/ending.mjs';
+import {cue,smooth} from '../game/ending.mjs';
 import {clearCard,endingArt,endingRenderer} from '../render/ending.mjs';
 
 let loaded;
@@ -24,9 +24,10 @@ export function endingText(day){
 function shareButton(button,status,card,day){
  const filename='porch-pirate-trap-day-'+day+'.png';
  // Encode before the tap, keeping transient activation for the native sheet.
- const src=card.toDataURL('image/png');
+ let src;
  let payload;
  try{
+  src=card.toDataURL('image/png');
   const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
   const file=new File([bytes],filename,{type:'image/png'});
   payload=filePayload(navigator,file,endingText(day));
@@ -39,6 +40,7 @@ function shareButton(button,status,card,day){
     try{await navigator.share(payload);return}
     catch(error){if(error.name==='AbortError')return}
    }
+   if(!src){status.textContent=L.sharing[11];return}
    const a=document.createElement('a');a.download=filename;a.href=src;
    a.click();status.textContent=L.sharing[12];
   }finally{button.disabled=false}
@@ -55,25 +57,27 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
  subtitle.setAttribute('aria-live','polite');
  const next=node('button','finale-next',tap);
  next.hidden=subtitle.hidden=true;
- stage.append(canvas,subtitle,next);panel.append(stage);
+ const spill=node('div','finale-light');
+ spill.setAttribute('aria-hidden','true');
+ stage.append(canvas,subtitle,next);panel.append(spill,stage);
  document.body.append(panel);panel.showModal();
  let active=true,showing=false,frozen=false,ready=false,frame,draw,card;
  let age=0,stamp=0,last=-1,clockBase=0;
  sounds.stop();sounds.enable(sound);sounds.prepareEnding();
- function leave(complete){
+ function leave(){
   if(!active)return;
   active=false;cancelAnimationFrame(frame);
   sounds.stop();panel.close();panel.remove();loaded=null;
-  finish(complete);
+  finish();
  }
  function result(){
   if(!active||showing||age<cue.clear)return;
-  showing=true;cancelAnimationFrame(frame);
+  showing=true;cancelAnimationFrame(frame);spill.remove();
   const actions=node('div','finale-actions');
   const share=node('button','primary',L.share),back=node('button','',home);
   const status=node('p','finale-note');
   status.setAttribute('role','status');
-  back.onclick=()=>leave(true);
+  back.onclick=()=>leave();
   actions.append(share,back);
   card.setAttribute('role','img');
   card.setAttribute('aria-label',gameTitle()+' · '+dayLabel(day)+' · GAME CLEAR');
@@ -103,13 +107,16 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
   age+=Math.max(0,now-stamp)/1000;stamp=now;
   audio(age,last);
   if(age>=cue.light||last<0)draw(age);
+  if(age>=cue.light&&last<cue.assembled)spill.style.opacity=.48*smooth((age-cue.light)/(cue.assembled-cue.light));
+  if(age>=cue.burst&&last<cue.clear)spill.style.opacity=.48+.25*Math.sin(Math.PI*(age-cue.burst)/(cue.clear-cue.burst));
+  if(last<cue.burst&&age>=cue.burst)spill.classList.add('wet');
   if(last<cue.point&&age>=cue.point){subtitle.textContent=line;subtitle.hidden=false}
   if(last<cue.run&&age>=cue.run){subtitle.hidden=true;subtitle.textContent=''}
   if(last<cue.clear&&age>=cue.clear){
    next.hidden=false;next.focus({preventScroll:true});
   }
   last=age;
-  if(age<cue.clear||!reduced)frame=requestAnimationFrame(tick);
+  if(age<cue.clear||!reduced&&age<cue.clear+6)frame=requestAnimationFrame(tick);
  }
  next.onclick=result;
  // The whole screen including letterboxing is a target after the last drop.
@@ -135,13 +142,16 @@ export function playEnding({site,day,sounds,sound,reduced,finish}){
     new Promise(resolve=>{timer=setTimeout(()=>resolve(null),12000)})]);
    if(!active)return;
    if(!art)throw Error('Missing artwork');
+   spill.style.backgroundImage='url("'+art.yard.src+'")';
    draw=endingRenderer(canvas,art,site,reduced);
    card=clearCard(art,dayLabel(day));ready=true;
    if(!frozen){stamp=performance.now();tick(stamp)}
   }catch{
-   loaded=null;
+   // A failed request must not trap the player in an endless retry loop.
+   // Explicitly returning home here also dismisses the pending receipt.
+   sounds.stop();loaded=null;
    const retry=node('button','primary',L.retry),back=node('button','',home);
-   retry.onclick=load;back.onclick=()=>leave(false);
+   retry.onclick=()=>{sounds.enable(sound);sounds.prepareEnding();load()};back.onclick=()=>leave();
    stage.replaceChildren(retry,back);
   }finally{clearTimeout(timer)}
  }
