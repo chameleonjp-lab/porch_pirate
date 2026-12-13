@@ -688,6 +688,21 @@ test('a pit and ghost with a low balance preserve best score and enable the next
  assert.doesNotMatch(notice,/450/);assert.match(notice,/20,000/);
 });
 
+test('special reports show only the points that fit, while the score stays negative',async()=>{
+ for(const [kit,score] of [[5,'-10,000 pt'],[9,'-20,000 pt']]){
+  await auditHome({cash:999999999,bestV2:333,owned:[0,5,7,8,9]});
+  choose('kit',kit);get('begin').click();
+  assert.ok(step(18,()=>!get('trigger').disabled));get('trigger').click();
+  assert.ok(step(80,()=>get('dialog').open));
+  assert.equal(get('dialogBody').children[0].children[2].textContent,score);
+  checkEarnings('+1 pt','1,000,000,000 pt');
+  assert.ok(get('dialogBody').children.some(e=>e.textContent.includes('所持上限')));
+  const saved=fromJSON(raw);
+  assert.equal(saved.cash,1e9);assert.equal(saved.bestV2,333);
+ }
+ modalButton('次の日の準備へ').click();
+});
+
 test('rules open with three readable actions, with equipment details folded away',async()=>{
  await auditHome({owned:[0]});
  get('rules').click();

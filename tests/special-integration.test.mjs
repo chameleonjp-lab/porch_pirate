@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initial,order,fromJSON} from '../src/game/core.mjs';
-import {pack,readableSave} from '../src/save/save-format.mjs';
+import {pack,readableSave,MAX_BALANCE,MAX_DAY} from '../src/save/save-format.mjs';
 import {progressStore,sameRun,settleDay} from '../src/save/progress.mjs';
 
 test('formats 7 and 8 only admit complete unlock chains and round-trip every valid mask',()=>{
@@ -37,6 +37,24 @@ test('a haunted day and another tab buying four kits retain all purchases, and s
   const next=shop.read();
   assert.equal(next.cash,45000);assert.equal(next.day,21);
   assert.deepEqual(next.owned,[0,6,7,8,9]);
+ }
+});
+
+test('only one special reward fits per day, including at the balance and day limits',()=>{
+ for(const [score,reward] of [[-10000,10000],[-20000,20000]]){
+  for(const cash of [0,MAX_BALANCE-reward,MAX_BALANCE-1,MAX_BALANCE]){
+   const start={...initial(),day:12,cash,owned:[0,5,7,8,9]};
+   const result=settleDay(start,12,score,start);
+   assert.equal(result.credit,Math.min(reward,MAX_BALANCE-cash));
+   assert.equal(result.capped,cash+reward>MAX_BALANCE);
+   const saved=fromJSON(pack(result.data));
+   assert.equal(saved.cash,cash+result.credit);assert.equal(saved.bestV2,0);
+   const replay=settleDay(saved,12,score,start);
+   assert.ok(replay.repeated);assert.equal(replay.credit,0);
+   assert.equal(replay.data.cash,saved.cash);
+  }
+  const last=settleDay({...initial(),day:MAX_DAY,cash:17},MAX_DAY,score);
+  assert.equal(last.credit,0);assert.equal(last.data.cash,17);
  }
 });
 
